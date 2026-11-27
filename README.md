@@ -185,7 +185,8 @@ CITATION.cff              citation metadata
 ## Citation
 
 If you use HCCLog, please cite the accompanying article and/or the archived release (`CITATION.cff`).
-Release 2.0.1 is archived at <https://doi.org/10.5281/zenodo.22637462>.
+Release 3.0.0 is archived at <https://doi.org/10.5281/zenodo.24593433>, release 2.0.1 at
+<https://doi.org/10.5281/zenodo.22637462>.
 
 ## License
 
