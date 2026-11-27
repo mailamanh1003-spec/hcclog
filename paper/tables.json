@@ -1,0 +1,632 @@
+{
+ "ratio": [
+  [
+   "HCCLog 3.0, default (Zstandard level 10)",
+   "67.04",
+   "23.95",
+   "36.19",
+   "35.18"
+  ],
+  [
+   "HCCLog 3.0, Zstandard level 19",
+   "77.02",
+   "26.12",
+   "40.06",
+   "38.48"
+  ],
+  [
+   "HCCLog 3.0, xz preset 6",
+   "80.41",
+   "28.54",
+   "42.99",
+   "41.49"
+  ],
+  [
+   "HCCLog 2.0.1",
+   "40.64",
+   "21.07",
+   "21.09",
+   "20.36"
+  ],
+  [
+   "PPMd",
+   "46.91",
+   "27.13",
+   "21.61",
+   "21.58"
+  ],
+  [
+   "Zstandard",
+   "30.88",
+   "18.75",
+   "16.68",
+   "16.51"
+  ],
+  [
+   "xz / LZMA2",
+   "30.59",
+   "20.08",
+   "17.46",
+   "17.20"
+  ],
+  [
+   "Brotli",
+   "27.94",
+   "19.99",
+   "16.77",
+   "16.52"
+  ],
+  [
+   "bzip2",
+   "24.64",
+   "18.35",
+   "17.14",
+   "17.16"
+  ],
+  [
+   "gzip",
+   "13.44",
+   "10.55",
+   "10.69",
+   "10.50"
+  ],
+  [
+   "Zstandard level 10 (HCCLog back-end)",
+   "25.58",
+   "16.22",
+   "12.95",
+   "12.79"
+  ]
+ ],
+ "ratio_best_settings": {
+  "PPMd": [
+   "ppmd H:32:1024",
+   "ppmd H:32:1024",
+   "ppmd H:32:1024",
+   "ppmd H:32:1024"
+  ],
+  "Zstandard": [
+   "zstd 19",
+   "zstd 22L27",
+   "zstd 22L27",
+   "zstd 22L27"
+  ],
+  "xz / LZMA2": [
+   "7z lzma2:9:mt",
+   "xz 9e",
+   "xz 9e",
+   "xz 9e"
+  ],
+  "Brotli": [
+   "brotli 9",
+   "brotli 11",
+   "brotli 11",
+   "brotli 11"
+  ],
+  "bzip2": [
+   "bzip2 9",
+   "bzip2 9",
+   "bzip2 9",
+   "bzip2 9"
+  ],
+  "gzip": [
+   "gzip 9",
+   "gzip 9",
+   "gzip 9",
+   "gzip 9"
+  ]
+ },
+ "ratio_ppmd_7zip": [
+  "46.91",
+  "27.08",
+  "21.61",
+  "21.58"
+ ],
+ "ppmd_library_vs_7zip_pct": [
+  -0.0,
+  -0.167,
+  -0.002,
+  -0.002
+ ],
+ "slow_setting_gain_pct": {
+  "zstd 22 over 19": [
+   0.3,
+   3.2,
+   3.3
+  ],
+  "xz 9e over 6": [
+   10.3,
+   13.4,
+   12.8
+  ],
+  "brotli 11 over 9": [
+   15.2,
+   17.2,
+   17.1
+  ]
+ },
+ "ds1": [
+  [
+   "HCCLog 3.0, default",
+   "52,241,205",
+   "67.04",
+   "112.6",
+   "31.1",
+   "43.5",
+   "3"
+  ],
+  [
+   "HCCLog 3.0, Zstandard level 19",
+   "45,472,764",
+   "77.02",
+   "263.3",
+   "13.3",
+   "43.4",
+   "1"
+  ],
+  [
+   "HCCLog 3.0, xz preset 6",
+   "43,555,453",
+   "80.41",
+   "249.3",
+   "14.1",
+   "47.7",
+   "1"
+  ],
+  [
+   "HCCLog 2.0.1",
+   "86,179,838",
+   "40.64",
+   "326.9",
+   "10.7",
+   "55.2",
+   "2"
+  ],
+  [
+   "7-Zip, PPMd order 32",
+   "74,656,265",
+   "46.91",
+   "160.4",
+   "21.8",
+   "170.4",
+   "1"
+  ],
+  [
+   "7-Zip, LZMA2 Ultra, 12 threads",
+   "114,498,623",
+   "30.59",
+   "182.2",
+   "19.2",
+   "13.0",
+   "1"
+  ],
+  [
+   "Zstandard level 19",
+   "113,411,979",
+   "30.88",
+   "1881.8",
+   "1.9",
+   "1.7",
+   "1"
+  ],
+  [
+   "xz preset 6",
+   "120,946,416",
+   "28.96",
+   "510.5",
+   "6.9",
+   "11.3",
+   "1"
+  ],
+  [
+   "Brotli quality 9",
+   "125,360,751",
+   "27.94",
+   "132.1",
+   "26.5",
+   "6.0",
+   "1"
+  ],
+  [
+   "Zstandard level 10",
+   "136,937,166",
+   "25.58",
+   "44.0",
+   "79.7",
+   "1.4",
+   "2"
+  ],
+  [
+   "bzip2 level 9",
+   "142,159,734",
+   "24.64",
+   "400.2",
+   "8.8",
+   "66.5",
+   "1"
+  ],
+  [
+   "gzip level 9",
+   "260,656,293",
+   "13.44",
+   "58.2",
+   "60.2",
+   "7.1",
+   "1"
+  ]
+ ],
+ "pieces": [
+  [
+   "whole file",
+   "1",
+   "67.04",
+   "112.6",
+   "31",
+   "2,368",
+   "43.5"
+  ],
+  [
+   "1024 MiB",
+   "4",
+   "62.84",
+   "35.9",
+   "98",
+   "823",
+   "43.5"
+  ],
+  [
+   "512 MiB",
+   "8",
+   "60.29",
+   "18.8",
+   "187",
+   "460",
+   "42.8"
+  ],
+  [
+   "256 MiB",
+   "1",
+   "57.24",
+   "113.4",
+   "31",
+   "975",
+   "42.9"
+  ],
+  [
+   "256 MiB",
+   "2",
+   "57.24",
+   "61.2",
+   "57",
+   "695",
+   "43.2"
+  ],
+  [
+   "256 MiB",
+   "4",
+   "57.24",
+   "34.2",
+   "102",
+   "486",
+   "42.7"
+  ],
+  [
+   "256 MiB",
+   "8",
+   "57.24",
+   "17.8",
+   "197",
+   "409",
+   "43.9"
+  ],
+  [
+   "256 MiB",
+   "12",
+   "57.24",
+   "17.8",
+   "197",
+   "397",
+   "43.5"
+  ],
+  [
+   "64 MiB",
+   "8",
+   "50.46",
+   "15.6",
+   "225",
+   "228",
+   "41.0"
+  ]
+ ],
+ "buildup": [
+  [
+   "columns only (every field as text)",
+   "27.03",
+   "18.72",
+   "15.15",
+   "14.61"
+  ],
+  [
+   "+ dictionaries: ident, user, method, protocol",
+   "27.04",
+   "18.77",
+   "15.15",
+   "14.61"
+  ],
+  [
+   "+ dictionaries: request or URL, referrer, user-agent",
+   "40.08",
+   "21.35",
+   "18.84",
+   "18.23"
+  ],
+  [
+   "+ dictionary: client host",
+   "41.56",
+   "21.27",
+   "20.56",
+   "20.06"
+  ],
+  [
+   "+ status as one byte",
+   "41.80",
+   "21.32",
+   "20.75",
+   "20.25"
+  ],
+  [
+   "+ timestamp as 1-byte deltas",
+   "41.95",
+   "21.94",
+   "23.43",
+   "22.49"
+  ],
+  [
+   "+ host as recency rank",
+   "43.99",
+   "22.08",
+   "25.97",
+   "25.14"
+  ],
+  [
+   "+ size predicted from request and status",
+   "52.72",
+   "23.50",
+   "36.19",
+   "35.19"
+  ],
+  [
+   "+ user-agent predicted from the host",
+   "59.66",
+   "24.05",
+   "36.19",
+   "35.19"
+  ],
+  [
+   "+ referrer predicted from the host = default",
+   "67.04",
+   "23.95",
+   "36.19",
+   "35.18"
+  ]
+ ],
+ "loo": [
+  [
+   "timestamp: 8-byte deltas (v2.0)",
+   "+0.5",
+   "+3.2",
+   "+8.2",
+   "+7.1"
+  ],
+  [
+   "timestamp: text",
+   "+0.6",
+   "+3.5",
+   "+19.9",
+   "+17.3"
+  ],
+  [
+   "host: plain dictionary (v2.0)",
+   "+7.4",
+   "+0.5",
+   "+15.1",
+   "+16.5"
+  ],
+  [
+   "host: text",
+   "+13.3",
+   "-1.0",
+   "+31.2",
+   "+34.1"
+  ],
+  [
+   "size: integer array (v2.0)",
+   "+29.2",
+   "+8.0",
+   "+47.3",
+   "+48.1"
+  ],
+  [
+   "size: text",
+   "+25.2",
+   "+6.3",
+   "+39.4",
+   "+39.9"
+  ],
+  [
+   "status: run lengths (v2.0)",
+   "+0.6",
+   "+0.9",
+   "+1.2",
+   "+1.1"
+  ],
+  [
+   "status: text",
+   "+0.9",
+   "+0.9",
+   "+1.6",
+   "+1.6"
+  ],
+  [
+   "request or URL, referrer, user-agent: plain dictionary",
+   "+4.2",
+   "+2.1",
+   "+0.4",
+   "+0.4"
+  ],
+  [
+   "request or URL, referrer, user-agent: text",
+   "+47.4",
+   "+9.2",
+   "+46.8",
+   "+47.8"
+  ],
+  [
+   "ident, user, method, protocol: text",
+   "+0.1",
+   "+0.1",
+   "+0.0",
+   "+0.0"
+  ],
+  [
+   "user-agent: not predicted (v2.0)",
+   "+14.8",
+   "+2.6",
+   "+0.0",
+   "-0.0"
+  ],
+  [
+   "referrer: not predicted (v2.0)",
+   "+12.4",
+   "-0.4",
+   "+0.0",
+   "-0.0"
+  ],
+  [
+   "user-agent and referrer: not predicted",
+   "+27.2",
+   "+1.9",
+   "+0.0",
+   "-0.0"
+  ],
+  [
+   "all encoders as in v2.0",
+   "+65.0",
+   "+13.1",
+   "+71.7",
+   "+72.9"
+  ]
+ ],
+ "numbers": {
+  "ds1_kaggle": {
+   "default_vs_ppmd_pct": -30.0,
+   "xz_vs_ppmd_pct": -41.7,
+   "ppmd_vs_default_pct": 42.9,
+   "default_vs_zstd10_pct": -61.9,
+   "zstd10_over_default": 2.62,
+   "v3_vs_v2_pct": -39.4,
+   "comp_speedup_vs_v2": 2.9,
+   "mem_v2_MB": 9788.2,
+   "mem_v3_MB": 2258.1,
+   "comp_vs_7zppmd": 1.42,
+   "decomp_vs_7zppmd": 3.92,
+   "hcclog3_comp_s": 112.622,
+   "hcclog3_decomp_s": 43.481,
+   "7zppmd_comp_s": 160.439,
+   "7zppmd_decomp_s": 170.44,
+   "zstd10_speed_over_hcclog3": 2.56,
+   "buildup_gain_pred_ua_ref_ratio_pct": 27.2,
+   "columns_only_ratio": 27.03,
+   "zstd10_ratio": 25.577,
+   "v2_form_vs_v201_pct": -0.0,
+   "lines_per_s": 92035,
+   "bytes_per_line": 337.9
+  },
+  "ds2_apache": {
+   "default_vs_ppmd_pct": 13.1,
+   "xz_vs_ppmd_pct": -5.1,
+   "ppmd_vs_default_pct": -11.6,
+   "default_vs_zstd10_pct": -32.3,
+   "zstd10_over_default": 1.48,
+   "v3_vs_v2_pct": -12.0,
+   "comp_speedup_vs_v2": 2.86,
+   "mem_v2_MB": 32.2,
+   "mem_v3_MB": 29.2,
+   "comp_vs_7zppmd": 0.81,
+   "decomp_vs_7zppmd": 1.49,
+   "hcclog3_comp_s": 0.181,
+   "hcclog3_decomp_s": 0.1,
+   "7zppmd_comp_s": 0.146,
+   "7zppmd_decomp_s": 0.149,
+   "zstd10_speed_over_hcclog3": 3.85,
+   "buildup_gain_pred_ua_ref_ratio_pct": 1.9,
+   "columns_only_ratio": 18.72,
+   "zstd10_ratio": 16.223,
+   "v2_form_vs_v201_pct": -0.46,
+   "lines_per_s": 55249,
+   "bytes_per_line": 237.1
+  },
+  "ds3_nasa_aug95": {
+   "default_vs_ppmd_pct": -40.3,
+   "xz_vs_ppmd_pct": -49.7,
+   "ppmd_vs_default_pct": 67.4,
+   "default_vs_zstd10_pct": -64.2,
+   "zstd10_over_default": 2.79,
+   "v3_vs_v2_pct": -41.7,
+   "comp_speedup_vs_v2": 3.92,
+   "mem_v2_MB": 682.6,
+   "mem_v3_MB": 138.4,
+   "comp_vs_7zppmd": 1.55,
+   "decomp_vs_7zppmd": 3.72,
+   "hcclog3_comp_s": 10.912,
+   "hcclog3_decomp_s": 4.696,
+   "7zppmd_comp_s": 16.951,
+   "7zppmd_decomp_s": 17.454,
+   "zstd10_speed_over_hcclog3": 3.37,
+   "buildup_gain_pred_ua_ref_ratio_pct": 0.0,
+   "columns_only_ratio": 15.15,
+   "zstd10_ratio": 12.953,
+   "v2_form_vs_v201_pct": 0.04,
+   "lines_per_s": 143869,
+   "bytes_per_line": 106.9
+  },
+  "ds4_nasa_jul95": {
+   "default_vs_ppmd_pct": -38.7,
+   "xz_vs_ppmd_pct": -48.0,
+   "ppmd_vs_default_pct": 63.0,
+   "default_vs_zstd10_pct": -63.7,
+   "zstd10_over_default": 2.75,
+   "v3_vs_v2_pct": -42.1,
+   "comp_speedup_vs_v2": 4.03,
+   "mem_v2_MB": 819.9,
+   "mem_v3_MB": 161.2,
+   "comp_vs_7zppmd": 1.57,
+   "decomp_vs_7zppmd": 3.84,
+   "hcclog3_comp_s": 13.067,
+   "hcclog3_decomp_s": 5.521,
+   "7zppmd_comp_s": 20.57,
+   "7zppmd_decomp_s": 21.184,
+   "zstd10_speed_over_hcclog3": 3.24,
+   "buildup_gain_pred_ua_ref_ratio_pct": -0.0,
+   "columns_only_ratio": 14.61,
+   "zstd10_ratio": 12.786,
+   "v2_form_vs_v201_pct": 0.08,
+   "lines_per_s": 144770,
+   "bytes_per_line": 108.5
+  },
+  "memory_MB": {
+   "ds1_v3_comp": 2368,
+   "ds1_v2_comp": 10264,
+   "ds1_v3_c256_j1": 975,
+   "ds1_v3_c256_j8": 409,
+   "ds1_7z_ppmd": 1081,
+   "ds1_7z_lzma2mt": 5325,
+   "comp_over_input": {
+    "ds1_kaggle": 0.68,
+    "ds2_apache": 12.91,
+    "ds3_nasa_aug95": 0.86,
+    "ds4_nasa_jul95": 0.82
+   }
+  }
+ }
+}

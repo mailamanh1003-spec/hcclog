@@ -1,6 +1,8 @@
 __pycache__/
 *.hcc
+*.part
 *.restored
 benchmarks/data/
-benchmarks/bench_tmp/
-benchmarks/results/v2_measure.json
+benchmarks/run/
+paper/*.pdf
+paper/*.svg

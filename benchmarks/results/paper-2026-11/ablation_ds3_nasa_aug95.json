@@ -1,0 +1,435 @@
+{
+ "input": "ds3_nasa_aug95.log",
+ "in_size": 167813770,
+ "sha256": "c656a5665fcf9c8442bc9e09762de1411f1b97e7bbee65803c6738cdde4cf302",
+ "workers": 4,
+ "times_are_comparable": false,
+ "wall_s": 98.0,
+ "rows": [
+  {
+   "enc": "ts=text,host=text,size=text,status=text,high=text,low=text,ua=plain,ref=plain",
+   "comp_s": 14.647,
+   "stages": {
+    "parse": 10.03,
+    "encode": 1.48,
+    "serialize": 0.16,
+    "zstd-10": 2.8,
+    "wall": 14.49
+   },
+   "payload": 164675305,
+   "size": 11076050,
+   "decomp_s": 3.146,
+   "ok": true,
+   "group": "build-up",
+   "name": "columns only (every field as text)"
+  },
+  {
+   "enc": "ts=text,host=text,size=text,status=text,high=text,ua=plain,ref=plain",
+   "comp_s": 13.538,
+   "stages": {
+    "parse": 9.61,
+    "encode": 0.94,
+    "serialize": 0.12,
+    "zstd-10": 2.72,
+    "wall": 13.4
+   },
+   "payload": 170954925,
+   "size": 11075432,
+   "decomp_s": 3.168,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ dictionaries: ident, user, method, protocol"
+  },
+  {
+   "enc": "ts=text,host=text,size=text,status=text,ua=plain,ref=plain",
+   "comp_s": 12.926,
+   "stages": {
+    "parse": 9.8,
+    "encode": 0.97,
+    "serialize": 0.08,
+    "zstd-10": 1.94,
+    "wall": 12.8
+   },
+   "payload": 108838950,
+   "size": 8906719,
+   "decomp_s": 2.98,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ dictionaries: request or URL, referrer, user-agent"
+  },
+  {
+   "enc": "ts=text,host=dict,size=text,status=text,ua=plain,ref=plain",
+   "comp_s": 12.447,
+   "stages": {
+    "parse": 9.87,
+    "encode": 0.76,
+    "serialize": 0.06,
+    "zstd-10": 1.62,
+    "wall": 12.32
+   },
+   "payload": 86575291,
+   "size": 8161986,
+   "decomp_s": 2.897,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ dictionary: client host"
+  },
+  {
+   "enc": "ts=text,host=dict,size=text,ua=plain,ref=plain",
+   "comp_s": 12.342,
+   "stages": {
+    "parse": 9.83,
+    "encode": 0.69,
+    "serialize": 0.06,
+    "zstd-10": 1.63,
+    "wall": 12.21
+   },
+   "payload": 81865694,
+   "size": 8085897,
+   "decomp_s": 2.97,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ status as one byte"
+  },
+  {
+   "enc": "host=dict,size=text,ua=plain,ref=plain",
+   "comp_s": 10.773,
+   "stages": {
+    "parse": 8.78,
+    "encode": 0.7,
+    "serialize": 0.03,
+    "zstd-10": 1.18,
+    "wall": 10.7
+   },
+   "payload": 47328814,
+   "size": 7162772,
+   "decomp_s": 4.124,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ timestamp as 1-byte deltas"
+  },
+  {
+   "enc": "size=text,ua=plain,ref=plain",
+   "comp_s": 11.18,
+   "stages": {
+    "parse": 8.67,
+    "encode": 1.37,
+    "serialize": 0.03,
+    "zstd-10": 1.04,
+    "wall": 11.11
+   },
+   "payload": 43166441,
+   "size": 6462139,
+   "decomp_s": 4.608,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ host as recency rank"
+  },
+  {
+   "enc": "ua=plain,ref=plain",
+   "comp_s": 10.908,
+   "stages": {
+    "parse": 8.82,
+    "encode": 1.2,
+    "serialize": 0.03,
+    "zstd-10": 0.79,
+    "wall": 10.84
+   },
+   "payload": 37677979,
+   "size": 4636816,
+   "decomp_s": 5.078,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ size predicted from request and status"
+  },
+  {
+   "enc": "ref=plain",
+   "comp_s": 11.651,
+   "stages": {
+    "parse": 9.56,
+    "encode": 1.22,
+    "serialize": 0.04,
+    "zstd-10": 0.74,
+    "wall": 11.57
+   },
+   "payload": 37678005,
+   "size": 4636746,
+   "decomp_s": 5.045,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ user-agent predicted from the host"
+  },
+  {
+   "enc": "",
+   "comp_s": 10.872,
+   "stages": {
+    "parse": 8.84,
+    "encode": 1.2,
+    "serialize": 0.03,
+    "zstd-10": 0.73,
+    "wall": 10.81
+   },
+   "payload": 37678031,
+   "size": 4636725,
+   "decomp_s": 5.092,
+   "ok": true,
+   "group": "build-up",
+   "name": "+ referrer predicted from the host = default"
+  },
+  {
+   "enc": "ts=delta64",
+   "comp_s": 10.978,
+   "stages": {
+    "parse": 8.76,
+    "encode": 1.23,
+    "serialize": 0.03,
+    "zstd-10": 0.88,
+    "wall": 10.91
+   },
+   "payload": 48666800,
+   "size": 5014629,
+   "decomp_s": 5.133,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "timestamp: 8-byte deltas (v2.0)"
+  },
+  {
+   "enc": "ts=text",
+   "comp_s": 12.388,
+   "stages": {
+    "parse": 9.88,
+    "encode": 1.21,
+    "serialize": 0.05,
+    "zstd-10": 1.11,
+    "wall": 12.26
+   },
+   "payload": 72214911,
+   "size": 5560725,
+   "decomp_s": 4.126,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "timestamp: text"
+  },
+  {
+   "enc": "host=dict",
+   "comp_s": 10.465,
+   "stages": {
+    "parse": 8.93,
+    "encode": 0.58,
+    "serialize": 0.04,
+    "zstd-10": 0.83,
+    "wall": 10.39
+   },
+   "payload": 41840404,
+   "size": 5337239,
+   "decomp_s": 4.798,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "host: plain dictionary (v2.0)"
+  },
+  {
+   "enc": "host=text",
+   "comp_s": 10.859,
+   "stages": {
+    "parse": 8.83,
+    "encode": 0.73,
+    "serialize": 0.04,
+    "zstd-10": 1.17,
+    "wall": 10.79
+   },
+   "payload": 64104063,
+   "size": 6081871,
+   "decomp_s": 4.728,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "host: text"
+  },
+  {
+   "enc": "size=int",
+   "comp_s": 12.419,
+   "stages": {
+    "parse": 9.11,
+    "encode": 2.08,
+    "serialize": 0.04,
+    "zstd-10": 1.12,
+    "wall": 12.35
+   },
+   "payload": 49872453,
+   "size": 6829317,
+   "decomp_s": 4.846,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "size: integer array (v2.0)"
+  },
+  {
+   "enc": "size=text",
+   "comp_s": 11.34,
+   "stages": {
+    "parse": 8.82,
+    "encode": 1.36,
+    "serialize": 0.03,
+    "zstd-10": 1.05,
+    "wall": 11.27
+   },
+   "payload": 43166493,
+   "size": 6462136,
+   "decomp_s": 4.524,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "size: text"
+  },
+  {
+   "enc": "status=rle",
+   "comp_s": 10.893,
+   "stages": {
+    "parse": 8.84,
+    "encode": 1.23,
+    "serialize": 0.03,
+    "zstd-10": 0.71,
+    "wall": 10.83
+   },
+   "payload": 39594954,
+   "size": 4690275,
+   "decomp_s": 5.798,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "status: run lengths (v2.0)"
+  },
+  {
+   "enc": "status=text",
+   "comp_s": 10.989,
+   "stages": {
+    "parse": 8.89,
+    "encode": 1.26,
+    "serialize": 0.03,
+    "zstd-10": 0.73,
+    "wall": 10.92
+   },
+   "payload": 42387628,
+   "size": 4711689,
+   "decomp_s": 5.25,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "status: text"
+  },
+  {
+   "enc": "high=dict",
+   "comp_s": 10.612,
+   "stages": {
+    "parse": 8.84,
+    "encode": 1.0,
+    "serialize": 0.03,
+    "zstd-10": 0.68,
+    "wall": 10.55
+   },
+   "payload": 37677936,
+   "size": 4655521,
+   "decomp_s": 5.134,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "request or URL, referrer, user-agent: plain dictionary"
+  },
+  {
+   "enc": "high=text",
+   "comp_s": 11.691,
+   "stages": {
+    "parse": 8.81,
+    "encode": 1.24,
+    "serialize": 0.1,
+    "zstd-10": 1.45,
+    "wall": 11.61
+   },
+   "payload": 99794006,
+   "size": 6805505,
+   "decomp_s": 5.469,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "request or URL, referrer, user-agent: text"
+  },
+  {
+   "enc": "low=text",
+   "comp_s": 11.272,
+   "stages": {
+    "parse": 8.82,
+    "encode": 1.64,
+    "serialize": 0.02,
+    "zstd-10": 0.72,
+    "wall": 11.21
+   },
+   "payload": 34538141,
+   "size": 4637623,
+   "decomp_s": 5.243,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "ident, user, method, protocol: text"
+  },
+  {
+   "enc": "ua=plain",
+   "comp_s": 10.841,
+   "stages": {
+    "parse": 8.81,
+    "encode": 1.22,
+    "serialize": 0.04,
+    "zstd-10": 0.69,
+    "wall": 10.77
+   },
+   "payload": 37678005,
+   "size": 4636747,
+   "decomp_s": 5.179,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "user-agent: not predicted (v2.0)"
+  },
+  {
+   "enc": "ref=plain",
+   "comp_s": 11.651,
+   "stages": {
+    "parse": 9.56,
+    "encode": 1.22,
+    "serialize": 0.04,
+    "zstd-10": 0.74,
+    "wall": 11.57
+   },
+   "payload": 37678005,
+   "size": 4636746,
+   "decomp_s": 5.045,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "referrer: not predicted (v2.0)"
+  },
+  {
+   "enc": "ua=plain,ref=plain",
+   "comp_s": 10.908,
+   "stages": {
+    "parse": 8.82,
+    "encode": 1.2,
+    "serialize": 0.03,
+    "zstd-10": 0.79,
+    "wall": 10.84
+   },
+   "payload": 37677979,
+   "size": 4636816,
+   "decomp_s": 5.078,
+   "ok": true,
+   "group": "leave-one-out",
+   "name": "user-agent and referrer: not predicted"
+  },
+  {
+   "enc": "ts=delta64,host=dict,size=int,status=rle,ua=plain,ref=plain",
+   "comp_s": 11.843,
+   "stages": {
+    "parse": 8.74,
+    "encode": 1.52,
+    "serialize": 0.07,
+    "zstd-10": 1.43,
+    "wall": 11.77
+   },
+   "payload": 66940466,
+   "size": 7961165,
+   "decomp_s": 4.553,
+   "ok": true,
+   "group": "extra",
+   "name": "all encoders as in v2.0"
+  }
+ ]
+}

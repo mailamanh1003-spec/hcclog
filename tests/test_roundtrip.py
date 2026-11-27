@@ -1,61 +1,754 @@
-"""Round-trip and security tests for HCCLog.
-Run from the repository root:  python3 tests/test_roundtrip.py
+"""Round-trip, compatibility and robustness tests for HCCLog.
+
+Run from the repository root (or from anywhere):   python3 tests/test_roundtrip.py
+No test framework is needed; pytest also collects the test_* functions.
+
+What is checked
+  1. 48 handcrafted edge cases x 22 encoder / back-end / chunking settings: restored file == original, byte for byte,
+     and the number of lines that were parsed (rather than stored verbatim) is the expected one.
+     The exact content of the archive of a 7-line log is pinned down as well.
+  2. Random files built from valid, damaged and garbage lines: bit-exact round trip.
+  3. The line parser returns exactly what the v2.0 patterns returned (v2.0 patterns are embedded below).
+  4. Archives written by v2.0.1 are still read, including one that v2.0.1 itself cannot read back.
+  5. Damaged, truncated, tampered and malicious archives are rejected and leave no output file behind;
+     the archive layout is read back by an independent reader written from its description.
+  6. Command line: exit codes, messages, --verify, time-zone independence, determinism.
+  7. A request made of 800 short tokens (which took v2.0 tens of seconds) is handled instantly.
 """
-import os, pickle, subprocess, sys, tempfile
+import base64, contextlib, io, os, pickle, random, re, struct, subprocess, sys, tempfile, time, zlib
 
 import zstandard as zstd
 
-TOOL = os.path.join(os.path.dirname(__file__), '..', 'hcclog.py')
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+TOOL = os.path.join(ROOT, 'hcclog.py')
+sys.path.insert(0, ROOT)
+import hcclog  # noqa: E402
 
-CASES = {
-    'mixed_schemas_and_edge_cases': b''.join([
-        b'54.36.149.41 - - [22/Jan/2019:03:56:14 +0330] "GET /a HTTP/1.1" 200 30577 "-" "Mozilla/5.0" "-"\n',
-        b'83.149.9.216 - - [17/May/2015:10:05:03 +0000] "GET /b HTTP/1.1" 200 203023 "http://x.com/" "Mozilla/5.0 (X11)"\n',
-        b'in24.inetnebr.com - - [01/Aug/1995:00:00:01 -0400] "GET /c.txt HTTP/1.0" 200 1839\n',
-        b'weird \xff\xfe binary line\n',
-        b'1.2.3.4 - - [22/Jan/2019:03:56:15 +0330] "GET /m\xc3\x28alformed HTTP/1.1" 304 - "-" "UA\xff" "-"\r\n',
-        b'9.9.9.9 - - [22/Jan/2019:03:56:18 +0330] "GET /noeol HTTP/1.1" 200 7 "-" "B" "-"',  # no trailing newline
-    ]),
-    'empty_file': b'',
-    'binary_junk_only': b'\x00\x01\x02binary\nstuff\n',
+PYFLAGS = ['-I'] if sys.flags.isolated else []      # child processes inherit isolated mode
+
+
+# ---------------------------------------------------------------- helpers
+
+def s0(host=b'in24.inetnebr.com', ident=b'-', user=b'-', ts=b'01/Aug/1995:00:00:01 -0400',
+       req=b'GET /c.txt HTTP/1.0', st=b'200', sz=b'1839'):
+    """A Common Log Format line (schema S0), without its line ending."""
+    return b'%b %b %b [%b] "%b" %b %b' % (host, ident, user, ts, req, st, sz)
+
+
+def s2(ref=b'http://x.com/', ua=b'Mozilla/5.0 (X11)', **kw):
+    """A Combined Log Format line (schema S2)."""
+    for k, v in (('host', b'83.149.9.216'), ('ts', b'17/May/2015:10:05:03 +0000'), ('req', b'GET /b HTTP/1.1'),
+                 ('sz', b'203023')):
+        kw.setdefault(k, v)
+    return s0(**kw) + b' "%b" "%b"' % (ref, ua)
+
+
+def s3(extra=b'-', **kw):
+    """Combined Log Format plus one more quoted field (schema S3)."""
+    for k, v in (('host', b'54.36.149.41'), ('ts', b'22/Jan/2019:03:56:14 +0330'), ('req', b'GET /a HTTP/1.1'),
+                 ('sz', b'30577'), ('ref', b'-'), ('ua', b'Mozilla/5.0')):
+        kw.setdefault(k, v)
+    return s2(**kw) + b' "%b"' % extra
+
+
+def lines(*items, eol=b'\n'):
+    return b''.join(i + eol for i in items)
+
+
+@contextlib.contextmanager
+def captured():
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        yield err
+
+
+STAT = re.compile(r'lines=(\d+) parsed=(\d+) fallback=(\d+) \(s3=(\d+) s2=(\d+) s0=(\d+)\)')
+
+
+def roundtrip(content, d, **kw):
+    """Compress and restore `content` through the Python API. -> (restored bytes, parsed lines, archive path)"""
+    src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc'); out = os.path.join(d, 'out.log')
+    with open(src, 'wb') as f:
+        f.write(content)
+    with captured() as err:
+        hcclog.compress_file(src, arc, **kw)
+        hcclog.decompress_file(arc, out)
+    m = STAT.search(err.getvalue())
+    n_lines, parsed, fallback = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    assert parsed + fallback == n_lines and parsed == sum(int(m.group(i)) for i in (4, 5, 6))
+    with open(out, 'rb') as f:
+        return f.read(), parsed, arc
+
+
+def variants():
+    yield {}                                                                # the defaults
+    for key, choices in hcclog.ENC_CHOICES.items():                          # each alternative encoder on its own
+        for c in choices[1:]:
+            yield {'enc': {key: c}}
+    yield {'enc': {k: v[-1] for k, v in hcclog.ENC_CHOICES.items()}}          # every alternative at once
+    yield {'enc': {'ua': 'plain', 'high': 'dict'}}
+    yield {'backend': 'xz'}
+    yield {'backend': 'xz', 'level': 0, 'enc': {'size': 'int'}}
+    yield {'level': 1}
+    yield {'level': 19}
+    yield {'chunk_mb': 0.0002}                                              # a new archive member every ~200 bytes
+    yield {'chunk_mb': 0.003, 'jobs': 2, 'enc': {'ref': 'plain'}}           # ~3 kB pieces, two worker processes
+
+
+def run(args, **kw):
+    return subprocess.run([sys.executable] + PYFLAGS + [TOOL] + args, capture_output=True, **kw)
+
+
+def member(payload_bytes, magic=b'HCCv3'):
+    """Build an archive member by hand: magic, (v3 only) length of the rest, compressed payload."""
+    body = zstd.ZstdCompressor(level=3).compress(payload_bytes)
+    return magic + (struct.pack('<Q', len(body)) if magic == b'HCCv3' else b'') + body
+
+
+def pack(obj):
+    return member(hcclog._dumps(obj))
+
+
+def fmt_loads(data):
+    """An independent reader of the payload layout (see the comment above hcclog._dumps):
+    01 int64 | 02 uint64 n + bytes | 03 uint64 n + UTF-8 text | 04 uint32 n + values | 05 uint32 n + (key, value)"""
+    def get(pos):
+        tag = data[pos]; pos += 1
+        if tag == 1:
+            return struct.unpack_from('<q', data, pos)[0], pos + 8
+        if tag in (2, 3):
+            n = struct.unpack_from('<Q', data, pos)[0]; pos += 8
+            raw = data[pos:pos + n]
+            assert len(raw) == n
+            return (raw if tag == 2 else raw.decode('utf-8')), pos + n
+        assert tag in (4, 5)
+        n = struct.unpack_from('<I', data, pos)[0]; pos += 4
+        seq = []
+        for _ in range(n * (tag - 3)):
+            v, pos = get(pos); seq.append(v)
+        return (tuple(seq) if tag == 4 else dict(zip(seq[0::2], seq[1::2]))), pos
+    obj, pos = get(0)
+    assert pos == len(data)
+    return obj
+
+
+def unpack(path):
+    """The stored fields of a single-member archive, read without any help from hcclog.py."""
+    with open(path, 'rb') as f:
+        blob = f.read()
+    assert blob[:5] == b'HCCv3' and struct.unpack('<Q', blob[5:13])[0] == len(blob) - 13
+    return fmt_loads(zstd.ZstdDecompressor().decompress(blob[13:]))
+
+
+# ---------------------------------------------------------------- 1. handcrafted edge cases
+
+def _many_hosts():
+    rng = random.Random(30)
+    out = []
+    for _ in range(3000):
+        k = min(int(rng.paretovariate(0.6)), 600)          # mostly a few busy clients, now and then a new one
+        out.append(s3(host=b'10.%d.%d.%d' % (k // 256, k % 256, k % 7)))
+    return lines(*out)
+
+
+def _size_patterns():
+    out = []
+    for i in range(400):
+        sz = b'%d' % ((i % 7) * 100 + (i // 50 if i % 11 == 0 else 0))
+        out.append(s3(req=b'GET /p%d HTTP/1.1' % (i % 7), st=(b'200', b'304', b'404')[i % 3], sz=sz))
+    return lines(*out)
+
+
+BAD_TS = [b'1/Jan/2019:03:56:14 +0330', b'22/jan/2019:03:56:14 +0330', b'22/Jan/2019:03:56:14',
+          b'22/Jan/2019:03:56:14 +03:30', b'31/Feb/2019:03:56:14 +0330', b'22/Jan/2019:24:00:00 +0330',
+          b'22/Jan/2019:03:56:60 +0330', b'22/Jan/0000:03:56:14 +0330', b'22/Jan/2019 03:56:14 +0330', b'',
+          b'22/Jan/2019:03:56:14 +0330 ', b' 2/Jan/2019:03:56:14 +0330', b'22/Jan/2019:03:56:14 0330',
+          b'22/Jan/2019:3:56:14 +0330', b'22/Jan/19:03:56:14 +0330', b'2019-01-22T03:56:14+03:30',
+          b'22/Jan/2019:03:56:14 +033', b'22/Jan/2019:03:56:14 +0_30', b'22/Jan/2019:03:5 :14 +0330',
+          b'22/Jan/ 201:03:56:14 +0330']
+ODD_TS = [b'01/Jan/0001:00:00:00 +1400', b'31/Dec/9999:23:59:59 -1200', b'29/Feb/2020:23:59:59 +0000',
+          b'01/Jan/1970:00:00:00 +0000', b'31/Dec/1969:23:59:59 -0000', b'22/Jan/2019:03:56:14 +9959']
+JUMPY_TS = [b'22/Jan/2019:03:56:14 +0330', b'22/Jan/2019:04:00:28 +0330', b'22/Jan/2019:04:04:43 +0330',
+            b'22/Jan/2019:04:08:59 +0330', b'21/Jan/2019:00:00:00 +0330', b'21/Jan/2019:00:00:00 +0330',
+            b'23/Jan/2019:00:00:00 +0330', b'23/Jan/2020:00:00:00 +0330', b'01/Jan/1995:00:00:00 +0330']
+
+# (name, file content, number of lines that must be parsed - the others are stored verbatim)
+CASES = [
+    ('empty_file', b'', 0),
+    ('single_newline', b'\n', 0),
+    ('blank_lines_with_mixed_endings', b'\n\r\n\n\r\n', 0),
+    ('one_line_of_each_schema', lines(s3(), s2(), s0()), 3),
+    ('no_newline_at_end_of_file', lines(s3()) + s2(), 2),
+    ('crlf_line_endings', lines(s3(), s2(), s0(), eol=b'\r\n'), 3),
+    ('mixed_line_endings', s3() + b'\r\n' + s2() + b'\n' + s0(), 3),
+    ('cr_inside_a_field_and_double_cr', lines(s2(ua=b'a\rb'), s2() + b'\r', eol=b'\r\n'), 1),
+    ('binary_junk_only', b'\x00\x01\x02binary\nstuff\n', 0),
+    ('nul_bytes_in_fields', lines(s3(ua=b'a\x00b', req=b'GET /\x00 HTTP/1.1'), s0(host=b'h\x00st')), 2),
+    ('non_utf8_bytes', lines(s3(req=b'GET /m\xc3\x28alformed HTTP/1.1', ua=b'UA\xff\xfe'), b'weird \xff\xfe line'), 1),
+    ('empty_quoted_fields', lines(s2(ua=b''), s2(ref=b''), s3(extra=b''), s0(req=b''),
+                                  s3(ref=b'', ua=b'', extra=b'')), 5),
+    ('only_line_has_empty_user_agent', lines(s2(ua=b'')), 1),             # v2.0.1 could not read this back
+    ('only_line_has_empty_request', lines(s0(req=b'')), 1),              # nor this
+    ('escaped_quotes_and_backslashes', lines(s2(ua=rb'say \"hi\" \\ there'), s3(ref=rb'http://x/\"', extra=rb'\\'),
+                                             s2(req=rb'GET /a\"b HTTP/1.1')), 3),
+    ('backslash_swallows_closing_quote', lines(s2(ua=b'abc\\'), s0(req=b'GET /\\')), 0),
+    ('request_with_fewer_than_three_parts', lines(s2(req=b'-'), s2(req=b'GET /'), s0(req=b'-'), s0(req=b'GET /'),
+                                                  s3(req=b'GET / HTTP/1.1')), 3),
+    ('request_with_extra_spaces', lines(s2(req=b'GET /a b c HTTP/1.1'), s3(req=b'GET  /a  HTTP/1.1')), 2),
+    ('request_with_escaped_spaces', lines(s2(req=rb'GET /a\ b HTTP/1.1'), s2(req=rb'GET /a\ b\ HTTP/1.1'),
+                                          s3(req=rb'GET\ /a\ HTTP/1.1'), s2(req=rb'GET /a HTTP/1.1\ '),
+                                          s2(req=rb'\\ /a HTTP/1.1')), 3),
+    ('request_of_spaces_only', lines(s2(req=b'  '), s2(req=b' '), s3(req=b'   '), s0(req=b' ')), 3),
+    ('dash_for_status_and_size', lines(s3(st=b'-', sz=b'-'), s0(sz=b'-'), s2(st=b'-')), 3),
+    ('sizes_with_leading_zeros', lines(s0(sz=b'007'), s0(sz=b'0'), s0(sz=b'00'), s0(sz=b'0' * 19)), 4),
+    ('size_of_30_digits', lines(s2(sz=b'1' * 30), s2(sz=b'1' * 30)), 2),
+    ('size_of_5000_digits', lines(s0(sz=b'9' * 5000)), 1),
+    ('unusual_status_values', lines(s0(st=b'000'), s2(st=b'9' * 20), s3(st=b'2'), s0(st=b'20x')), 3),
+    ('nonstandard_timestamps', lines(*[s3(ts=t) for t in BAD_TS]), 0),
+    ('unusual_but_canonical_timestamps', lines(*[s0(ts=t) for t in ODD_TS]), len(ODD_TS)),
+    ('timestamps_backwards_and_with_gaps', lines(*[s3(ts=t) for t in JUMPY_TS]), len(JUMPY_TS)),
+    ('time_zone_changes', lines(*[s2(ts=b'22/Mar/2019:03:56:14 ' + z) for z in
+                                  (b'+0330', b'+0430', b'-0400', b'+0000', b'+0330')]), 5),
+    ('many_distinct_hosts', _many_hosts(), 3000),
+    ('host_window_boundary', lines(*[s2(host=h) for h in [b'h%d' % i for i in range(255)] + [b'h0'] +
+                                     [b'g%d' % i for i in range(256)] + [b'h0']]), 513),
+    ('more_than_256_status_values', lines(*[s0(st=b'%d' % (100 + i)) for i in range(300)]), 300),
+    ('one_line_repeated_5000_times', lines(s3()) * 5000, 5000),
+    ('interleaved_schemas_and_junk', lines(s3(), s2(), s0(), b'-- not a log line --') * 50, 150),
+    ('one_megabyte_url', lines(s2(req=b'GET /' + b'a' * 2 ** 20 + b' HTTP/1.1')), 1),
+    ('one_megabyte_junk_line', lines(b'\xfe' * 2 ** 20, s0()), 1),
+    ('whitespace_in_odd_places', lines(s0(host=b'a\tb'), s0(user=b''), s2().replace(b'] "', b']  "'),
+                                       s0(host=b'a\x0bb'), s2(ua=b'tab\there \x0b\x0c')), 1),
+    ('ipv6_hosts_and_user_names', lines(s3(host=b'2001:db8::1', user=b'alice'),
+                                        s2(host=b'::1', ident=b'ident', user=b'bob@example.com'),
+                                        s0(host=b'[::1]:8080')), 3),
+    ('hex_escapes_as_written_by_nginx', lines(s2(ua=rb'\x22quoted\x22 \x5C', req=rb'GET /\xE2\x82\xAC HTTP/1.1'),
+                                              s3(ref=rb'\x22', extra=rb'\x5C\x22')), 2),
+    ('garbage_before_or_after_a_valid_line', lines(s2() + b' extra', b' ' + s3(), s3() + b' ', s0() + b' "-"',
+                                                   s3() + b' "x"'), 0),
+    ('brackets_and_quotes_in_odd_places', lines(s0(user=b'[u]'), s0(host=b'"h"'),
+                                                s0(ts=b'22/Jan/2019:03:56:14 +0330] [x'), s2(ref=b'[]', ua=b']')), 3),
+    ('request_of_800_tokens', lines(s2(req=b' '.join([b'a'] * 800))), 1),
+    ('junk_block_then_valid_lines', lines(*[b'junk %d' % i for i in range(1000)]) + lines(s3(), s2(), s0()) * 5, 15),
+    ('same_request_with_changing_sizes', _size_patterns(), 400),
+    ('same_request_in_all_three_schemas', lines(*[f(req=b'GET /a HTTP/1.1', st=b'200', sz=b'%d' % (i % 4))
+                                                  for i in range(12) for f in (s0, s2, s3)]), 36),
+    ('one_host_alternating_agents_and_referrers', lines(*[s2(ua=(b'A', b'B')[i % 2], ref=b'/p%d' % (i % 3))
+                                                          for i in range(60)]), 60),
+    ('agent_and_referrer_fixed_per_host', lines(*[s3(host=b'h%d' % (i % 50), ua=b'UA-%d' % (i % 50 % 7),
+                                                     ref=b'http://r/%d' % (i % 50 % 5)) for i in range(500)]), 500),
+    ('empty_agents_and_referrers_repeat', lines(*[f(host=h, ua=b'', ref=b'') for h in (b'a', b'b', b'a', b'a')
+                                                  for f in (s2, s3)]), 8),
+]
+
+
+def test_edge_cases():
+    names = [c[0] for c in CASES]
+    assert len(set(names)) == len(names)
+    n = 0
+    with tempfile.TemporaryDirectory() as d:
+        for name, content, expected in CASES:
+            for kw in variants():
+                restored, parsed, _ = roundtrip(content, d, **kw)
+                assert restored == content, 'NOT bit-exact: %s with %r' % (name, kw)
+                assert parsed == expected, '%s with %r: %d lines parsed, expected %d' % (name, kw, parsed, expected)
+                n += 1
+    print('edge cases: OK (%d cases x %d settings = %d bit-exact round trips)' % (len(CASES), n // len(CASES), n))
+
+
+def test_archive_layout():
+    """Pins down what is stored for a 7-line log, column by column (integers are little-endian)."""
+    def i32(*v):
+        return ('i', struct.pack('<%di' % len(v), *v))
+
+    def i64(*v):
+        return ('q', struct.pack('<%dq' % len(v), *v))
+
+    t = b'22/Jan/2019:03:5%d:%02d +0330'
+    rows = [(b'A', t % (0, 14), b'/a', b'200', b'10'),      # first line: everything is new
+            (b'B', t % (0, 15), b'/b', b'200', b'20'),      # one second later, another client
+            (b'A', t % (0, 15), b'/a', b'200', b'10'),      # client seen one distinct client ago; size as last time
+            (b'A', t % (9, 59), b'/c', b'404', b'0'),       # 584 s later: does not fit in one byte
+            (b'C', t % (9, 59), b'/c', b'404', b'0'),
+            (b'B', t % (9, 58), b'/a', b'200', b'11'),      # clock goes back one second; size of /a changed
+            (b'A', t % (9, 58), b'/d', b'200', b'5')]
+    content = lines(*[s3(host=h, ts=ts, req=b'GET ' + u + b' HTTP/1.1', st=st, sz=sz) for h, ts, u, st, sz in rows])
+    with tempfile.TemporaryDirectory() as d:
+        restored, parsed, arc = roundtrip(content, d)
+        p = unpack(arc)
+    assert restored == content and parsed == 7
+    zeros = i32(0, 0, 0, 0, 0, 0, 0)
+    expected = {
+        'v': 3, 'tool': hcclog.__version__,
+        'enc': 'high=smart,host=mtf,low=dict,ref=pred,size=pred,status=bytes,ts=delta8,ua=pred',
+        'n_lines': 7, 'n_bytes': len(content), 'crc32': zlib.crc32(content),
+        'schema': ('b', b'\x03' * 7), 'eol': ('b', b'\x00' * 7), 'fallback': (i64(), i64(), b''),
+        # host: rank among the most recently seen clients, 255 = not among them -> index into the dictionary
+        'host': ('mtf', bytes([255, 255, 1, 0, 255, 2, 2]), i32(0, 1, 2), b'A\nB\nC', 3),
+        # timestamp: seconds since the previous line, 255 = see the side array (first value: seconds since 1970 UTC)
+        'ts': ('delta8', bytes([255, 1, 0, 255, 0, 255, 0]), i64(1548116414, 584, -1)),
+        'tz': ('dict', zeros, b'+0330', 1),
+        # URL: /a and /c occur more than once -> dictionary; /b and /d occur once -> stored once, index -1
+        'url': ('smart', i32(0, -1, 0, 1, 1, 0, -1), b'/a\n/c', 2, b'/b\n/d', 2),
+        'status': ('bytes', bytes([0, 0, 0, 1, 1, 0, 0]), b'200\n404', 2),
+        # size: 1 = same as the last time this request had this status; otherwise the size itself
+        'size': ('pred', bytes([0, 0, 1, 0, 1, 0, 0]), b'10\n20\n0\n11\n5', 5),
+        'ident': ('dict', zeros, b'-', 1), 'user': ('dict', zeros, b'-', 1),
+        'method': ('dict', zeros, b'GET', 1), 'proto': ('dict', zeros, b'HTTP/1.1', 1),
+        # user-agent, referrer: 1 = what this client sent last time; otherwise the value itself, coded like the URL
+        'ua': ('pred', bytes([0, 0, 1, 1, 0, 1, 1]), ('smart', i32(0, 0, 0), b'Mozilla/5.0', 1, b'', 0)),
+        'ref': ('pred', bytes([0, 0, 1, 1, 0, 1, 1]), ('smart', i32(0, 0, 0), b'-', 1, b'', 0)),
+        'extra': ('smart', zeros, b'-', 1, b'', 0), 'req0': ('smart', i32(), b'', 0, b'', 0),
+    }
+    assert sorted(p) == sorted(expected), 'archive fields changed: %s' % sorted(set(p) ^ set(expected))
+    for k in expected:
+        assert p[k] == expected[k], 'archive field %r is %r, expected %r' % (k, p[k], expected[k])
+    print('archive layout: OK (every stored field of a 7-line log is as documented)')
+
+
+def test_payload_serialization():
+    samples = [0, -1, 2 ** 63 - 1, -2 ** 63, b'', b'\x00\xff' * 500, '', 'h\u00e9llo', (), (1, (b'a', ('x', ())), 'b'),
+               {}, {'a': 1, 'b': (b'x', {'c': b''})}, {'k': tuple(range(1000))}]
+    for obj in samples:
+        data = hcclog._dumps(obj)
+        assert hcclog._loads(data) == obj and fmt_loads(data) == obj
+    for bad in (1.5, None, [1], True, 2 ** 63, {1.5: 1}):
+        try:
+            hcclog._dumps(bad)
+        except (TypeError, struct.error):
+            pass
+        else:
+            raise AssertionError('%r was stored' % (bad,))
+    rng = random.Random(11)
+    good = hcclog._dumps(samples[-2]); n = 0
+    for i in range(3000):                                   # garbage in: an exception, never a hang or a crash
+        if i % 2:
+            data = bytes(rng.randrange(256) for _ in range(rng.randrange(60)))
+        else:
+            data = bytearray(good); data[rng.randrange(len(data))] = rng.randrange(256); data = bytes(data)
+        try:
+            hcclog._loads(data)
+        except Exception:
+            n += 1
+    assert n > 2000
+    print('payload serialization: OK (round trip; %d of 3000 malformed payloads refused, the rest still well-formed)' % n)
+
+
+# ---------------------------------------------------------------- 2. random files
+
+TRICKY = [b'"', b'\\', b' ', b'[', b']', b'-', b'0', b'7', b'a', b'/', b'\t', b'\r', b'\x00', b'\xff', b'%',
+          b'\\"', b'\\\\', b'\\ ']
+POOL = {
+    'host': [b'10.0.0.1', b'10.0.0.2', b'2001:db8::1', b'crawler.example.net'],
+    'ts': [b'22/Jan/2019:03:56:14 +0330', b'22/Jan/2019:03:56:14 +0330', b'22/Jan/2019:03:56:15 +0330',
+           b'22/Jan/2019:04:10:00 +0330', b'21/Jan/2019:23:59:59 +0330', b'01/Aug/1995:00:00:01 -0400',
+           b'1/Aug/1995:00:00:01 -0400', b'22/Jan/2019:03:56:61 +0330'],
+    'req': [b'GET / HTTP/1.1', b'GET /a HTTP/1.1', b'GET /a HTTP/1.1', b'POST /cgi-bin/x?y=1 HTTP/1.0',
+            b'GET /a b HTTP/1.1', b'-', b''],
+    'st': [b'200', b'200', b'304', b'404', b'-'],
+    'sz': [b'0', b'5', b'5', b'1024', b'-', b'007'],
+    'ref': [b'-', b'http://x.com/', b''],
+    'ua': [b'Mozilla/5.0', b'curl/7.58.0', b'', b'a \\"b\\"'],
 }
 
 
-def run(args):
-    return subprocess.run([sys.executable, TOOL] + args, capture_output=True, text=False)
+def fuzz_line(rng):
+    r = rng.random()
+    if r < 0.05:
+        return bytes(rng.randrange(256) for _ in range(rng.randrange(40))).replace(b'\n', b'')
+    f = {k: (b''.join(rng.choice(TRICKY) for _ in range(rng.randrange(6))) if rng.random() < 0.05 else rng.choice(v))
+         for k, v in POOL.items()}
+    base = dict(host=f['host'], ts=f['ts'], req=f['req'], st=f['st'], sz=f['sz'])
+    if r < 0.35:
+        body = s0(**base)
+    elif r < 0.65:
+        body = s2(ref=f['ref'], ua=f['ua'], **base)
+    else:
+        body = s3(ref=f['ref'], ua=f['ua'], extra=rng.choice([b'-', b'', b'1.2.3.4']), **base)
+    if rng.random() < 0.05:                                   # damage the line
+        i = rng.randrange(len(body) + 1)
+        body = body[:i] + rng.choice([b'', b'"', b' ', b'\\', b']']) + body[i + rng.randrange(2):]
+    return body
 
 
-def test_bit_exact_roundtrip():
+def fuzz_file(rng, n):
+    out = []
+    for _ in range(n):
+        out.append(fuzz_line(rng)); out.append(rng.choice([b'\n'] * 8 + [b'\r\n'] * 2))
+    if out and rng.random() < 0.3:
+        out.pop()                                             # no line ending at the end of the file
+    return b''.join(out)
+
+
+def test_random_files():
+    rng = random.Random(20261126)
+    settings = list(variants())
+    total = parsed_total = 0
     with tempfile.TemporaryDirectory() as d:
-        for name, content in CASES.items():
-            src = os.path.join(d, name)
-            arc = src + '.hcc'
-            out = src + '.out'
-            open(src, 'wb').write(content)
-            assert run(['compress', src, arc]).returncode == 0, name
-            assert run(['decompress', arc, out]).returncode == 0, name
-            assert open(out, 'rb').read() == content, f'NOT bit-exact: {name}'
-    print('bit-exact round-trip: OK (%d cases)' % len(CASES))
+        for i in range(60):
+            content = fuzz_file(rng, rng.randrange(1, 400))
+            for kw in ({}, rng.choice(settings)):
+                restored, parsed, _ = roundtrip(content, d, **kw)
+                assert restored == content, 'NOT bit-exact: random file %d with %r' % (i, kw)
+            total += content.count(b'\n'); parsed_total += parsed
+    assert 0.3 < parsed_total / total < 0.95, 'the random files should mix parsed and verbatim lines'
+    print('random files: OK (60 files, %d lines, %d%% parsed)' % (total, 100 * parsed_total // total))
+
+
+def test_realistic_volume():
+    rng = random.Random(7)
+    urls = [b'/product/%d' % i for i in range(300)] + [b'/static/app.js', b'/static/site.css', b'/']
+    agents = [b'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/%d.0' % v for v in range(60, 75)]
+    out = []; sec = 0
+    for i in range(20000):
+        sec += rng.choice((0, 0, 0, 1, 1, 2, 400))
+        ts = b'22/Jan/2019:%02d:%02d:%02d +0330' % (sec // 3600 % 24, sec // 60 % 60, sec % 60)
+        url = rng.choice(urls) if rng.random() < 0.9 else b'/search?q=%d' % rng.randrange(10 ** 6)
+        out.append(s3(host=b'5.%d.%d.%d' % (rng.randrange(4), rng.randrange(8), int(rng.paretovariate(1)) % 256),
+                      ts=ts, req=b'GET ' + url + b' HTTP/1.1', st=rng.choice((b'200',) * 8 + (b'304', b'404')),
+                      sz=b'%d' % (len(url) * 37 if rng.random() < 0.9 else rng.randrange(10 ** 5)),
+                      ref=rng.choice((b'-', b'https://shop.example/' + url)), ua=rng.choice(agents)))
+    content = lines(*out)
+    with tempfile.TemporaryDirectory() as d:
+        restored, parsed, arc = roundtrip(content, d)
+        assert restored == content and parsed == 20000
+        ratio = len(content) / os.path.getsize(arc)
+    assert ratio > 8, 'a 20,000-line synthetic log should shrink by far more than %.1fx' % ratio
+    print('realistic volume: OK (20,000 lines, %.1f:1)' % ratio)
+
+
+# ---------------------------------------------------------------- 3. the parser against the v2.0 patterns
+
+V2_QF = rb'((?:[^"\\]|\\.)*)'
+V2_PRE = rb'(\S+) (\S+) (\S+) \[([^\]]*)\] '
+V2_REQ = rb'"' + V2_QF + rb' ' + V2_QF + rb' ' + V2_QF + rb'" (\d+|-) (\d+|-)'
+V2_S3 = re.compile(V2_PRE + V2_REQ + rb' "' + V2_QF + rb'" "' + V2_QF + rb'" "' + V2_QF + rb'"\Z')
+V2_S2 = re.compile(V2_PRE + V2_REQ + rb' "' + V2_QF + rb'" "' + V2_QF + rb'"\Z')
+V2_S0 = re.compile(V2_PRE + rb'"' + V2_QF + rb'" (\d+|-) (\d+|-)\Z')
+
+
+def v2_parse(body):
+    """What HCCLog 2.0 extracted from a line, in the tuple layout of hcclog.parse_line."""
+    m = V2_S3.match(body)
+    if m:
+        return (3,) + m.groups()
+    m = V2_S2.match(body)
+    if m:
+        return (2,) + m.groups() + (None,)
+    m = V2_S0.match(body)
+    if m:
+        g = m.groups()
+        return (0, g[0], g[1], g[2], g[3], g[4], None, None, g[5], g[6], None, None, None)
+    return None
+
+
+def test_parser_matches_v2_reference():
+    bodies = []
+    for _, content, _ in CASES:
+        for raw in content.split(b'\n'):
+            bodies.append(raw[:-1] if raw.endswith(b'\r') else raw)
+    rng = random.Random(2024)
+    bodies.extend(fuzz_line(rng).replace(b'\n', b'') for _ in range(30000))
+    checked = matched = 0
+    for body in bodies:
+        if len(body) > 5000 or body.count(b' ') > 60:
+            continue                        # the v2.0 patterns need cubic time on such lines; see section 7
+        want = v2_parse(body)
+        assert hcclog.parse_line(body) == want, 'parser differs from v2.0 on %r' % body
+        checked += 1; matched += want is not None
+    assert checked > 25000 and 0.3 < matched / checked < 0.95
+    print('parser vs v2.0 patterns: OK (%d lines, %d parsed identically, %d rejected by both)'
+          % (checked, matched, checked - matched))
+
+
+# ---------------------------------------------------------------- 4. archives written by v2.0.1
+
+V2_LOG_A = b''.join([
+    b'54.36.149.41 - - [22/Jan/2019:03:56:14 +0330] "GET /a HTTP/1.1" 200 30577 "-" "Mozilla/5.0" "-"\n',
+    b'83.149.9.216 - - [17/May/2015:10:05:03 +0000] "GET /b HTTP/1.1" 200 203023 "http://x.com/" "Mozilla/5.0 (X11)"\n',
+    b'in24.inetnebr.com - - [01/Aug/1995:00:00:01 -0400] "GET /c.txt HTTP/1.0" 200 1839\n',
+    b'weird \xff\xfe binary line\n',
+    b'1.2.3.4 - - [22/Jan/2019:03:56:15 +0330] "GET /m\xc3\x28alformed HTTP/1.1" 304 - "-" "UA\xff" "-"\r\n',
+    b'9.9.9.9 - - [22/Jan/2019:03:56:18 +0330] "GET /noeol HTTP/1.1" 200 7 "-" "B" "-"',
+])
+V2_ARCHIVE_A = '''
+SENDdjIotS/9YP0C/REAZl1rQkBr2wa++Ybh6xheBOdAVHVzP0CAz/nPUW27DZs4bfWlm2gpII4jIYTQS50ZRyQyWlkIbHJzCeM4
+r8XQr/5/NxGRAVYAXABaAJZvTw3MQi/Zgolp9KJhVCOjWkaD+6CXUlJSSklKGRm4v6P+XAQ1JUVSyupS+jswT/1BP01Smqr7mqg/
+9rLexEiPdLyYv91lPkmXOj5D1K8HkVMIh2pDYOiB2eCYBnCg5tmLWKtZjGmttRfTZpm9IHA/XJIKLg+bECAchIzjOIooQHW4EGFD
+cN3nRP1FzLvMRfqDKjrMYgcjoujnX+Z2daGXqdGMWig2PXCjoSZ/PH+bagHckysIc3xQYSbAMAuXNS3NqLjr9geccOBWjTtS9dTK
+wINzLXErepPDyVrcw+lWLcwGR+VWTVlODqn+IfCrk8teCG46fH3w6tTUiWvFfTl2YQejWKWAwUiYgDy086GfloYQf1tjjRgtLtz5
+Y+JOUJcywbBhTdfhzaQ/yHvghwGI28tISCR1qhDwwbnE/Nli1V+z2bTWIrnPt81R+oOiieJaRBTXQn/uwozY4ZiLs3+o6gBhPiBw
+AhlBWA+8ZwhukjnEdPfETrsuiUDScN2KYrZGNoRzHKIgIOdsY2Jd5i+xRcQ9dgpGopMJyWOsDjAU9gKz8gAZBi5XetqrPVd7CiGM
+K4zNtAybNWiOEUGq7VP3yl/EOrznrmg0Ni+E6YwyqAVMTL0s1WqLTCA+BFYgAmZzTsVAkXi0G+EWJWZ0a9sthwM=
+'''
+# v2.0.1 writes this archive without complaint and then fails to read it ("IndexError: list index out of range"):
+# the only user-agent and the only CLF request are empty strings, which v2.0 stored as an empty list.
+V2_LOG_B = b''.join([
+    b'10.0.0.1 - - [22/Jan/2019:03:56:14 +0330] "GET /a HTTP/1.1" 200 007 "http://r.example/" ""\n',
+    b'10.0.0.2 - alice [22/Jan/2019:03:56:15 +0330] "GET /b HTTP/1.1" 404 - "-" "curl/7.58.0" "-"\r\n',
+    b'10.0.0.3 - - [22/Jan/2019:03:56:16 +0330] "" 400 0\n',
+])
+V2_ARCHIVE_B = '''
+SENDdjIotS/9YBQCLQ0AtlVNN2BH3AYwDMMwDMMwDAoWN+fwDcqQyCISkTE5XDYBxRo0rUp1akLuDXXSrqKJMCoAD+s+8KmFtgw9
+AEEAPQAPWU1eIcz3nvceVMzH4H6dNwvBFydk/2417u/8i0+cb4H7aVatlQ07Tj5XDbsV7bCfySuAW+E5LyYYRAsCVDT/NbiYq6aK
+OkChGEBsesMYyoACEXFtVtfMIRBfiDb62QgIWAmM+Rm4P1N962WoFnapdBwgrplzQMm+1uqFRZD268WVzGmqs9zfLSjWmhr5FADA
+JKEu5iypoNzjkFS9mIxq6oQpSgBGa7uYbi8Vx/2dW7eQZyqG9ndvoSQNE/edS/Y7bhv2E1jUci+9IHZ+iXucb/KczzaNJl7GssrB
+O+S6wXK03z0iIx6R7g9pvrawS9rfgfB5jNkIMCBgAiLSeAML5Ceui01m2VLJbHS1rFhEd0Dk5Ma0CLdQ3tttU8fkulCsH8lRMWg9
+ciEZUzPbxSmKaKOkcERNbVuggm/CyvO2xD5lDCDikGgjI8ZFvhzWBgjozXnDccKI2Qr2ftuOtWTzBgVQBA==
+'''
+
+
+def test_v2_archives_are_still_read():
+    with tempfile.TemporaryDirectory() as d:
+        for name, b64, want in (('normal', V2_ARCHIVE_A, V2_LOG_A), ('unreadable by v2.0.1', V2_ARCHIVE_B, V2_LOG_B)):
+            arc = os.path.join(d, 'v2.hcc'); out = os.path.join(d, 'v2.out')
+            with open(arc, 'wb') as f:
+                f.write(base64.b64decode(b64))
+            with captured():
+                hcclog.decompress_file(arc, out)
+            with open(out, 'rb') as f:
+                assert f.read() == want, 'v2.0.1 archive (%s) not restored exactly' % name
+    print('archives written by v2.0.1: OK (including one that v2.0.1 cannot read back)')
+
+
+def test_members_and_concatenation():
+    part1 = lines(s3(), s2(), s0()) * 40; part2 = lines(b'junk', s0(sz=b'-')) * 30 + s2()      # part2: no final newline
+    with tempfile.TemporaryDirectory() as d:
+        blobs = []
+        for content, kw in ((part1, {'chunk_mb': 0.001}), (part2, {}), (b'', {}), (part1, {'backend': 'xz'})):
+            restored, _, arc = roundtrip(content, d, **kw)
+            assert restored == content
+            with open(arc, 'rb') as f:
+                blobs.append(f.read())
+        assert blobs[0].count(b'HCCv3') >= 5 and blobs[1].count(b'HCCv3') == 1      # several members / one member
+        cat = os.path.join(d, 'cat.hcc'); out = os.path.join(d, 'cat.out')
+        with open(cat, 'wb') as f:                                                  # like `cat a.hcc b.hcc ...`
+            f.write(b''.join(blobs))
+        with captured():
+            hcclog.decompress_file(cat, out)
+        with open(out, 'rb') as f:
+            assert f.read() == part1 + part2 + part1, 'concatenated archives do not restore to the concatenated logs'
+        # pieces always end at a line end, so cutting must not change which lines are parsed,
+        # and the number of processes must not change the archive
+        for mb in (0.0001, 0.0005, 0.002, 0.01):
+            archives = set()
+            for jobs in (1, 3):
+                restored, parsed, arc = roundtrip(part1 + part2, d, chunk_mb=mb, jobs=jobs)
+                assert restored == part1 + part2 and parsed == 120 + 31
+                with open(arc, 'rb') as f:
+                    archives.add(f.read())
+            assert len(archives) == 1, 'the archive depends on the number of processes'
+    print('members: OK (chunked archives, 1 and 3 processes, concatenated archives)')
+
+
+# ---------------------------------------------------------------- 5. damaged and malicious archives
+
+def rejected(blob, d, needle=None):
+    """The archive must be refused with ArchiveError and must leave nothing behind."""
+    arc = os.path.join(d, 'bad.hcc'); out = os.path.join(d, 'bad.out')
+    with open(arc, 'wb') as f:
+        f.write(blob)
+    try:
+        with captured():
+            hcclog.decompress_file(arc, out)
+    except hcclog.ArchiveError as e:
+        assert needle is None or needle in str(e), 'expected %r in %r' % (needle, str(e))
+    else:
+        raise AssertionError('a bad archive was accepted')
+    assert not os.path.exists(out) and not os.path.exists(out + '.part'), 'a failed run left an output file behind'
+
+
+def test_damaged_archives_are_rejected():
+    content = lines(s3(), s2(), s0(), b'-- not a log line --') * 50
+    with tempfile.TemporaryDirectory() as d:
+        _, _, arc = roundtrip(content, d)
+        with open(arc, 'rb') as f:
+            good = f.read()
+        p = unpack(arc)
+
+        for blob in (b'', b'HCC', b'not an archive at all\n', b'HCCv9' + good[5:], content):
+            rejected(blob, d, 'not an HCCLog archive')
+        for cut in (5, 9, 13, len(good) // 2, len(good) - 1):           # truncated at various places
+            rejected(good[:cut], d, 'ends in the middle')
+        rejected(good + good[:len(good) // 2], d, 'ends in the middle')  # second member truncated
+        rejected(good + b'trailing junk', d, 'unexpected data after')
+        rejected(good[:5] + b'\xff' * 8 + good[13:], d, 'ends in the middle')   # absurd member length
+        rejected(b'HCCv3' + struct.pack('<Q', 100) + b'\x00' * 100, d)
+        rejected(pack((1, 2, 3)), d, 'unsupported archive version')     # payload is not a map
+        rejected(pack(dict(p, v=4)), d, 'unsupported archive version')
+        rejected(b'HCCv2' + good[13:], d)                               # magic and payload disagree
+        rejected(member(pickle.dumps(p, protocol=5)), d)                # a pickle where the v3 payload should be
+        ser = hcclog._dumps(p)
+        for cut in (0, 1, 5, len(ser) // 3, len(ser) - 1):              # payload cut short inside a valid member
+            rejected(member(ser[:cut]), d)
+        rejected(member(ser + b'\x00'), d)
+        rejected(member(b'\x04\xff\xff\xff\xff'), d)                    # a tuple that claims 4 billion items
+        rejected(member(b'\x02' + b'\xff' * 8 + b'x'), d)                # a byte string that claims 16 exabytes
+        rejected(member(b'\x04\x01\x00\x00\x00' * 100000), d)           # 100,000 nested tuples
+        rejected(pack({'v': 3}), d)                                     # no columns at all
+
+        # contents changed after the fact: caught by the stored length and CRC-32
+        fb = p['fallback']
+        rejected(pack(dict(p, fallback=(fb[0], fb[1], fb[2].replace(b'not', b'NOT')))), d, 'does not match')
+        host = p['host']
+        rejected(pack(dict(p, host=host[:3] + (host[3].replace(b'54.36', b'54.37'),) + host[4:])), d, 'does not match')
+        rejected(pack(dict(p, n_lines=p['n_lines'] - 1)), d, 'does not match')
+        rejected(pack(dict(p, n_bytes=p['n_bytes'] + 1)), d, 'does not match')
+        assert pack(p) != good                                          # (re-packed at another level: still valid)
+        with open(arc, 'wb') as f:
+            f.write(pack(p))
+        with captured():
+            hcclog.decompress_file(arc, os.path.join(d, 'ok.out'))
+
+        # single flipped bits: the result is either an error or (if the bit did not matter) the exact original
+        rng = random.Random(5)
+        errors = 0
+        for _ in range(200):
+            i = rng.randrange(len(good)); flipped = bytearray(good); flipped[i] ^= 1 << rng.randrange(8)
+            with open(arc, 'wb') as f:
+                f.write(flipped)
+            out = os.path.join(d, 'flip.out')
+            try:
+                with captured():
+                    hcclog.decompress_file(arc, out)
+            except hcclog.ArchiveError:
+                errors += 1
+                assert not os.path.exists(out)
+            else:
+                with open(out, 'rb') as f:
+                    assert f.read() == content, 'a flipped bit at byte %d produced a wrong file without an error' % i
+                os.remove(out)
+        assert errors >= 190
+    print('damaged archives: OK (truncated, tampered, wrong version, malformed payload; %d of 200 single-bit flips '
+          'reported as errors, none produced a wrong file)' % errors)
 
 
 def test_malicious_archive_is_blocked():
-    class Evil:
-        def __reduce__(self):
-            return (os.system, ('echo pwned > /tmp/hcclog_pwned',))
+    with tempfile.TemporaryDirectory() as d:
+        marker = os.path.join(d, 'pwned')
+
+        class Evil:
+            def __reduce__(self):
+                return (os.system, ('echo pwned > "%s"' % marker,))
+
+        for magic, version in ((b'HCCv2', 2), (b'HCCv3', 3)):
+            evil = os.path.join(d, 'evil.hcc')
+            with open(evil, 'wb') as f:
+                f.write(member(pickle.dumps({'v': version, 'x': Evil()}, protocol=5), magic))
+            r = run(['decompress', evil, os.path.join(d, 'out')])
+            assert r.returncode != 0, 'malicious archive was not rejected'
+            if version == 2:            # v2.0 archives hold a pickle: it is loaded with every class refused
+                assert b'forbidden object in archive' in r.stderr
+            assert b'Traceback' not in r.stderr
+            assert not os.path.exists(marker), 'CODE EXECUTED - vulnerability!'
+            assert not os.path.exists(os.path.join(d, 'out'))
+    print('malicious archive blocked: OK (v2 archives: restricted unpickler; v3 archives hold no pickle)')
+
+
+# ---------------------------------------------------------------- 6. command line
+
+def test_command_line():
+    content = lines(s3(), s2(), s0(), b'junk') * 20
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc'); out = os.path.join(d, 'out.log')
+        with open(src, 'wb') as f:
+            f.write(content)
+
+        r = run(['compress', src, arc])
+        assert r.returncode == 0 and b'Compression done.' in r.stdout, r.stderr
+        assert b'[hcclog] lines=80 parsed=60 fallback=20 (s3=20 s2=20 s0=20)' in r.stderr
+        r = run(['decompress', arc, out])
+        assert r.returncode == 0 and b'Decompression done.' in r.stdout, r.stderr
+        with open(out, 'rb') as f:
+            assert f.read() == content
+        first = open(arc, 'rb').read()
+
+        r = run(['compress', src, arc])                                      # same input -> same archive
+        assert r.returncode == 0 and open(arc, 'rb').read() == first, 'compression is not deterministic'
+        for tz in ('Asia/Tokyo', 'America/New_York'):                        # the machine time zone is irrelevant
+            r = run(['compress', src, arc], env=dict(os.environ, TZ=tz))
+            assert r.returncode == 0 and open(arc, 'rb').read() == first, 'archive depends on TZ=%s' % tz
+
+        r = run(['compress', src, arc, '--backend', 'xz', '--level', '9', '--verify', '--enc', 'size=int,host=dict'])
+        assert r.returncode == 0 and b'Verified' in r.stdout, r.stderr
+        r = run(['decompress', arc, out])
+        assert r.returncode == 0 and open(out, 'rb').read() == content
+        r = run(['compress', src, arc, '--chunk-mb', '0.001', '--jobs', '2', '--verify'])
+        assert r.returncode == 0 and b'Verified' in r.stdout and b' members=6 jobs=2' in r.stderr, r.stderr
+        r = run(['decompress', arc, '-'])                                    # "-" = standard output
+        assert r.returncode == 0 and r.stdout == content and b'Decompression done.' in r.stderr
+        r = run(['decompress', arc, out])
+        assert r.returncode == 0 and open(out, 'rb').read() == content
+        assert sorted(os.listdir(d)) == ['a.hcc', 'in.log', 'out.log'], 'temporary files were left behind'
+
+        os.remove(out)
+        for args, needle in ((['compress', src, arc, '--enc', 'size=nope'], b'choices'),
+                             (['compress', src, arc, '--level', '99'], b'out of range'),
+                             (['compress', src, arc, '--jobs', '0'], b'jobs must be'),
+                             (['compress', os.path.join(d, 'missing.log'), arc], b'missing.log'),
+                             (['decompress', src, out], b'not an HCCLog archive'),
+                             ([], b'usage')):
+            r = run(args)
+            assert r.returncode != 0 and needle in r.stderr and b'Traceback' not in r.stderr, (args, r.stderr)
+        assert not os.path.exists(out)
+        r = run(['--version'])
+        assert r.returncode == 0 and hcclog.__version__.encode() in r.stdout + r.stderr
+    print('command line: OK (exit codes, messages, --verify, deterministic, independent of TZ)')
+
+
+def test_verify_catches_a_wrong_restore():
+    real = hcclog._decode_member
+
+    def broken(magic, body, write):                     # a decoder that gets one byte wrong
+        real(magic, body, lambda chunk: write(chunk.replace(b'GET', b'GEt', 1)))
 
     with tempfile.TemporaryDirectory() as d:
-        evil = os.path.join(d, 'evil.hcc')
-        payload = zstd.ZstdCompressor(level=10).compress(
-            pickle.dumps({'v': 2, 'x': Evil()}, protocol=5))
-        open(evil, 'wb').write(b'HCCv2' + payload)
-        r = run(['decompress', evil, os.path.join(d, 'out')])
-        assert r.returncode != 0, 'malicious archive was not rejected'
-        assert b'forbidden object in archive' in r.stderr
-        assert not os.path.exists('/tmp/hcclog_pwned'), 'CODE EXECUTED — vulnerability!'
-    print('malicious archive blocked: OK')
+        src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc')
+        with open(src, 'wb') as f:
+            f.write(lines(s3(), s2(), s0()))
+        hcclog._decode_member = broken
+        try:
+            with captured():
+                hcclog.compress_file(src, arc, verify=True)
+        except hcclog.ArchiveError as e:
+            assert 'verification FAILED' in str(e)
+        else:
+            raise AssertionError('--verify accepted a wrong restore')
+        finally:
+            hcclog._decode_member = real
+        with captured():
+            hcclog.compress_file(src, arc, verify=True)            # and the real decoder passes
+        with open(src, 'ab') as f:
+            f.write(b'one more line\n')                          # the original is longer than what was archived
+        try:
+            hcclog._verify(src, arc)
+        except hcclog.ArchiveError:
+            pass
+        else:
+            raise AssertionError('--verify accepted an archive of a shorter file')
+        assert sorted(os.listdir(d)) == ['a.hcc', 'in.log']
+    print('--verify: OK (a restore that differs by one byte is reported)')
+
+
+# ---------------------------------------------------------------- 7. no slow path
+
+def test_many_spaces_do_not_slow_parsing():
+    # v2.0 split the request with a pattern that needs time cubic in the number of spaces: tens of seconds for
+    # ONE line like these. The split is now a linear scan.
+    content = lines(*[s2(req=b' '.join([b'a'] * 800)), s3(req=b'a ' * 3000), s2(req=rb'\ ' * 2000 + b'x y z'),
+                      s0(req=b' ' * 5000)] * 25)
+    t0 = time.perf_counter()
+    with tempfile.TemporaryDirectory() as d:
+        restored, parsed, _ = roundtrip(content, d)
+    dt = time.perf_counter() - t0
+    assert restored == content and parsed == 100
+    assert dt < 10, 'parsing 100 lines with many spaces took %.1f s' % dt
+    print('requests with thousands of spaces: OK (100 lines in %.2f s)' % dt)
 
 
 if __name__ == '__main__':
-    test_bit_exact_roundtrip()
-    test_malicious_archive_is_blocked()
-    print('ALL TESTS PASSED')
+    t_all = time.perf_counter()
+    for name, fn in list(globals().items()):
+        if name.startswith('test_') and callable(fn):
+            fn()
+    print('ALL TESTS PASSED (%.0f s)' % (time.perf_counter() - t_all))

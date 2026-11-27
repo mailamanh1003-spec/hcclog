@@ -1,0 +1,30 @@
+ds2_apache_logs.txt: archive body 98984 bytes; columns compressed separately 101799 bytes
+   ref          24700   24.3%
+   url          23800   23.4%
+   host         19250   18.9%
+   ua           13452   13.2%
+   ts           12817   12.6%
+   size          5149    5.1%
+   status         860    0.8%
+   proto          835    0.8%
+   text of distinct values: 53676 bytes = 54.2% of the archive body  {'url': 13980, 'req0': 18, 'extra': 18, 'ua': 9752, 'ref': 20335, 'host': 9573}
+ds3_nasa_aug95.log: archive body 4636708 bytes; columns compressed separately 4637005 bytes
+   req0       2001515   43.2%
+   host       1707370   36.8%
+   ts          566866   12.2%
+   size        200432    4.3%
+   status      158798    3.4%
+   fallback       609    0.0%
+   tz             263    0.0%
+   ident          259    0.0%
+   text of distinct values: 598589 bytes = 12.9% of the archive body  {'url': 18, 'req0': 100318, 'extra': 18, 'ua': 18, 'ref': 18, 'host': 498199}
+ds4_nasa_jul95.log: archive body 5834278 bytes; columns compressed separately 5832622 bytes
+   req0       2582612   44.3%
+   host       2140352   36.7%
+   ts          617223   10.6%
+   size        293692    5.0%
+   status      196633    3.4%
+   fallback       551    0.0%
+   tz             303    0.0%
+   ident          299    0.0%
+   text of distinct values: 682636 bytes = 11.7% of the archive body  {'url': 18, 'req0': 133522, 'extra': 18, 'ua': 18, 'ref': 18, 'host': 549042}
