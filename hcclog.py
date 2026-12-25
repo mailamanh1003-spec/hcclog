@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""HCCLog v3.0.0 - schema-aware columnar compression for bit-exact archival of web access logs.
+"""HCCLog v3.1.0 - schema-aware columnar compression for bit-exact archival of web access logs.
 
 Reference implementation of the Hybrid Columnar Compression (HCC) method:
 - pure byte-level parsing (no UTF-8 decode) -> true bit-exact preservation
 - multi-schema parser: S3 = combined + extra quoted field, S2 = combined, S0 = Common Log Format
 - every line that does not parse, or whose timestamp does not re-render to the same bytes, is kept verbatim
 - timezone-independent UTC epoch timestamps (machine TZ never consulted)
-- per-field encoders: dictionaries (plain / "smart" with a frequency threshold), one-byte timestamp deltas,
-  recency-rank coding of the client host, and last-value prediction of the response size (from the request and
-  status) and of the user-agent and referrer (from the client host)
+- per-field encoders: dictionaries (plain / "smart" with a frequency threshold), one-byte timestamp deltas
+  (signed when the lines are not in time order), recency-rank coding of the client host, and last-value
+  prediction of the response size (from the request and status) and of the user-agent and referrer (from the
+  client host)
 - field values are replaced by dictionary indices while the file is read, so only a few small integers are kept
   per line (v2.0 kept every field of every line as a separate object)
 - container: a small documented binary layout (no pickle) compressed with Zstandard or xz; optionally cut into
@@ -19,14 +20,18 @@ Reference implementation of the Hybrid Columnar Compression (HCC) method:
 Changes from v2.0.1 (see CHANGELOG.md): archive format 3 with the new encoders; linear-time parsing that
 splits every line exactly as v2.0.1 did; selectable back-end; chunked / multi-process mode; archives written
 by v2.0.x are still read, including those v2.0.1 itself could not read back (a dictionary whose only entry is
-the empty string).
+the empty string). v3.1.0 adds the signed one-byte timestamp code (sdelta8) and chooses between it and the
+unsigned one for every archive member (the timestamps of a log in time order are stored as before); stores
+the verbatim lines of a member compactly when they are more than 1% of its lines, so that a log in a format the
+parser does not know costs no more than the back-end alone; and no longer keeps the data of a finished member
+alive, which lowers peak memory and makes the memory of the chunked mode independent of the number of pieces.
 
 usage:
   hcclog.py compress   <input.log> <output.hcc> [--backend zstd|xz] [--level N] [--chunk-mb M] [--jobs N]
                                                 [--verify] [--enc key=value,...]
   hcclog.py decompress <input.hcc> <output.log>          (output "-" writes to standard output)
 """
-__version__ = "3.0.0"
+__version__ = "3.1.0"
 
 import sys, os, pickle, re, io, lzma, time, argparse, struct, multiprocessing
 from array import array
@@ -69,70 +74,78 @@ MAGIC = b'HCCv3'
 #   04 <uint32 n> <n values>         tuple
 #   05 <uint32 n> <n (key, value)>   map
 
+# _put and _get are module-level functions on purpose. Written as functions nested in _dumps and _loads they
+# would refer to themselves through a closure, a reference cycle that kept the list of serialized parts (or the
+# whole payload being read) alive until the next run of the cycle collector.
+
+def _put(o, add):
+    if isinstance(o, int) and not isinstance(o, bool):
+        add(b'\x01' + struct.pack('<q', o))
+    elif isinstance(o, (bytes, bytearray)):
+        add(b'\x02' + struct.pack('<Q', len(o))); add(o)
+    elif isinstance(o, str):
+        b = o.encode('utf-8')
+        add(b'\x03' + struct.pack('<Q', len(b)) + b)
+    elif isinstance(o, tuple):
+        add(b'\x04' + struct.pack('<I', len(o)))
+        for x in o:
+            _put(x, add)
+    elif isinstance(o, dict):
+        add(b'\x05' + struct.pack('<I', len(o)))
+        for k, v in o.items():
+            _put(k, add); _put(v, add)
+    else:
+        raise TypeError('cannot store %r' % type(o))
+
+
 def _dumps(obj):
     out = []
-
-    def put(o):
-        if isinstance(o, int) and not isinstance(o, bool):
-            out.append(b'\x01' + struct.pack('<q', o))
-        elif isinstance(o, (bytes, bytearray)):
-            out.append(b'\x02' + struct.pack('<Q', len(o))); out.append(o)
-        elif isinstance(o, str):
-            b = o.encode('utf-8')
-            out.append(b'\x03' + struct.pack('<Q', len(b)) + b)
-        elif isinstance(o, tuple):
-            out.append(b'\x04' + struct.pack('<I', len(o)))
-            for x in o:
-                put(x)
-        elif isinstance(o, dict):
-            out.append(b'\x05' + struct.pack('<I', len(o)))
-            for k, v in o.items():
-                put(k); put(v)
-        else:
-            raise TypeError('cannot store %r' % type(o))
-
-    put(obj)
+    _put(obj, out.append)
     return b''.join(out)
+
+
+def _get(data, end, pos):
+    tag = data[pos]; pos += 1
+    if tag == 1:
+        return struct.unpack_from('<q', data, pos)[0], pos + 8
+    if tag == 2 or tag == 3:
+        n = struct.unpack_from('<Q', data, pos)[0]; pos += 8
+        if n > end - pos:
+            raise ValueError('a field runs past the end of the payload')
+        b = data[pos:pos + n]
+        return (b if tag == 2 else b.decode('utf-8')), pos + n
+    if tag == 4 or tag == 5:
+        n = struct.unpack_from('<I', data, pos)[0]; pos += 4
+        if n > end - pos:
+            raise ValueError('a field runs past the end of the payload')
+        if tag == 4:
+            items = []
+            for _ in range(n):
+                v, pos = _get(data, end, pos); items.append(v)
+            return tuple(items), pos
+        d = {}
+        for _ in range(n):
+            k, pos = _get(data, end, pos); v, pos = _get(data, end, pos); d[k] = v
+        return d, pos
+    raise ValueError('unknown field type %d' % tag)
 
 
 def _loads(data):
     end = len(data)
-
-    def get(pos):
-        tag = data[pos]; pos += 1
-        if tag == 1:
-            return struct.unpack_from('<q', data, pos)[0], pos + 8
-        if tag == 2 or tag == 3:
-            n = struct.unpack_from('<Q', data, pos)[0]; pos += 8
-            if n > end - pos:
-                raise ValueError('a field runs past the end of the payload')
-            b = data[pos:pos + n]
-            return (b if tag == 2 else b.decode('utf-8')), pos + n
-        if tag == 4 or tag == 5:
-            n = struct.unpack_from('<I', data, pos)[0]; pos += 4
-            if n > end - pos:
-                raise ValueError('a field runs past the end of the payload')
-            if tag == 4:
-                items = []
-                for _ in range(n):
-                    v, pos = get(pos); items.append(v)
-                return tuple(items), pos
-            d = {}
-            for _ in range(n):
-                k, pos = get(pos); v, pos = get(pos); d[k] = v
-            return d, pos
-        raise ValueError('unknown field type %d' % tag)
-
-    obj, pos = get(0)
+    obj, pos = _get(data, end, 0)
     if pos != end:
         raise ValueError('unexpected bytes after the payload')
     return obj
+
+
 MONTHS = [b'Jan', b'Feb', b'Mar', b'Apr', b'May', b'Jun', b'Jul', b'Aug', b'Sep', b'Oct', b'Nov', b'Dec']
 MONTH_NUM = {m: i + 1 for i, m in enumerate(MONTHS)}
 
 # Encoder choices. The first value of each tuple is the default; the others exist for ablation studies.
 ENC_CHOICES = {
-    'ts':     ('delta8', 'delta64', 'text'),   # timestamps: 1-byte deltas with escape / 8-byte deltas / raw text
+    'ts':     ('auto', 'delta8', 'sdelta8', 'delta64', 'text'),
+    #          timestamps: delta8 or sdelta8, whichever needs fewer escapes / 1-byte deltas 0..254 with escape /
+    #          1-byte signed deltas -127..127 with escape / 8-byte deltas / raw text
     'host':   ('mtf', 'dict', 'text'),         # client host: recency rank / plain dictionary / raw text
     'size':   ('pred', 'int', 'text'),         # response size: last-value prediction / integer array / raw text
     'status': ('bytes', 'rle', 'text'),        # status: one byte per line / run-length / raw text
@@ -437,36 +450,72 @@ def dec_status(col):
     return dec_strings(col)
 
 
+def _enc_sdelta8(epochs):
+    b = bytearray(); esc = array('q'); prev = 0
+    for e in epochs:
+        x = e - prev; prev = e
+        if -128 < x < 128:
+            b.append(x + x if x >= 0 else -x - x - 1)       # 0, -1, 1, -2, 2, ... -> 0, 1, 2, 3, 4, ...
+        else:
+            b.append(255); esc.append(x)
+    return ('sdelta8', bytes(b), A(esc))
+
+
 def enc_epochs(epochs, how):
-    """delta8: seconds since the previous parsed line as one byte (0..254), 255 = escape to a side array."""
+    """Timestamps (seconds since 1970-01-01 UTC) as differences from the previous parsed line.
+    delta8  - one byte for a difference of 0..254 seconds; 255 = escape, the difference is in a side array
+    sdelta8 - one byte for a difference of -127..127 seconds (0, -1, 1, -2, ... stored as 0, 1, 2, 3, ...);
+              255 = escape. For logs whose lines are not in time order.
+    auto    - sdelta8 if it needs fewer escapes than delta8, otherwise delta8. Decided for each archive member;
+              a log in time order is therefore stored exactly as version 3.0 stored it.
+    delta64 - every difference as a 64-bit integer (version 2.0)"""
     if how == 'delta64':
         d = array('q'); prev = 0
         for e in epochs:
             d.append(e - prev); prev = e
         return ('delta64', A(d))
+    if how == 'sdelta8':
+        return _enc_sdelta8(epochs)
     b = bytearray(); esc = array('q'); prev = 0
+    far = 0                                 # the number of escapes sdelta8 would need
     for e in epochs:
         x = e - prev; prev = e
         if 0 <= x < 255:
             b.append(x)
+            if x > 127:
+                far += 1
         else:
             b.append(255); esc.append(x)
+            if not -128 < x < 0:
+                far += 1
+    if how == 'auto' and far < len(esc):
+        return _enc_sdelta8(epochs)
     return ('delta8', bytes(b), A(esc))
+
+
+_UNSIGN = [(v >> 1) if v % 2 == 0 else -((v + 1) >> 1) for v in range(255)]      # sdelta8 byte -> difference
 
 
 def dec_epochs(col):
     out = array('q'); cur = 0
-    if col[0] == 'delta64':
+    kind = col[0]
+    if kind == 'delta64':
         for x in U(col[1]):
             cur += x; out.append(cur)
         return out
-    if col[0] != 'delta8':
-        raise ValueError('unknown timestamp encoding %r' % (col[0],))
-    esc = iter(U(col[2]))
-    for x in col[1]:
-        cur += next(esc) if x == 255 else x
-        out.append(cur)
-    return out
+    if kind == 'delta8':
+        esc = iter(U(col[2]))
+        for x in col[1]:
+            cur += next(esc) if x == 255 else x
+            out.append(cur)
+        return out
+    if kind == 'sdelta8':
+        esc = iter(U(col[2])); signed = _UNSIGN
+        for x in col[1]:
+            cur += next(esc) if x == 255 else signed[x]
+            out.append(cur)
+        return out
+    raise ValueError('unknown timestamp encoding %r' % (kind,))
 
 
 def predict(keys, vals):
@@ -515,6 +564,47 @@ def dec_sizes_int(col):
 
 
 # ---------------- compress ----------------
+
+def enc_fallback(idx, lens, parts, n_lines):
+    """The lines kept verbatim: their line numbers (idx), their lengths (lens) and the lines themselves (parts),
+    each with its line ending. Stored as
+    (line numbers, lengths, text)          when at most 1% of the lines of the member are verbatim, as in v3.0;
+    ('runs', first lines, counts, text)    otherwise: the runs of consecutive verbatim lines. The lengths are not
+                                           stored, since every verbatim line ends at the next line feed (the last
+                                           one may end with the text). A file in which no line parses then costs
+                                           two numbers on top of its text, instead of sixteen bytes per line."""
+    blob = b''.join(parts)
+    if len(idx) * 100 <= n_lines:
+        return (A(idx), A(lens), blob)
+    starts = array('q'); counts = array('q'); prev = -2
+    for i in idx:
+        if i == prev + 1:
+            counts[-1] += 1
+        else:
+            starts.append(i); counts.append(1)
+        prev = i
+    return ('runs', A(starts), A(counts), blob)
+
+
+def dec_fallback(fb):
+    """-> {line number: the line as it was read, with its line ending}"""
+    out = {}
+    if fb[0] != 'runs':
+        blob = fb[2]; off = 0
+        for i, ln in zip(U(fb[0]), U(fb[1])):
+            out[i] = blob[off:off + ln]; off += ln
+        return out
+    starts = U(fb[1]); counts = U(fb[2]); blob = fb[3]
+    n = blob.count(b'\n') + (1 if blob and not blob.endswith(b'\n') else 0)
+    if len(starts) != len(counts) or min(counts, default=1) < 1 or sum(counts) != n:
+        raise ValueError('the runs of verbatim lines do not match their text')
+    pos = 0; find = blob.find; end = len(blob)
+    for s, c in zip(starts, counts):
+        for i in range(s, s + c):
+            j = find(b'\n', pos) + 1 or end      # no line feed left: the unterminated last line of the file
+            out[i] = blob[pos:j]; pos = j
+    return out
+
 
 class _Range(io.RawIOBase):
     """Read-only view of the bytes [start, end) of an open binary file."""
@@ -633,6 +723,9 @@ def _read_columns(inp, opt, start, end):
             add_eol(e)
             n += 1
 
+    for _x, d in cols.values():
+        d.default_factory = None    # d -> d.__len__ -> d is a reference cycle; broken here, the dictionaries of a
+                                    # piece are freed as soon as it is encoded, not at the next cycle collection
     cols.update(n_lines=n, n_bytes=piece.pos, crc32=crc, schema=schema_ids, eol=eol, epochs=epochs, host23=host23,
                 fallback=(fb_idx, fb_lens, fb_parts), size_flags=size_flags, size_lit=size_lit)
     return cols
@@ -645,8 +738,8 @@ def _build_payload(c, opt):
     fb_idx, fb_lens, fb_parts = c.pop('fallback')
     p = {'v': 3, 'tool': __version__, 'enc': ','.join('%s=%s' % kv for kv in sorted(opt.items())),
          'n_lines': c.pop('n_lines'), 'n_bytes': c.pop('n_bytes'), 'crc32': c.pop('crc32'),
-         'schema': A(c.pop('schema')), 'eol': A(c.pop('eol')),
-         'fallback': (A(fb_idx), A(fb_lens), b''.join(fb_parts))}
+         'schema': A(c.pop('schema')), 'eol': A(c.pop('eol'))}
+    p['fallback'] = enc_fallback(fb_idx, fb_lens, fb_parts, p['n_lines'])
     del fb_idx, fb_lens, fb_parts
     host23 = c.pop('host23')
     p['host'] = enc_host(*c.pop('host'), opt['host'])
@@ -936,11 +1029,7 @@ def _decode_member(magic, body, write):
     else:
         raise ArchiveError('unsupported archive version %r' % (version,))
 
-    fb_idx = U(payload['fallback'][0]); fb_lens = U(payload['fallback'][1]); fb_blob = payload['fallback'][2]
-    fb_map = {}
-    off = 0
-    for i, ln in zip(fb_idx, fb_lens):
-        fb_map[i] = fb_blob[off:off + ln]; off += ln
+    fb_map = dec_fallback(payload['fallback'])
 
     schema = c['schema']; eol = c['eol']
     host = c['host']; ident = c['ident']; user = c['user']

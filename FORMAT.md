@@ -1,7 +1,16 @@
 # HCCLog archive format 3
 
-Written by HCCLog 3.0. All integers are little-endian. Archives written by HCCLog 2.0.x (format 2) are
-described at the end; HCCLog 3.0 reads both.
+Written by HCCLog 3.0 and 3.1. All integers are little-endian. Archives written by HCCLog 2.0.x (format 2)
+are described at the end; HCCLog 3.x reads both.
+
+HCCLog 3.1 added two things, each chosen member by member:
+
+* the timestamp encoding `sdelta8`, used when it needs fewer escapes than `delta8` (in practice: when the
+  lines of the member are not in time order);
+* the `runs` layout of the verbatim lines, used when more than 1% of the lines of the member are verbatim.
+
+HCCLog 3.0 reads every 3.1 archive that contains neither and refuses the others with an error
+(`damaged or unsupported archive`); it never restores them wrongly.
 
 ## File
 
@@ -39,7 +48,7 @@ Two conventions are built from these:
 | `tool`, `enc` | text: version of the writer and its encoder settings (informational) |
 | `n_lines` | number of lines in this member |
 | `n_bytes`, `crc32` | length and CRC-32 (zlib) of the original bytes of this member; the reader must reproduce both |
-| `fallback` | tuple (array `q` of line numbers, array `q` of lengths, byte string): the lines kept verbatim, including their line endings, concatenated |
+| `fallback` | the lines kept verbatim, in one of the two layouts described below |
 | `schema` | array `b`, one entry per parsed line: 3, 2 or 0 (below) |
 | `eol` | array `b`, one entry per parsed line: 0 = LF, 1 = CR LF, 2 = no line ending (last line of the file) |
 | `host`, `ident`, `user`, `status`, `size` | columns with one value per parsed line |
@@ -59,6 +68,24 @@ To restore, go through line numbers 0 .. n_lines-1: a number listed in `fallback
 any other number takes the next entry of every per-line column (and the next entry of the per-schema columns
 of its schema), fills the shape above and appends the line ending given by `eol`.
 
+## Verbatim lines
+
+The verbatim lines of a member, each with its line ending, are concatenated in line order into one byte
+string T. `fallback` is a tuple in one of two layouts, told apart by the type of the first item:
+
+| layout | items | meaning |
+|---|---|---|
+| per line | array `q` N, array `q` L, T | line number N[k] is the next L[k] bytes of T |
+| `runs` | the text `runs`, array `q` S, array `q` C, T | the verbatim lines are the line numbers S[k] .. S[k]+C[k]-1 for every k; cut T after every LF to get them in order (if T does not end with LF, what follows its last LF is the last verbatim line: the unterminated last line of the file) |
+
+A reader must refuse a `runs` tuple in which S and C differ in length, a count is below 1, or the counts do
+not add up to the number of lines in T. The writer uses the per-line layout while at most 1% of the lines of
+the member are verbatim, which is the case for every log in a supported format with occasional damaged lines,
+and `runs` beyond that. The per-line layout costs sixteen bytes per verbatim line before the final compression
+and the `runs` layout sixteen bytes per run. The payload of a file in which no line is parsed is therefore its
+text plus a fixed part of less than 2 kB (the field names and the empty columns), and its archive is about as
+large as what the back-end makes of the file alone.
+
 ## Column encodings
 
 A column is a tuple whose first item names the encoding.
@@ -72,12 +99,15 @@ A column is a tuple whose first item names the encoding.
 | `rle` (status) | array `q` values, array `q` run lengths, string list | expand the runs, then as `dict` |
 | `mtf` (host) | byte string of ranks, array `i` E, string list | keep a list L of recently seen dictionary indices, most recent first. Rank 255: take the next index from E, put it at the front of L and drop the last item if L now has more than 255. Rank r < 255: take L[r] and move it to the front. Value = list[index] |
 | `delta8` (ts) | byte string, array `q` E | running sum starting at 0; byte 255 means "add the next item of E", any other byte is added as is. The sum is seconds since 1970-01-01 00:00:00 UTC |
+| `sdelta8` (ts) | byte string, array `q` E | as `delta8`, but a byte b other than 255 stands for a signed difference: b/2 if b is even, -(b+1)/2 if b is odd (so 0, 1, 2, 3, 4, ... 253, 254 mean 0, -1, 1, -2, 2, ... -127, 127) |
 | `delta64` (ts) | array `q` | running sum of the items |
 | `pred` (size) | byte string of flags, string list | for each line, key = (request, status) on schema 0 and (method, url, status) otherwise. Flag 1: the value last seen with this key. Flag 0: the next item of the list, which also becomes the value last seen with this key |
 | `pred` (ua, ref) | byte string of flags, one more column (`text`/`dict`/`smart`) | the same with key = host; the inner column supplies the values for flag 0 |
 | `int` (size) | array `q` numbers, byte string of flags, array `q` positions, string list | flag 1: `-`; a position listed: the corresponding item of the list; otherwise the number in decimal |
 
-With the default settings the writer uses `mtf` for the host, `delta8` for timestamps, `pred` for sizes,
+With the default settings the writer uses `mtf` for the host, `delta8` or `sdelta8` for timestamps
+(`sdelta8` if it needs fewer escapes, that is, fewer bytes equal to 255, than `delta8` for this member;
+otherwise `delta8`, which is therefore what every member whose lines are in time order gets), `pred` for sizes,
 `pred` (with a `smart` inner column) for `ua` and `ref`, `bytes` for the status (`dict` if there are more than
 256 different values), `smart` for `url`, `req0`, `extra` and `dict` for `ident`, `user`, `method`, `proto`,
 `tz`. The other encodings are selectable for ablation studies (`--enc`).
@@ -95,7 +125,7 @@ no `tz` column.
 
     file = "HCCv2"  body          body = one Zstandard frame holding a Python pickle (protocol 5)
 
-The pickle holds only built-in types; HCCLog 3.0 loads it with an unpickler that refuses every class.
+The pickle holds only built-in types; HCCLog 3.x loads it with an unpickler that refuses every class.
 Fields: `host`, `ident`, `user`, `tz`, `method`, `proto` as (array `i`, joined items); `url`, `req0`, `ref`,
 `ua`, `extra` as (array `i`, joined items, joined once-only items); `deltas` (array `q`, running sum);
 `status_rle`, `status_dict`; `sizes` (array `q`), `size_miss_rle`, `size_anom` (line number -> original text);

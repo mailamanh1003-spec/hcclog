@@ -4,9 +4,11 @@ Run from the repository root (or from anywhere):   python3 tests/test_roundtrip.
 No test framework is needed; pytest also collects the test_* functions.
 
 What is checked
-  1. 48 handcrafted edge cases x 22 encoder / back-end / chunking settings: restored file == original, byte for byte,
+  1. 50 handcrafted edge cases x 24 encoder / back-end / chunking settings: restored file == original, byte for byte,
      and the number of lines that were parsed (rather than stored verbatim) is the expected one.
-     The exact content of the archive of a 7-line log is pinned down as well.
+     The exact content of the archive of a 7-line log is pinned down as well, and so is the choice between the
+     unsigned and the signed timestamp code. The two layouts of the verbatim lines are pinned down too, and a
+     file in which no line parses must not cost more than the back-end alone. No reference cycles are created.
   2. Random files built from valid, damaged and garbage lines: bit-exact round trip.
   3. The line parser returns exactly what the v2.0 patterns returned (v2.0 patterns are embedded below).
   4. Archives written by v2.0.1 are still read, including one that v2.0.1 itself cannot read back.
@@ -168,6 +170,26 @@ BAD_TS = [b'1/Jan/2019:03:56:14 +0330', b'22/jan/2019:03:56:14 +0330', b'22/Jan/
           b'22/Jan/ 201:03:56:14 +0330']
 ODD_TS = [b'01/Jan/0001:00:00:00 +1400', b'31/Dec/9999:23:59:59 -1200', b'29/Feb/2020:23:59:59 +0000',
           b'01/Jan/1970:00:00:00 +0000', b'31/Dec/1969:23:59:59 -0000', b'22/Jan/2019:03:56:14 +9959']
+def _ts(sec):
+    """A timestamp `sec` seconds after 22/Jan/2019 03:00:00 +0330 (sec may be negative)."""
+    sec += 3 * 3600
+    return b'%02d/Jan/2019:%02d:%02d:%02d +0330' % (22 + sec // 86400, sec // 3600 % 24, sec // 60 % 60, sec % 60)
+
+
+def _shuffled_seconds():
+    """Lines in time order by the minute, but in random order within each minute (as in the Elastic sample)."""
+    rng = random.Random(4)
+    out = []
+    for minute in range(40):
+        secs = [rng.randrange(60) for _ in range(rng.randrange(1, 12))]
+        out.extend(s2(ts=_ts(minute * 60 + x)) for x in secs)
+    return out
+
+
+# steps of exactly -129 .. -126, 126 .. 129, 253 .. 256 seconds: the limits of the two one-byte codes
+STEPS = [0, 1, -1, 127, -127, 128, -128, 129, -129, 126, -126, 254, 255, 256, 253, -254, -255, -256, 0, 0]
+STEP_TS = [_ts(40000 + sum(STEPS[:i + 1])) for i in range(len(STEPS))]
+
 JUMPY_TS = [b'22/Jan/2019:03:56:14 +0330', b'22/Jan/2019:04:00:28 +0330', b'22/Jan/2019:04:04:43 +0330',
             b'22/Jan/2019:04:08:59 +0330', b'21/Jan/2019:00:00:00 +0330', b'21/Jan/2019:00:00:00 +0330',
             b'23/Jan/2019:00:00:00 +0330', b'23/Jan/2020:00:00:00 +0330', b'01/Jan/1995:00:00:00 +0330']
@@ -207,6 +229,8 @@ CASES = [
     ('nonstandard_timestamps', lines(*[s3(ts=t) for t in BAD_TS]), 0),
     ('unusual_but_canonical_timestamps', lines(*[s0(ts=t) for t in ODD_TS]), len(ODD_TS)),
     ('timestamps_backwards_and_with_gaps', lines(*[s3(ts=t) for t in JUMPY_TS]), len(JUMPY_TS)),
+    ('timestamps_shuffled_within_each_minute', lines(*_shuffled_seconds()), len(_shuffled_seconds())),
+    ('timestamp_steps_at_the_limits_of_the_codes', lines(*[s0(ts=t) for t in STEP_TS]), len(STEP_TS)),
     ('time_zone_changes', lines(*[s2(ts=b'22/Mar/2019:03:56:14 ' + z) for z in
                                   (b'+0330', b'+0430', b'-0400', b'+0000', b'+0330')]), 5),
     ('many_distinct_hosts', _many_hosts(), 3000),
@@ -280,13 +304,15 @@ def test_archive_layout():
     zeros = i32(0, 0, 0, 0, 0, 0, 0)
     expected = {
         'v': 3, 'tool': hcclog.__version__,
-        'enc': 'high=smart,host=mtf,low=dict,ref=pred,size=pred,status=bytes,ts=delta8,ua=pred',
+        'enc': 'high=smart,host=mtf,low=dict,ref=pred,size=pred,status=bytes,ts=auto,ua=pred',
         'n_lines': 7, 'n_bytes': len(content), 'crc32': zlib.crc32(content),
         'schema': ('b', b'\x03' * 7), 'eol': ('b', b'\x00' * 7), 'fallback': (i64(), i64(), b''),
         # host: rank among the most recently seen clients, 255 = not among them -> index into the dictionary
         'host': ('mtf', bytes([255, 255, 1, 0, 255, 2, 2]), i32(0, 1, 2), b'A\nB\nC', 3),
-        # timestamp: seconds since the previous line, 255 = see the side array (first value: seconds since 1970 UTC)
-        'ts': ('delta8', bytes([255, 1, 0, 255, 0, 255, 0]), i64(1548116414, 584, -1)),
+        # timestamp: seconds since the previous line, 255 = see the side array (first value: seconds since 1970 UTC).
+        # One step goes backwards, so the signed code needs fewer escapes (2) than the unsigned one (3) and is
+        # chosen: 0, -1, 1, -2, 2, ... are stored as 0, 1, 2, 3, 4, ...
+        'ts': ('sdelta8', bytes([255, 2, 0, 255, 0, 1, 0]), i64(1548116414, 584)),
         'tz': ('dict', zeros, b'+0330', 1),
         # URL: /a and /c occur more than once -> dictionary; /b and /d occur once -> stored once, index -1
         'url': ('smart', i32(0, -1, 0, 1, 1, 0, -1), b'/a\n/c', 2, b'/b\n/d', 2),
@@ -304,6 +330,158 @@ def test_archive_layout():
     for k in expected:
         assert p[k] == expected[k], 'archive field %r is %r, expected %r' % (k, p[k], expected[k])
     print('archive layout: OK (every stored field of a 7-line log is as documented)')
+
+
+def test_timestamp_code_selection():
+    """ts=auto stores the unsigned code (as v3.0 did) unless the signed one needs fewer escapes; each member of
+    a chunked archive decides for itself; both codes are exact at their limits."""
+    def i64(*v):
+        return ('q', struct.pack('<%dq' % len(v), *v))
+
+    first = 1548113400 + 40000                          # _ts(40000) in seconds since 1970 UTC
+    in_order = lines(*[s3(ts=_ts(40000 + i // 3 + (300 if i > 51 else 0))) for i in range(100)])   # one gap of 300 s
+    shuffled = lines(*_shuffled_seconds())
+    with tempfile.TemporaryDirectory() as d:
+        restored, _, arc = roundtrip(in_order, d)
+        auto = unpack(arc)['ts']
+        assert restored == in_order and auto[0] == 'delta8' and auto[2] == i64(first, 300)
+        restored, _, arc = roundtrip(in_order, d, enc={'ts': 'delta8'})
+        assert unpack(arc)['ts'] == auto, 'a log in time order must be stored as ts=delta8 stores it'
+        restored, _, arc = roundtrip(in_order, d, enc={'ts': 'sdelta8'})
+        forced = unpack(arc)['ts']
+        assert restored == in_order and forced[0] == 'sdelta8' and forced[1][1:4] == bytes([0, 0, 2])
+
+        restored, _, arc = roundtrip(shuffled, d)
+        col = unpack(arc)['ts']
+        assert restored == shuffled and col[0] == 'sdelta8'
+        restored, _, arc = roundtrip(shuffled, d, enc={'ts': 'delta8'})
+        old = unpack(arc)['ts']
+        assert restored == shuffled and old[0] == 'delta8'
+        assert col[1].count(255) < old[1].count(255) / 10, 'the signed code should need far fewer escapes here'
+
+        # the limits: 0..254 fit in the unsigned byte, -127..127 in the signed one, everything else is escaped
+        content = lines(*[s0(ts=t) for t in STEP_TS])
+        restored, _, arc = roundtrip(content, d, enc={'ts': 'delta8'})
+        u = unpack(arc)['ts']
+        restored2, _, arc = roundtrip(content, d, enc={'ts': 'sdelta8'})
+        g = unpack(arc)['ts']
+        assert restored == content and restored2 == content
+        steps = [first] + STEPS[1:]
+        assert u == ('delta8', bytes(x if 0 <= x < 255 else 255 for x in steps),
+                     i64(*[x for x in steps if not 0 <= x < 255]))
+        assert g == ('sdelta8', bytes((2 * x if x >= 0 else -2 * x - 1) if -127 <= x <= 127 else 255 for x in steps),
+                     i64(*[x for x in steps if not -127 <= x <= 127]))
+
+        # two members: the first holds lines in time order, the second shuffled ones
+        both = in_order + shuffled
+        src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc')
+        with open(src, 'wb') as f:
+            f.write(both)
+        with captured():
+            hcclog.compress_file(src, arc, chunk_mb=len(in_order) / 1048576, verify=True)
+        with open(arc, 'rb') as f:
+            blob = f.read()
+        kinds = []; pos = 0
+        while pos < len(blob):
+            n = struct.unpack('<Q', blob[pos + 5:pos + 13])[0]
+            kinds.append(fmt_loads(zstd.ZstdDecompressor().decompress(blob[pos + 13:pos + 13 + n]))['ts'][0])
+            pos += 13 + n
+        assert kinds[0] == 'delta8' and 'sdelta8' in kinds[1:], kinds
+    print('timestamp codes: OK (unsigned for a log in time order, signed for a shuffled one, per member; limits exact)')
+
+
+def test_verbatim_lines():
+    """Lines that are kept verbatim are stored as v3.0 stored them (line number and length of each) while they are
+    at most 1% of the lines of a member, and as runs of consecutive lines without lengths otherwise. A file in
+    which no line parses then costs no more than the back-end alone."""
+    def i64(*v):
+        return ('q', struct.pack('<%dq' % len(v), *v))
+
+    junk = [b'-- not a log line --', b'', b'\xff\xfe binary \x00 bytes', b'"unbalanced quote', b'trailing blank ', b'\r']
+    ok = s0()
+    with tempfile.TemporaryDirectory() as d:
+        few = lines(*([ok] * 99 + [junk[0]] + [ok] * 99 + [junk[2]]))             # 2 of 200 lines: exactly 1%
+        restored, parsed, arc = roundtrip(few, d)
+        assert restored == few and parsed == 198
+        assert unpack(arc)['fallback'] == (i64(99, 199), i64(len(junk[0]) + 1, len(junk[2]) + 1),
+                                           junk[0] + b'\n' + junk[2] + b'\n')
+
+        more = lines(*(junk[:3] + [ok] * 97 + [junk[3]] + [ok] * 97 + junk[4:]))  # 6 of 200 lines, in three runs
+        text = lines(*(junk[:3] + [junk[3]] + junk[4:]))
+        for content, blob in ((more, text), (more[:-1], text[:-1])):             # with and without a final line feed
+            restored, parsed, arc = roundtrip(content, d)
+            assert restored == content and parsed == 194
+            assert unpack(arc)['fallback'] == ('runs', i64(0, 100, 198), i64(3, 1, 2), blob)
+
+        for content in (lines(*junk), lines(*junk)[:-1], lines(*junk, eol=b'\r\n'), b'\n\n\n', b'\n', b'x', b'\r',
+                        lines(*junk) * 300):
+            restored, parsed, arc = roundtrip(content, d)
+            fb = unpack(arc)['fallback']
+            n = content.count(b'\n') + (not content.endswith(b'\n'))
+            assert restored == content and parsed == 0
+            assert fb == ('runs', i64(0), i64(n), content), 'a file without a valid line is one run'
+
+        # no line parses (an access log with a field in front that the parser does not know):
+        # the archive must not be noticeably larger than what the back-end alone makes of the file
+        rng = random.Random(11)
+        odd = lines(*[b'www.example.org:80 ' + s2(host=b'10.0.%d.%d' % (rng.randrange(8), rng.randrange(256)),
+                                                 ts=_ts(i // 3), req=b'GET /p/%d HTTP/1.1' % rng.randrange(400),
+                                                 sz=b'%d' % rng.randrange(90000)) for i in range(5000)])
+        restored, parsed, arc = roundtrip(odd, d)
+        alone = len(zstd.ZstdCompressor(level=10).compress(odd)); ours = os.path.getsize(arc)
+        assert restored == odd and parsed == 0
+        assert ours < alone * 1.01 + 300, (ours, alone)
+
+        # every member decides for itself
+        both = lines(*[ok] * 150) + lines(*junk) * 25
+        src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc')
+        with open(src, 'wb') as f:
+            f.write(both)
+        with captured():
+            hcclog.compress_file(src, arc, chunk_mb=len(lines(*[ok] * 150)) / 1048576, verify=True)
+        with open(arc, 'rb') as f:
+            blob = f.read()
+        kinds = []; pos = 0
+        while pos < len(blob):
+            n = struct.unpack('<Q', blob[pos + 5:pos + 13])[0]
+            kinds.append(fmt_loads(zstd.ZstdDecompressor().decompress(blob[pos + 13:pos + 13 + n]))['fallback'][0])
+            pos += 13 + n
+        # (a piece ends at the first line end at or after its nominal size, so the first member also holds the
+        # first verbatim line: 1 line of 151, stored the v3.0 way)
+        assert kinds[0] == i64(150) and len(kinds) > 1 and set(kinds[1:]) == {'runs'}, kinds
+    print('verbatim lines: OK (as in v3.0 up to 1%% of the lines, as runs beyond; a file without a valid line: '
+          '%d bytes, the back-end alone %d)' % (ours, alone))
+
+
+def test_no_reference_cycles():
+    """Compressing and restoring leaves nothing behind that only the cycle collector could free. Up to v3.0 two
+    nested recursive functions and the dictionaries of the parser formed cycles, so that the data of a finished
+    member stayed in memory and the memory of a process grew with the number of members it handled."""
+    import gc
+    content = lines(s3(), s2(), s0(), b'-- not a log line --') * 400
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc'); out = os.path.join(d, 'out.log')
+        with open(src, 'wb') as f:
+            f.write(content)
+        sink = io.StringIO(); so, se = sys.stdout, sys.stderr
+        gc.collect()
+        flags = gc.get_debug(); gc.set_debug(gc.DEBUG_SAVEALL)     # unreachable objects go to gc.garbage
+        try:
+            sys.stdout = sys.stderr = sink
+            try:
+                hcclog.compress_file(src, arc, chunk_mb=0.01)
+                hcclog.compress_file(src, arc)
+                hcclog.decompress_file(arc, out)
+            finally:
+                sys.stdout, sys.stderr = so, se
+            gc.collect()
+            left = sorted(set(type(o).__name__ for o in gc.garbage))
+        finally:
+            gc.set_debug(flags); gc.garbage.clear()
+        with open(out, 'rb') as f:
+            assert f.read() == content
+    assert not left, 'reference cycles were created: %s' % left
+    print('memory: OK (compressing and restoring create no reference cycles)')
 
 
 def test_payload_serialization():
@@ -588,8 +766,13 @@ def test_damaged_archives_are_rejected():
         rejected(pack({'v': 3}), d)                                     # no columns at all
 
         # contents changed after the fact: caught by the stored length and CRC-32
-        fb = p['fallback']
-        rejected(pack(dict(p, fallback=(fb[0], fb[1], fb[2].replace(b'not', b'NOT')))), d, 'does not match')
+        fb = p['fallback']                                              # 50 of 200 lines: stored as runs
+        assert fb[0] == 'runs' and len(fb) == 4
+        rejected(pack(dict(p, fallback=fb[:3] + (fb[3].replace(b'not', b'NOT'),))), d, 'does not match')
+        one_more = ('q', fb[2][1][:-8] + struct.pack('<q', 2))            # the last run claims two lines
+        rejected(pack(dict(p, fallback=fb[:2] + (one_more, fb[3]))), d, 'do not match their text')
+        rejected(pack(dict(p, fallback=fb[:2] + (('q', fb[2][1][8:]), fb[3]))), d, 'do not match their text')
+        rejected(pack(dict(p, fallback=fb[:3] + (fb[3][:-1],))), d, 'does not match')   # last line feed removed
         host = p['host']
         rejected(pack(dict(p, host=host[:3] + (host[3].replace(b'54.36', b'54.37'),) + host[4:])), d, 'does not match')
         rejected(pack(dict(p, n_lines=p['n_lines'] - 1)), d, 'does not match')
