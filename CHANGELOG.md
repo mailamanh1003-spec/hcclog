@@ -1,5 +1,48 @@
 # Changelog
 
+## v3.1.0 — unreleased
+
+Archive format 3 with two additions, each chosen member by member (`FORMAT.md`). v3.1.0 reads every archive
+written by v3.0.0 and v2.0.x. v3.0.0 reads a v3.1.0 archive unless one of its members uses an addition, and
+then stops with an error instead of restoring it. The command line is unchanged.
+
+### Smaller archives
+- **Logs that are not in time order.** New signed one-byte timestamp code (`sdelta8`: differences of -127 to
+  127 seconds in one byte). `--enc ts=auto`, the new default, picks for every member the code that needs fewer
+  escapes, and the unsigned code of v3.0 on a tie. DS-2, whose entries are ordered by minute but not by
+  second (49% of the differences between successive lines are negative): 99,001 -> 95,930 bytes. `ts=delta8` and `ts=sdelta8` force one code.
+- **Logs in a format the parser does not know.** Lines kept verbatim used to cost sixteen bytes each (line
+  number and length) before the final compression. When more than 1% of the lines of a member are verbatim they
+  are now stored as runs of consecutive lines, without lengths. A Combined-format log with a virtual-host field
+  in front of every line, of which no line is parsed, was 18% to 25% larger than Zstandard level 10 alone and is
+  now within 0.3% of it (measured on DS-2, DS-3 and the FP log with such a prefix added).
+- The columns of a log in time order with few verbatim lines are byte for byte those of v3.0.0. Its archive
+  still differs by about 0.01% because the payload begins with the version and the encoder settings as text,
+  which shifts the matches of the back-end. Archive sizes with the defaults (zstandard 0.25.0),
+  v3.0.0 -> v3.1.0: DS-1 52,241,205 -> 52,243,571 bytes; DS-3 4,636,725 -> 4,637,242;
+  DS-4 5,834,295 -> 5,833,608.
+
+### Less memory
+- **Fixed: memory grew with the number of pieces.** Three reference cycles (the two nested recursive functions
+  that write and read the payload, and the dictionaries of the parser, whose default factory was a bound method
+  of the dictionary itself) kept the data of a finished member alive until the next run of the cycle collector.
+  They are gone, and a test checks that compressing and restoring leave no cyclic garbage. Peak resident
+  memory on DS-1 (3.5 GB, one process, Python 3.13), v3.0.0 -> v3.1.0:
+
+  | mode | compress | restore |
+  |---|---|---|
+  | one piece | 2,244 -> 1,783 MiB | 2,387 -> 1,819 MiB |
+  | `--chunk-mb 256` | 893 -> 355 MiB | 278 -> 258 MiB |
+  | `--chunk-mb 64` | 518 -> 142 MiB | 114 -> 101 MiB |
+
+  The archives are the same, byte for byte, with and without the fix.
+
+### Tests
+- `tests/test_roundtrip.py`: 50 handcrafted edge cases under 24 encoder / back-end / chunking settings; the
+  choice between the two timestamp codes, per member, and their limits; both layouts of the verbatim lines,
+  including a file without a single valid line, which must not cost more than the back-end alone; no
+  reference cycles.
+
 ## v3.0.0 — 2026-11-27
 
 Archive format 3. Archives written by v2.0.x are still read. The command line of v2.0 is unchanged
