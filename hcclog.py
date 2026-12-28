@@ -15,7 +15,7 @@ Reference implementation of the Hybrid Columnar Compression (HCC) method:
 - container: a small documented binary layout (no pickle) compressed with Zstandard or xz; optionally cut into
   independent members so that memory stays bounded and several processes can work at once
 - every member stores the length and CRC-32 of the text it holds; decompression fails loudly if they are not
-  reproduced, and a failed run never leaves a partial output file behind
+  reproduced, and a failed run never leaves a partial file under the name of the output
 
 Changes from v2.0.1 (see CHANGELOG.md): archive format 3 with the new encoders; linear-time parsing that
 splits every line exactly as v2.0.1 did; selectable back-end; chunked / multi-process mode; archives written
@@ -23,8 +23,9 @@ by v2.0.x are still read, including those v2.0.1 itself could not read back (a d
 the empty string). v3.1.0 adds the signed one-byte timestamp code (sdelta8) and chooses between it and the
 unsigned one for every archive member (the timestamps of a log in time order are stored as before); stores
 the verbatim lines of a member compactly when they are more than 1% of its lines, so that a log in a format the
-parser does not know costs no more than the back-end alone; and no longer keeps the data of a finished member
-alive, which lowers peak memory and makes the memory of the chunked mode independent of the number of pieces.
+parser does not know costs hardly more than the back-end alone; numbers the pieces of a log that is cut, so that a
+missing piece is noticed; and no longer keeps the data of a finished member alive, which lowers peak memory and makes
+the memory of the chunked mode independent of the number of pieces.
 
 usage:
   hcclog.py compress   <input.log> <output.hcc> [--backend zstd|xz] [--level N] [--chunk-mb M] [--jobs N]
@@ -33,7 +34,7 @@ usage:
 """
 __version__ = "3.1.0"
 
-import sys, os, pickle, re, io, lzma, time, argparse, struct, multiprocessing
+import sys, os, pickle, re, io, lzma, time, argparse, signal, struct, multiprocessing, multiprocessing.connection
 from array import array
 from collections import Counter, defaultdict
 from datetime import date
@@ -191,6 +192,8 @@ def parse_line(body):
     """One log line without its line ending ->
     (sid, host, ident, user, timestamp, a, b, c, status, size, referrer, user_agent, extra), or None.
     sid 3 / 2: a, b, c = method, URL, protocol.   sid 0: a = the whole request, b = c = None."""
+    if len(body) >= 262144 and body.count(b'\\') >= 65536:
+        return None             # the regex engine keeps over 400 bytes per escape until the match ends
     for sid in _ORDER:
         if sid == 0:
             m = RE_S0.match(body)
@@ -252,7 +255,7 @@ def ts_to_epoch(ts):
     tzb = ts[21:]
     off = _tz_cache.get(tzb)
     if off is None:
-        if len(tzb) != 5 or tzb[0:1] not in (b'+', b'-'):
+        if len(tzb) != 5 or tzb[0:1] not in (b'+', b'-') or not tzb[1:].isdigit():
             return None
         try:
             off = (int(tzb[1:3]) * 3600 + int(tzb[3:5]) * 60) * (1 if tzb[0:1] == b'+' else -1)
@@ -262,6 +265,8 @@ def ts_to_epoch(ts):
     try:
         sec = int(ts[12:14]) * 3600 + int(ts[15:17]) * 60 + int(ts[18:20])
     except ValueError:
+        return None
+    if not 0 <= sec < 86400:            # 24:00:00, 23:59:60, -1:00:00: not a second of this day
         return None
     return day_epoch + sec - off, tzb
 
@@ -731,14 +736,17 @@ def _read_columns(inp, opt, start, end):
     return cols
 
 
-def _build_payload(c, opt):
+def _build_payload(c, opt, place=None):
     """Encode stage: parse-stage columns -> the dictionary that is serialized. Empties `c` as it goes, so the
-    index arrays are released as soon as they have been encoded."""
+    index arrays are released as soon as they have been encoded. place: (number of the piece, number of pieces) if
+    the log is cut into pieces; it shows the reader when a piece is missing."""
     hi, lo = opt['high'], opt['low']
     fb_idx, fb_lens, fb_parts = c.pop('fallback')
     p = {'v': 3, 'tool': __version__, 'enc': ','.join('%s=%s' % kv for kv in sorted(opt.items())),
          'n_lines': c.pop('n_lines'), 'n_bytes': c.pop('n_bytes'), 'crc32': c.pop('crc32'),
          'schema': A(c.pop('schema')), 'eol': A(c.pop('eol'))}
+    if place:
+        p['piece'], p['pieces'] = place
     p['fallback'] = enc_fallback(fb_idx, fb_lens, fb_parts, p['n_lines'])
     del fb_idx, fb_lens, fb_parts
     host23 = c.pop('host23')
@@ -774,25 +782,45 @@ def _build_payload(c, opt):
     return p
 
 
+def _is_stdout(path):
+    """Does this name lead to standard output, as /dev/stdout does? It may be redirected to a regular file."""
+    try:
+        return os.path.samestat(os.stat(path), os.fstat(1))
+    except (OSError, ValueError):
+        return False
+
+
+def _is_device(path):
+    """A device, a pipe or a directory (something that exists and is not a regular file), or standard output."""
+    return os.path.exists(path) and not os.path.isfile(path) or _is_stdout(path)
+
+
 def _output(path):
-    """-> (name to write to, name to rename it to when complete). Writing under a temporary name means a failed
-    run never leaves a truncated file under the final name. Devices and pipes are written to directly."""
-    if os.path.exists(path) and not os.path.isfile(path):
-        return path, None
-    return path + '.part', path
+    """-> (file to write to, its name, name to rename it to when complete). Writing under a temporary name means a
+    failed run never leaves a truncated file under the final name. The temporary file is always a new one: a file
+    that has its name already could be the input. Devices and pipes are written to directly."""
+    if _is_stdout(path):        # opening it by its name would delete what the file behind it holds already
+        sys.stdout.flush()
+        return os.fdopen(os.dup(1), 'wb'), path, None
+    if _is_device(path):
+        return open(path, 'wb'), path, None
+    tmp = '%s.%d.part' % (path, os.getpid())
+    return open(tmp, 'xb'), tmp, path
 
 
 def _compress_member(task):
     """One piece of the input -> one archive member. Runs in a worker process when jobs > 1.
     -> (member bytes, [lines, parsed, s3, s2, s0, payload bytes], [parse, encode, serialize, back-end seconds])"""
-    inp, start, end, opt, backend, level = task
+    inp, start, end, opt, backend, level, place = task
     t0 = time.perf_counter()
     cols = _read_columns(inp, opt, start, end)
+    if cols['n_bytes'] != end - start:
+        raise ArchiveError('%s became shorter while it was read' % inp)
     schema = cols['schema']
     stats = [cols['n_lines'], len(schema), schema.count(3), schema.count(2), schema.count(0)]
     del schema
     t1 = time.perf_counter()
-    payload = _build_payload(cols, opt)
+    payload = _build_payload(cols, opt, place)
     t2 = time.perf_counter()
     ser = _dumps(payload)
     del payload
@@ -803,6 +831,55 @@ def _compress_member(task):
         comp = lzma.compress(ser, format=lzma.FORMAT_XZ, preset=level)
     t4 = time.perf_counter()
     return MAGIC + struct.pack('<Q', len(comp)) + comp, stats + [len(ser)], [t1 - t0, t2 - t1, t3 - t2, t4 - t3]
+
+
+def _send_member(conn, others, task):
+    """What a process for one piece does. others: the reading ends of the pipes, which a forked process has
+    inherited; closed here, so that no process waits for ever to be read from if the main one is killed."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)        # Ctrl-C: the main process ends the others
+    for c in others:
+        c.close()
+    try:
+        result = _compress_member(task)
+    except Exception as e:
+        result = e
+    try:
+        conn.send(result)
+    except BrokenPipeError:
+        pass
+
+
+def _in_processes(tasks, jobs):
+    """_compress_member for every piece, each in a process of its own and at most `jobs` of them at a time; the
+    results come in the order of the pieces. A process that is killed, for instance by the kernel when memory runs
+    out, is an error here (a multiprocessing.Pool would wait for its result for ever)."""
+    running = {}; done = {}; started = 0
+    try:
+        for i in range(len(tasks)):
+            while i not in done:
+                while len(running) < jobs and started < len(tasks):
+                    receiver, sender = multiprocessing.Pipe(duplex=False)
+                    p = multiprocessing.Process(target=_send_member,
+                                                args=(sender, [receiver] + list(running), tasks[started]))
+                    running[receiver] = p, started; started += 1
+                    p.start(); sender.close()
+                for receiver in multiprocessing.connection.wait(list(running)):
+                    p, k = running[receiver]
+                    try:
+                        done[k] = receiver.recv()
+                    except (EOFError, OSError):
+                        raise ArchiveError('a process ended before its piece was compressed; '
+                                           'it was killed, perhaps because memory ran out')
+                    p.join(); receiver.close(); del running[receiver]
+                    if isinstance(done[k], Exception):
+                        raise done[k]
+            yield done.pop(i)
+    finally:
+        left = [p for p, _ in running.values() if p.pid]        # only after an error
+        for p in left:
+            p.kill()            # terminate() is not enough: a program that uses this module may handle SIGTERM itself
+        for p in left:
+            p.join()
 
 
 def _split_points(path, size, chunk):
@@ -836,50 +913,64 @@ def compress_file(inp, outp, backend='zstd', level=None, enc=None, verify=False,
         level = 10 if backend == 'zstd' else 6
     if not (1 <= level <= 22 if backend == 'zstd' else 0 <= level <= 9):
         raise ValueError('level %r is out of range for %s' % (level, backend))
-    if jobs < 1 or chunk_mb < 0:
+    if jobs < 1 or not 0 <= chunk_mb < 2 ** 40:
         raise ValueError('jobs must be at least 1 and chunk_mb must not be negative')
     if jobs > 1 and not chunk_mb:
         chunk_mb = 256
+    if outp == '-':
+        raise ValueError('an archive is written to a file, not to standard output')
+    if verify and _is_device(outp):
+        raise ValueError('--verify needs a regular file as output')
 
     t0 = time.perf_counter()
     size = os.path.getsize(inp)
+    if not os.path.isfile(inp):
+        raise ArchiveError('%s is not a regular file; write what comes from a pipe to a file first' % inp)
     cuts = _split_points(inp, size, int(chunk_mb * 1048576))
-    tasks = [(inp, a, b, opt, backend, level) for a, b in zip(cuts, cuts[1:])]
-    jobs = min(jobs, len(tasks))
+    n = len(cuts) - 1
+    tasks = [(inp, cuts[i], cuts[i + 1], opt, backend, level, (i + 1, n) if n > 1 else None) for i in range(n)]
+    jobs = min(jobs, n)
     stats = [0] * 6; times = [0.0] * 4; n_out = 0
-    tmp, final = _output(outp)
+    f, tmp, final = _output(outp)
     try:
-        with open(tmp, 'wb') as f:
-            pool = multiprocessing.Pool(jobs) if jobs > 1 else None
+        with f:
+            results = _in_processes(tasks, jobs) if jobs > 1 else map(_compress_member, tasks)
             try:
-                for member, st, tm in (pool.imap(_compress_member, tasks) if pool else map(_compress_member, tasks)):
+                for member, st, tm in results:
                     f.write(member); n_out += len(member)
                     stats = [x + y for x, y in zip(stats, st)]; times = [x + y for x, y in zip(times, tm)]
             finally:
-                if pool:
-                    pool.terminate(); pool.join()
-        if final:
+                if jobs > 1:
+                    results.close()         # ends the processes that are still at work after an error
+        with open(inp, 'rb') as f:
+            f.seek(size)
+            if f.read(1):
+                raise ArchiveError('%s became longer while it was read; compress a log that is no longer '
+                                   'written to' % inp)
+        t1 = time.perf_counter()
+        extra = ''
+        if verify:                      # before the archive gets its name: one that fails is not kept
+            _verify(inp, tmp, outp)
+            extra = ' verify=%.2fs' % (time.perf_counter() - t1)
+        if final is not None:
             os.replace(tmp, final)
     finally:
-        if final and os.path.exists(tmp):
+        if final is not None and os.path.exists(tmp):
             os.remove(tmp)
-    t1 = time.perf_counter()
-    extra = ''
-    if verify:
-        _verify(inp, outp)
-        extra = ' verify=%.2fs' % (time.perf_counter() - t1)
     n_lines, n_parsed, s3, s2, s0, n_ser = stats
     members = '' if len(tasks) == 1 else ' members=%d jobs=%d' % (len(tasks), jobs)
     sys.stderr.write(f'[hcclog] lines={n_lines} parsed={n_parsed} fallback={n_lines - n_parsed} '
                      f'(s3={s3} s2={s2} s0={s0}){members}\n')
     sys.stderr.write(f'[hcclog-time] parse={times[0]:.2f}s encode={times[1]:.2f}s serialize={times[2]:.2f}s '
                      f'{backend}-{level}={times[3]:.2f}s wall={t1 - t0:.2f}s{extra} payload={n_ser} archive={n_out}\n')
-    print('Compression done.' + (' Verified: the archive restores the input byte for byte.' if verify else ''))
+    print('Compression done.' + (' Verified: the archive restores the input byte for byte.' if verify else ''),
+          file=sys.stderr if final is None else sys.stdout)
 
 
-def _verify(original, archive):
-    """Restore the archive in memory, piece by piece, and compare it with the original byte for byte."""
-    failed = ArchiveError('verification FAILED: %s does not restore %s exactly' % (archive, original))
+def _verify(original, archive, name=None):
+    """Restore the archive in memory, piece by piece, and compare it with the original byte for byte. name: what
+    to call the archive in the message, if it does not have its final name yet."""
+    failed = ArchiveError('verification FAILED: %s does not restore %s exactly' % (name or archive, original))
     with open(original, 'rb') as f:
         def same(chunk):
             if f.read(len(chunk)) != chunk:
@@ -969,6 +1060,7 @@ def _members(inp, write):
     try:
         with open(inp, 'rb') as f:
             total = os.fstat(f.fileno()).st_size
+            place = None                # (number, of how many) of the piece that has to come next; None: anything
             magic = f.read(5)
             if magic not in (MAGIC, MAGIC_V2):
                 raise ArchiveError('not an HCCLog archive (expected magic HCCv3 or HCCv2)')
@@ -981,10 +1073,12 @@ def _members(inp, write):
                     body = f.read(n)
                 else:
                     body = f.read()         # a v2.0.x archive is a single member that runs to the end of the file
-                _decode_member(magic, body, write)
+                place = _decode_member(magic, body, write, place)
                 del body
                 magic = f.read(5)
                 if not magic:
+                    if place:
+                        raise ArchiveError('damaged archive: piece %d of %d is missing' % place)
                     break
                 if magic != MAGIC:
                     raise ArchiveError('damaged archive: unexpected data after the last member')
@@ -1002,32 +1096,42 @@ def _restore(inp, outp):
         _members(inp, sys.stdout.buffer.write)
         sys.stdout.buffer.flush()
         return
-    tmp, final = _output(outp)
+    out, tmp, final = _output(outp)
     try:
-        with open(tmp, 'wb') as out:
+        with out:
             _members(inp, out.write)
-        if final:
+        if final is not None:
             os.replace(tmp, final)
     finally:
-        if final and os.path.exists(tmp):
+        if final is not None and os.path.exists(tmp):
             os.remove(tmp)
 
 
-def _decode_member(magic, body, write):
-    """Decode one member and pass the lines it holds to write(), a few thousand lines at a time."""
+def _unxz(body):
+    """One complete xz stream and nothing else: lzma.decompress() ignores what follows the stream."""
+    d = lzma.LZMADecompressor(format=lzma.FORMAT_XZ)
+    data = d.decompress(body)
+    if not d.eof or d.unused_data:
+        raise ArchiveError('damaged archive: a member is not one complete xz stream')
+    return data
+
+
+def _decode_member(magic, body, write, place=None):
+    """Decode one member and pass the lines it holds to write(), a few thousand lines at a time. place: which piece
+    this member has to be, None if a new log may begin here. -> the same for the member after it."""
     if body[:6] == b'\xfd7zXZ\x00':
-        ser = lzma.decompress(body, format=lzma.FORMAT_XZ)
+        ser = _unxz(body)
     else:
-        ser = zstd.ZstdDecompressor().decompress(body)
+        ser = zstd.ZstdDecompressor().decompress(body, allow_extra_data=False)
     payload = _safe_loads(ser) if magic == MAGIC_V2 else _loads(ser)
     del body, ser
     version = payload.get('v') if isinstance(payload, dict) else None
-    if magic == MAGIC_V2 and version == 2:
-        c = _columns_v2(payload)
-    elif magic == MAGIC and version == 3:
-        c = _columns_v3(payload)
-    else:
+    if (magic, version) not in ((MAGIC_V2, 2), (MAGIC, 3)):
         raise ArchiveError('unsupported archive version %r' % (version,))
+    piece, pieces = payload.get('piece', 1), payload.get('pieces', 1)       # absent if the log was not cut
+    if (piece, pieces) != (place or (1, pieces)):
+        raise ArchiveError('damaged archive: piece %s of %s is missing' % (place or (1, pieces)))
+    c = _columns_v2(payload) if version == 2 else _columns_v3(payload)
 
     fb_map = dec_fallback(payload['fallback'])
 
@@ -1078,12 +1182,14 @@ def _decode_member(magic, body, write):
     write(chunk)
     if version == 3 and (n_out != payload['n_bytes'] or crc != payload['crc32'] or pi != len(schema)):
         raise ArchiveError('damaged archive: the restored data does not match the stored length and CRC-32')
+    return (piece + 1, pieces) if piece < pieces else None
 
 
 def decompress_file(inp, outp):
     """Restore the archive `inp` to the file `outp`; '-' writes the log to standard output instead."""
+    to_file = outp != '-' and not _is_device(outp)
     _restore(inp, outp)
-    print('Decompression done.', file=sys.stderr if outp == '-' else sys.stdout)
+    print('Decompression done.', file=sys.stdout if to_file else sys.stderr)
 
 
 # ---------------- command line ----------------
@@ -1109,7 +1215,7 @@ def main(argv=None):
     c.add_argument('--level', type=int, default=None, help='zstd level 1-22 (default 10) or xz preset 0-9 (default 6)')
     c.add_argument('--chunk-mb', type=float, default=0, metavar='M',
                    help='cut the input at line ends into pieces of about M MiB and compress each on its own: '
-                        'bounded memory, slightly larger archive (default: 0 = one piece)')
+                        'bounded memory, larger archive (default: 0 = one piece)')
     c.add_argument('--jobs', type=int, default=1, metavar='N',
                    help='compress the pieces with N processes (implies --chunk-mb 256 if not given)')
     c.add_argument('--verify', action='store_true', help='restore the archive and compare it with the input before reporting success')
@@ -1126,9 +1232,15 @@ def main(argv=None):
         else:
             ap.print_usage(sys.stderr)
             return 2
-    except (ArchiveError, OSError, ValueError) as e:
+    except (ArchiveError, OSError, ValueError, zstd.ZstdError, lzma.LZMAError) as e:
         sys.stderr.write('hcclog: %s\n' % e)
         return 1
+    except MemoryError:
+        sys.stderr.write('hcclog: not enough memory; a log compressed in pieces (--chunk-mb 256) needs less\n')
+        return 1
+    except KeyboardInterrupt:
+        sys.stderr.write('hcclog: interrupted\n')
+        return 130
     return 0
 
 

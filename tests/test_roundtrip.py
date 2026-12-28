@@ -8,16 +8,19 @@ What is checked
      and the number of lines that were parsed (rather than stored verbatim) is the expected one.
      The exact content of the archive of a 7-line log is pinned down as well, and so is the choice between the
      unsigned and the signed timestamp code. The two layouts of the verbatim lines are pinned down too, and a
-     file in which no line parses must not cost more than the back-end alone. No reference cycles are created.
+     file in which no line parses must cost hardly more than the back-end alone. No reference cycles are created.
   2. Random files built from valid, damaged and garbage lines: bit-exact round trip.
   3. The line parser returns exactly what the v2.0 patterns returned (v2.0 patterns are embedded below).
-  4. Archives written by v2.0.1 are still read, including one that v2.0.1 itself cannot read back.
-  5. Damaged, truncated, tampered and malicious archives are rejected and leave no output file behind;
-     the archive layout is read back by an independent reader written from its description.
-  6. Command line: exit codes, messages, --verify, time-zone independence, determinism.
-  7. A request made of 800 short tokens (which took v2.0 tens of seconds) is handled instantly.
+  4. Archives written by v2.0.1 and v3.0.0 are still read, including one that v2.0.1 itself cannot read back.
+  5. Damaged, truncated, tampered and malicious archives are rejected and leave no output file behind, and so are
+     archives in pieces of which whole pieces are missing; the archive layout is read back by an independent reader
+     written from its description.
+  6. Command line: exit codes, messages, --verify, time-zone independence, determinism; inputs that change while
+     they are read, inputs that are no files, processes that are killed.
+  7. A request made of 800 short tokens (which took v2.0 tens of seconds) is handled instantly, and a line with
+     two million escape sequences in little memory.
 """
-import base64, contextlib, io, os, pickle, random, re, struct, subprocess, sys, tempfile, time, zlib
+import base64, contextlib, io, lzma, os, pickle, random, re, signal, struct, subprocess, sys, tempfile, time, zlib
 
 import zstandard as zstd
 
@@ -167,7 +170,8 @@ BAD_TS = [b'1/Jan/2019:03:56:14 +0330', b'22/jan/2019:03:56:14 +0330', b'22/Jan/
           b'22/Jan/2019:03:56:14 +0330 ', b' 2/Jan/2019:03:56:14 +0330', b'22/Jan/2019:03:56:14 0330',
           b'22/Jan/2019:3:56:14 +0330', b'22/Jan/19:03:56:14 +0330', b'2019-01-22T03:56:14+03:30',
           b'22/Jan/2019:03:56:14 +033', b'22/Jan/2019:03:56:14 +0_30', b'22/Jan/2019:03:5 :14 +0330',
-          b'22/Jan/ 201:03:56:14 +0330']
+          b'22/Jan/ 201:03:56:14 +0330', b'22/Jan/2019:03:56:14 + 3 5', b'22/Jan/2019:03:56:14 ++3-5',
+          b'31/Dec/9999:23:59:60 +0000', b'31/Dec/9999:24:00:00 +0000', b'01/Jan/0001:-1:00:00 +0000']   # beyond the calendar
 ODD_TS = [b'01/Jan/0001:00:00:00 +1400', b'31/Dec/9999:23:59:59 -1200', b'29/Feb/2020:23:59:59 +0000',
           b'01/Jan/1970:00:00:00 +0000', b'31/Dec/1969:23:59:59 -0000', b'22/Jan/2019:03:56:14 +9959']
 def _ts(sec):
@@ -390,10 +394,37 @@ def test_timestamp_code_selection():
     print('timestamp codes: OK (unsigned for a log in time order, signed for a shuffled one, per member; limits exact)')
 
 
+def test_times_of_day_at_the_ends_of_the_calendar():
+    """A time of day that does not exist must never raise, not even on the first and last day the calendar has:
+    the line is stored verbatim. Every time of day that exists is accepted."""
+    n = 0
+    for day in (b'01/Jan/0001', b'02/Jan/0001', b'29/Feb/2020', b'30/Dec/9999', b'31/Dec/9999'):
+        for zone in (b'+0000', b'+1400', b'-1200', b'+9959', b'-9959'):
+            for h in (0, 1, 22, 23, 24, 25, 99):
+                for m in (0, 1, 58, 59, 60, 99):
+                    for s in (0, 1, 58, 59, 60, 61, 99):
+                        ts = b'%s:%02d:%02d:%02d %s' % (day, h, m, s, zone)
+                        te = hcclog.ts_to_epoch(ts)
+                        accepted = te is not None and hcclog.epoch_to_ts(te[0], te[1], hcclog._tz_offset(te[1])) == ts
+                        assert accepted == (h < 24 and m < 60 and s < 60), ts
+                        n += 1
+            for odd in (b'-1:00:00', b'00:-1:00', b'00:00:-1', b' 0:00:00', b'+0:00:00', b'23:59:+9', b'24:-1:59'):
+                ts = day + b':' + odd + b' ' + zone
+                te = hcclog.ts_to_epoch(ts)
+                assert te is None or hcclog.epoch_to_ts(te[0], te[1], hcclog._tz_offset(te[1])) != ts, ts
+                n += 1
+    content = lines(s0(), s0(ts=b'31/Dec/9999:23:59:60 +0000'), s3(ts=b'31/Dec/9999:24:00:00 -0330'),
+                    s2(ts=b'01/Jan/0001:-1:00:00 +0000'), s0(ts=b'31/Dec/9999:23:59:59 +0000'))
+    with tempfile.TemporaryDirectory() as d:
+        restored, parsed, _ = roundtrip(content, d)
+    assert restored == content and parsed == 2, parsed
+    print('ends of the calendar: OK (%d timestamps)' % n)
+
+
 def test_verbatim_lines():
     """Lines that are kept verbatim are stored as v3.0 stored them (line number and length of each) while they are
     at most 1% of the lines of a member, and as runs of consecutive lines without lengths otherwise. A file in
-    which no line parses then costs no more than the back-end alone."""
+    which no line parses then costs hardly more than the back-end alone."""
     def i64(*v):
         return ('q', struct.pack('<%dq' % len(v), *v))
 
@@ -639,7 +670,7 @@ def test_parser_matches_v2_reference():
           % (checked, matched, checked - matched))
 
 
-# ---------------------------------------------------------------- 4. archives written by v2.0.1
+# ---------------------------------------------------------------- 4. archives written by earlier versions
 
 V2_LOG_A = b''.join([
     b'54.36.149.41 - - [22/Jan/2019:03:56:14 +0330] "GET /a HTTP/1.1" 200 30577 "-" "Mozilla/5.0" "-"\n',
@@ -686,7 +717,70 @@ def test_v2_archives_are_still_read():
                 hcclog.decompress_file(arc, out)
             with open(out, 'rb') as f:
                 assert f.read() == want, 'v2.0.1 archive (%s) not restored exactly' % name
+        # format 2 has no member lengths, so archives cannot be joined: refused, not restored in part
+        rejected(base64.b64decode(V2_ARCHIVE_A) + base64.b64decode(V2_ARCHIVE_B), d)
     print('archives written by v2.0.1: OK (including one that v2.0.1 cannot read back)')
+
+
+# Archives of v3.0.0 have the same format number: the default back-end and xz, with lines of all three shapes, one
+# time that lies before that of the line above it, and more than 1% of the lines verbatim (v3.1.0 stores such lines
+# differently).
+V3_LOG = b''.join([
+    b'54.36.149.41 - - [22/Jan/2019:03:56:14 +0330] "GET /a HTTP/1.1" 200 30577 "-" "Mozilla/5.0" "-"\n',
+    b'54.36.149.41 - - [22/Jan/2019:03:56:14 +0330] "GET /a HTTP/1.1" 200 30577 "http://x.com/a" "Mozilla/5.0" "-"\n',
+    b'10.0.0.3 - alice [22/Jan/2019:03:56:10 +0330] "GET /a HTTP/1.1" 304 0 "-" "curl/7.58.0" "-"\r\n',
+    b'54.36.149.41 - - [22/Jan/2019:03:56:19 +0330] "GET /a HTTP/1.1" 200 30578 "http://x.com/a" "Mozilla/5.0" "1.1.1.1"\n',
+    b'83.149.9.216 - - [17/May/2015:10:05:03 +0000] "GET /b HTTP/1.1" 200 203023 "http://x.com/" "Mozilla/5.0 (X11)"\n',
+    b'weird \xff\xfe binary line\n',
+    b'\n',
+    b'in24.inetnebr.com - - [01/Aug/1995:00:00:01 -0400] "GET /c.txt HTTP/1.0" 200 1839\n',
+    b'in24.inetnebr.com - - [01/Aug/1995:24:00:01 -0400] "GET /c.txt HTTP/1.0" 200 1839\n',
+    b'in24.inetnebr.com - - [01/Aug/1995:00:00:07 -0400] "GET /c.txt HTTP/1.0" 304 -\n',
+    b'10.0.0.1 - - [22/Jan/2019:03:56:14 +0330] "GET /a HTTP/1.1" 200 007 "http://r.example/" ""\n',
+    b'9.9.9.9 - - [22/Jan/2019:03:56:18 +0330] "GET /noeol HTTP/1.1" 200 7 "-" "B" "-"',
+])
+V3_ARCHIVE_ZSTD = '''
+SENDdjNNAwAAAAAAACi1L/1kJQj9GQCm43tAMG3bBsONNVCdSksJ2DXAAENBQaGAgZgWWnxq+DahyXeZs3POY7uRiePd91t8N5Fs
+sTGwJracqNR5r8XHt93dO2sAawBoAE9vMr4XpZQVkRMnzvJlcRMZ4kCHEVCarG19gAAglzVMd2gUEncQBnOdOxqOQ1zmIhwN13HM
+8wjGQZ28PxpP3hC3sI4GZNOQh2cazm0XxDfOOM3lgV0TpKVl+fbtJJF62/iUEm54UL73DEgCGpOlLBsR6/31DvvrHp5NWk2YW/+l
+evH2RhQ2mwiVh3BrRXWzwXFRM/xTX6n3M/8ZSspYqupGHp2D6P6FWqmVmm2W3Zys8axhlpI0jNIqsrGGceqJXjsbyyBXrPBeAYv4
+MTVYmKM19lBkfAEYIFgLMOLH7JPeK+TkOPUT/ZegxF57CeDNQ/KASPmPvCPUW960iHIiHMXee59MvTt5KRvf9gfCzQZHRNDZLp6z
+SYTZwjSmFHBnroOwEp+CObmWO9ibwMpW9GpcyVYThk72L72UrahrA++9996jwAu9/NMKnaSfXqKYi4VeLpafEsSKOaOsPxkOyXZT
+HIVEUebD+WUtnidvCXxAKYN7LWBU+hZjsZdI786iby0R1hob2SRAscMXJ+4kpP//GfSn6TMCxDgCYXjoEAGiAYkSAiaHbiKAkKBR
+sVSKSJOkVFrGcAKZmTLqBvVKvC8LIWa4AQLkGF9ILMyK9IcRIHYtOwWRbQl6HOsCU3+lA884awn5rObLpmE9oCTVMh0jWmRZhZPj
+gfBBJie5IebeG56I+Nf7TBrywL+wjiIv+2bNsjUsj94GBpNHJBkQ9qE1CCRtW2vmGMxmG0psXU5NXITKifqHbRcZlRYApoHhvT4y
+EtvvnuEkGR2kLxepUHKDBBdiWEplSDjBfMuMsd9xLrIkVmiBCgQ4iDGP1FxnZ3RPPDEweqzoaRJKU0IRpGpIJgYCNnKnAnUMWVYJ
+CrOXmc6li4AcGHD8WQgKoZNWdNRL1Ah9CgrlQu6EgXJgVWnBQJbB2eA9TAIBPCu/JL8tl6bEATCcdzvDBAnEd9h7cfx41bxnN10A
+8ey7zYeWZg+auBpB4lcxq2OG04TD5zAytDwG1weZ+CwF
+'''
+V3_ARCHIVE_XZ = '''
+SENDdjNEAwAAAAAAAP03elhaAAAE5ta0RgIAIQEWAAAAdC/lo+AJJAMEXQAChl41OsTwX3vOBJtiHCckF0YeHRWZnD+gGmiSIAwD
+r9trMFZKawrD3rfNoan1AW1O7cA/3GqBaPpOYzd0oD3q6XXWVHKyCcOvj4sNsk05sR7XofxOKo+jeCNuLGv+N1IwOz8MNyXNtRio
+wn01Z9N24yWExjWb8vjkr/fNXCdoOcMrSqslZWoZs80pKRfcNpjLMNnmAMk6+TgTno14A7M0WHitlmZ3aHlCpBJC4ExARXQb7uLY
+IZzPX78+mX5u7Tjjl1rLc9HlTAm51ol5daesMJcTOzncguHCOfg8nLOaRnoEkq5TvsVjc5FqJ3ZnNDhGf37Mtys9IcNVTOIrchIM
+wUti12Dqyh37rqypC2tCRplcdUL6i7zHWVZ+dlLXCQWwjvEZw/Yoket2+n8kT6V34PeCvA5q4wked3MkHc9zFSZxAoFw4vUOGEZh
+sMF+lnxWrL6M6IGC5nv9ujAuIpUQwmHmXoBY3rDwAdvaZgeyBzc649luJMeUZzhR5TRwBsc2Coh/OGnVz2yVM700z3Mdv/IayBZm
+4bzHNA6v4X7kE/e17Hg3p/N/Ee0sDTqiL/ceoHhwlA6LwQILikblYE2yimHqzN3y+yW+R8GpPjNL+U9+44k3VRhZuW5nT8ZFw5Gf
+BPz/3up3ko9anhBkQteeOhUPWWqlNxWvGt89SrkH8f0G8P1osURGwy32CBZ3I6IT4SO9IVvALAbROGTXPjdEA6KSyk34CMMq2Of4
+G5V/+8rA74IWsyLRUmAx3MW0LLuF48PqbTgJoN0OM+pcqzXAQmX42C+qyf7PU6q5BsFyVfIjQTFQZJhBjSV5a/ave21XLCoUUNNM
+mHLX/GbVn0cWiNGjqSarl9EE40c6oip4DwlrBTSsfPbuJlXPyVuLDm0DYqU5eGnAHGkiiyfwQYh5E6U6pTZMfv9mYnkN2Yxlw9/V
+TJBoVsTKsgK6+FvL98ySF6yDgqDlPS/S8/3gYJrmkaC1ejOnZenVGFsAh3En+5IYeQWVWVY1lcSv8mGu7ZVZHjj0ANi35Gw/SrTD
+AAGgBqUSAAC6rh4wscRn+wIAAAAABFla
+'''
+
+
+def test_v3_0_archives_are_still_read():
+    with tempfile.TemporaryDirectory() as d:
+        a, b = base64.b64decode(V3_ARCHIVE_ZSTD), base64.b64decode(V3_ARCHIVE_XZ)
+        for name, blob, want in (('zstd', a, V3_LOG), ('xz', b, V3_LOG), ('both, concatenated', a + b, V3_LOG * 2)):
+            arc = os.path.join(d, 'v3.hcc'); out = os.path.join(d, 'v3.out')
+            with open(arc, 'wb') as f:
+                f.write(blob)
+            with captured():
+                hcclog.decompress_file(arc, out)
+            with open(out, 'rb') as f:
+                assert f.read() == want, 'v3.0.0 archive (%s) not restored exactly' % name
+    print('archives written by v3.0.0: OK')
 
 
 def test_members_and_concatenation():
@@ -719,6 +813,51 @@ def test_members_and_concatenation():
     print('members: OK (chunked archives, 1 and 3 processes, concatenated archives)')
 
 
+def split_members(blob):
+    out = []; pos = 0
+    while pos < len(blob):
+        n = struct.unpack_from('<Q', blob, pos + 5)[0]
+        out.append(blob[pos:pos + 13 + n]); pos += 13 + n
+    return out
+
+
+def test_missing_pieces_are_noticed():
+    """An archive in pieces that has lost whole members, or has them in another order, is refused. Every member is
+    intact, so only the numbers of the pieces show it."""
+    first = lines(s3(), s2(), s0()) * 12; second = lines(s2(), b'junk') * 25; single = lines(s0()) * 3
+    with tempfile.TemporaryDirectory() as d:
+        parts = []
+        for content, mb in ((first, 0.001), (second, 0.0015), (single, 0)):
+            _, _, arc = roundtrip(content, d, chunk_mb=mb)
+            with open(arc, 'rb') as f:
+                parts.append(split_members(f.read()))
+        a, b, c = parts
+        assert len(a) >= 4 and 2 <= len(b) != len(a) and len(c) == 1, [len(x) for x in parts]
+        fields = [fmt_loads(zstd.ZstdDecompressor().decompress(m[13:])) for m in a + c]
+        assert [(p.get('piece'), p.get('pieces')) for p in fields] == [
+            (i + 1, len(a)) for i in range(len(a))] + [(None, None)]
+
+        def restores(members, want):
+            arc = os.path.join(d, 'j.hcc'); out = os.path.join(d, 'j.out')
+            with open(arc, 'wb') as f:
+                f.write(b''.join(members))
+            with captured():
+                hcclog.decompress_file(arc, out)
+            with open(out, 'rb') as f:
+                assert f.read() == want
+
+        restores(a, first); restores(a + b, first + second); restores(c + b + c + a + a, single + second + single + first * 2)
+        for i in range(len(a)):                                                 # one piece is missing
+            rejected(b''.join(a[:i] + a[i + 1:]), d, 'piece %d of %d is missing' % (i + 1, len(a)))
+            rejected(b''.join(b + a[:i] + a[i + 1:] + c), d, 'piece %d of %d is missing' % (i + 1, len(a)))
+        rejected(a[0], d, 'piece 2 of'); rejected(a[-1], d, 'piece 1 of')
+        rejected(b''.join([a[1], a[0]] + a[2:]), d, 'piece 1 of')               # exchanged
+        rejected(b''.join(a[:2] + a[1:]), d, 'piece 3 of')                      # repeated
+        rejected(b''.join(a[:1] + b[1:]), d, 'piece 2 of')                      # continued with another archive
+        rejected(b''.join(a[:1] + c), d, 'piece 2 of')                          # an archive in one piece in between
+    print('missing, exchanged and repeated pieces: OK (refused)')
+
+
 # ---------------------------------------------------------------- 5. damaged and malicious archives
 
 def rejected(blob, d, needle=None):
@@ -733,7 +872,7 @@ def rejected(blob, d, needle=None):
         assert needle is None or needle in str(e), 'expected %r in %r' % (needle, str(e))
     else:
         raise AssertionError('a bad archive was accepted')
-    assert not os.path.exists(out) and not os.path.exists(out + '.part'), 'a failed run left an output file behind'
+    assert not [n for n in os.listdir(d) if n.startswith('bad.out')], 'a failed run left an output file behind'
 
 
 def test_damaged_archives_are_rejected():
@@ -751,6 +890,16 @@ def test_damaged_archives_are_rejected():
         rejected(good + good[:len(good) // 2], d, 'ends in the middle')  # second member truncated
         rejected(good + b'trailing junk', d, 'unexpected data after')
         rejected(good[:5] + b'\xff' * 8 + good[13:], d, 'ends in the middle')   # absurd member length
+        for back, junk in ((good[13:], b'\x28\xb5\x2f\xfd'), (lzma.compress(hcclog._dumps(p)), b'\xfd7zXZ\x00')):
+            whole = lambda body: b'HCCv3' + struct.pack('<Q', len(body)) + body
+            with open(os.path.join(d, 'whole.hcc'), 'wb') as f:
+                f.write(whole(back))
+            with captured():
+                hcclog.decompress_file(os.path.join(d, 'whole.hcc'), os.path.join(d, 'whole.log'))
+            assert open(os.path.join(d, 'whole.log'), 'rb').read() == content
+            for more in (junk, b'\x00', back, whole(back)):             # a member that holds more than one stream
+                rejected(whole(back + more), d)
+            rejected(whole(back[:-1]), d)                               # ... or less
         rejected(b'HCCv3' + struct.pack('<Q', 100) + b'\x00' * 100, d)
         rejected(pack((1, 2, 3)), d, 'unsupported archive version')     # payload is not a map
         rejected(pack(dict(p, v=4)), d, 'unsupported archive version')
@@ -864,10 +1013,45 @@ def test_command_line():
         assert r.returncode == 0 and open(out, 'rb').read() == content
         assert sorted(os.listdir(d)) == ['a.hcc', 'in.log', 'out.log'], 'temporary files were left behind'
 
+        if os.path.exists('/dev/stdout'):       # an output that is no file: only data on it, messages elsewhere
+            r = run(['compress', src, '/dev/stdout'])
+            assert r.returncode == 0 and r.stdout == first and b'Compression done.' in r.stderr
+            with open(arc, 'wb') as f:
+                f.write(r.stdout)
+            r = run(['decompress', arc, '/dev/stdout'])
+            assert r.returncode == 0 and r.stdout == content and b'Decompression done.' in r.stderr
+            r = run(['compress', src, '/dev/stdout', '--verify'])
+            assert r.returncode == 1 and r.stdout == b'' and b'needs a regular file' in r.stderr
+            # redirected to a file, it is that file: written to where it stands, neither cut off nor replaced
+            link = os.path.join(d, 'link'); os.symlink('/dev/stdout', link)
+            for name in ('/dev/stdout', link):
+                for args, want in ((['compress', src, name], first), (['decompress', arc, name], content)):
+                    with open(out, 'wb') as f:
+                        f.write(b'before\n'); f.flush()
+                        r = subprocess.run([sys.executable] + PYFLAGS + [TOOL] + args, stdout=f, stderr=subprocess.PIPE)
+                    assert r.returncode == 0, r.stderr
+                    assert open(out, 'rb').read() == b'before\n' + want, 'wrong data in a redirected %s' % name
+            assert os.path.islink(link); os.remove(link)
+        for name in ('', '-'):                                               # no name for the archive
+            r = run(['compress', src, name], cwd=d)
+            assert r.returncode == 1 and b'Traceback' not in r.stderr, r.stderr
+        assert sorted(os.listdir(d)) == ['a.hcc', 'in.log', 'out.log'], os.listdir(d)
+
+        real = hcclog._compress_member                      # the back-end runs out of memory: a message, not a traceback
+        def fails(task):
+            raise zstd.ZstdError('cannot compress: Allocation error : not enough memory')
+        hcclog._compress_member = fails
+        try:
+            with captured():
+                assert hcclog.main(['compress', src, arc]) == 1
+        finally:
+            hcclog._compress_member = real
+
         os.remove(out)
         for args, needle in ((['compress', src, arc, '--enc', 'size=nope'], b'choices'),
                              (['compress', src, arc, '--level', '99'], b'out of range'),
                              (['compress', src, arc, '--jobs', '0'], b'jobs must be'),
+                             (['compress', src, arc, '--chunk-mb', 'inf'], b'chunk_mb must'),
                              (['compress', os.path.join(d, 'missing.log'), arc], b'missing.log'),
                              (['decompress', src, out], b'not an HCCLog archive'),
                              ([], b'usage')):
@@ -882,8 +1066,8 @@ def test_command_line():
 def test_verify_catches_a_wrong_restore():
     real = hcclog._decode_member
 
-    def broken(magic, body, write):                     # a decoder that gets one byte wrong
-        real(magic, body, lambda chunk: write(chunk.replace(b'GET', b'GEt', 1)))
+    def broken(magic, body, write, place=None):         # a decoder that gets one byte wrong
+        return real(magic, body, lambda chunk: write(chunk.replace(b'GET', b'GEt', 1)), place)
 
     with tempfile.TemporaryDirectory() as d:
         src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc')
@@ -894,7 +1078,8 @@ def test_verify_catches_a_wrong_restore():
             with captured():
                 hcclog.compress_file(src, arc, verify=True)
         except hcclog.ArchiveError as e:
-            assert 'verification FAILED' in str(e)
+            assert 'verification FAILED: %s does not' % arc in str(e), e
+            assert os.listdir(d) == ['in.log'], 'an archive that failed its verification was kept'
         else:
             raise AssertionError('--verify accepted a wrong restore')
         finally:
@@ -910,7 +1095,108 @@ def test_verify_catches_a_wrong_restore():
         else:
             raise AssertionError('--verify accepted an archive of a shorter file')
         assert sorted(os.listdir(d)) == ['a.hcc', 'in.log']
-    print('--verify: OK (a restore that differs by one byte is reported)')
+    print('--verify: OK (a restore that differs by one byte is reported and its archive is not kept)')
+
+
+def test_inputs_that_change_or_clash():
+    content = lines(s3(), s2(), s0(), b'junk') * 50
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc'); out = os.path.join(d, 'out.log')
+
+        def write(path, data, mode='wb'):
+            with open(path, mode) as f:
+                f.write(data)
+
+        # a file that has the name of an unfinished output is not touched, even if it is the input itself
+        for part in ('a.hcc.part', 'a.hcc.%d.part' % os.getpid()):
+            part = os.path.join(d, part); write(part, content)
+            try:
+                with captured():
+                    hcclog.compress_file(part, arc)
+                    hcclog.decompress_file(arc, out)
+            except FileExistsError:
+                assert part.endswith('%d.part' % os.getpid())
+            else:
+                assert open(out, 'rb').read() == content
+            assert open(part, 'rb').read() == content, 'the input was overwritten'
+            os.remove(part)
+
+        # a pipe cannot be measured or cut: refused, not archived in part
+        r = run(['compress', '/dev/stdin', arc], input=content) if os.path.exists('/dev/stdin') else None
+        assert r is None or (r.returncode == 1 and b'not a regular file' in r.stderr), r.stderr
+
+        # a log that is written to, or cut short, while it is read: an error, and the older archive stays
+        real = hcclog._compress_member; before = open(arc, 'rb').read()
+
+        def grows(task):
+            result = real(task); write(src, b'one more line\n', 'ab')
+            return result
+
+        def shrinks(task):
+            write(src, content[:1000])
+            return real(task)
+
+        for change, needle in ((grows, 'longer while'), (shrinks, 'shorter while')):
+            for chunk_mb in (0, 0.001):
+                write(src, content)
+                hcclog._compress_member = change
+                try:
+                    with captured():
+                        hcclog.compress_file(src, arc, chunk_mb=chunk_mb)
+                except hcclog.ArchiveError as e:
+                    assert needle in str(e), e
+                else:
+                    raise AssertionError('a file that changed was archived without an error')
+                finally:
+                    hcclog._compress_member = real
+                assert open(arc, 'rb').read() == before
+        assert sorted(os.listdir(d)) == ['a.hcc', 'in.log', 'out.log'], os.listdir(d)
+    print('input that changes, that is a pipe, or that has the name of an unfinished output: OK')
+
+
+def test_killed_processes():
+    """One of the processes that compress the pieces is killed: an error, not an endless wait, also in a program that
+    ignores SIGTERM. The main process is killed: the others end as well."""
+    if not hasattr(os, 'fork'):
+        print('killed processes: skipped (needs fork)')
+        return
+    script = """if True:
+        import multiprocessing, os, signal, sys, time
+        multiprocessing.set_start_method('fork')
+        sys.path.insert(0, sys.argv[1])
+        import hcclog
+        real = hcclog._compress_member; main = os.getpid()
+        def member(task):
+            if task[1] > 0:                             # not in the first piece
+                if sys.argv[4] != 'main':
+                    os.kill(os.getpid(), signal.SIGKILL)
+                if os.getppid() == main:                # not yet killed; an orphan has another parent
+                    os.kill(main, signal.SIGKILL)
+                time.sleep(0.2)
+            elif sys.argv[4] == 'service':              # still at work when the error is noticed
+                time.sleep(0.5)
+            result = real(task)
+            return (bytes(1 << 20),) + result[1:]       # more than a pipe holds
+        hcclog._compress_member = member
+        if sys.argv[4] == 'service':
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        sys.exit(hcclog.main(['compress', sys.argv[2], sys.argv[3], '--chunk-mb', '0.001', '--jobs', '3']))
+        """
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, 'in.log'); arc = os.path.join(d, 'a.hcc')
+        with open(src, 'wb') as f:
+            f.write(lines(s3(), s2(), s0()) * 100)
+        for who in ('worker', 'service', 'main'):
+            # subprocess.run returns when every process that holds the other end of the two pipes has ended
+            r = subprocess.run([sys.executable] + PYFLAGS + ['-c', script, ROOT, src, arc, who], capture_output=True,
+                               timeout=30)
+            assert not os.path.exists(arc)
+            if who != 'main':
+                assert r.returncode == 1 and b'was killed' in r.stderr and b'Traceback' not in r.stderr, r.stderr
+                assert os.listdir(d) == ['in.log'], 'a failed run left a file behind'
+            else:
+                assert r.returncode == -signal.SIGKILL, r.returncode
+    print('killed processes: OK (an error instead of an endless wait; none is left over)')
 
 
 # ---------------------------------------------------------------- 7. no slow path
@@ -927,6 +1213,27 @@ def test_many_spaces_do_not_slow_parsing():
     assert restored == content and parsed == 100
     assert dt < 10, 'parsing 100 lines with many spaces took %.1f s' % dt
     print('requests with thousands of spaces: OK (100 lines in %.2f s)' % dt)
+
+
+def test_many_escapes_do_not_exhaust_memory():
+    # The regex engine keeps over 400 bytes per escape sequence: 900 MB for one line of 4 MB like the second one.
+    # Such lines are stored verbatim; the first line, with 60,000 escapes, is parsed.
+    content = lines(s2(ua=rb'\\' * 60000), s2(ua=rb'\\' * 2000000), s0())
+    try:
+        import resource
+    except ImportError:
+        limit = None
+    else:
+        def limit():
+            with contextlib.suppress(ValueError, OSError):      # macOS does not accept every limit
+                resource.setrlimit(resource.RLIMIT_AS, (512 << 20,) * 2)
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, 'in.log')
+        with open(src, 'wb') as f:
+            f.write(content)
+        r = run(['compress', src, os.path.join(d, 'a.hcc'), '--verify'], preexec_fn=limit)
+        assert r.returncode == 0 and b'lines=3 parsed=2' in r.stderr, r.stderr
+    print('a line with two million escape sequences: OK (stored verbatim)')
 
 
 if __name__ == '__main__':

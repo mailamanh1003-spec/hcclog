@@ -2,9 +2,9 @@
 
 ## v3.1.0 — unreleased
 
-Archive format 3 with two additions, each chosen member by member (`FORMAT.md`). v3.1.0 reads every archive
-written by v3.0.0 and v2.0.x. v3.0.0 reads a v3.1.0 archive unless one of its members uses an addition, and
-then stops with an error instead of restoring it. The command line is unchanged.
+Archive format 3 with two additions, each chosen member by member, and numbered pieces (`FORMAT.md`). v3.1.0 reads
+every archive written by v3.0.0 and v2.0.x. v3.0.0 reads a v3.1.0 archive unless one of its members uses one of the two
+additions, and then stops with an error instead of restoring it. The command line is unchanged.
 
 ### Smaller archives
 - **Logs that are not in time order.** New signed one-byte timestamp code (`sdelta8`: differences of -127 to
@@ -28,21 +28,54 @@ then stops with an error instead of restoring it. The command line is unchanged.
   that write and read the payload, and the dictionaries of the parser, whose default factory was a bound method
   of the dictionary itself) kept the data of a finished member alive until the next run of the cycle collector.
   They are gone, and a test checks that compressing and restoring leave no cyclic garbage. Peak resident
-  memory on DS-1 (3.5 GB, one process, Python 3.13), v3.0.0 -> v3.1.0:
+  memory on DS-1 (3.5 GB, one process, Python 3.13), v3.0.0 (one run) -> v3.1.0 (largest value of three runs):
 
   | mode | compress | restore |
   |---|---|---|
-  | one piece | 2,244 -> 1,783 MiB | 2,387 -> 1,819 MiB |
-  | `--chunk-mb 256` | 893 -> 355 MiB | no clear change: 253 to 336 MiB, varying from run to run |
-  | `--chunk-mb 64` | 518 -> 142 MiB | 114 -> 101 MiB |
+  | one piece | 2,244 -> 1,781 MiB | 2,387 -> 1,825 MiB |
+  | `--chunk-mb 256` | 893 -> 354 MiB | no clear change: 250 to 325 MiB, varying from run to run |
+  | `--chunk-mb 64` | 518 -> 155 MiB | 114 -> 117 MiB |
 
   The archives are the same, byte for byte, with and without the fix.
 
+### Fixed
+- **A time of day that does not exist, on the first or last day of the calendar, stopped the compressor.** A line
+  dated `31/Dec/9999:23:59:60`, `31/Dec/9999:24:00:00` or `01/Jan/0001:-1:00:00` raised an error in the very test that
+  decides whether a timestamp can be reproduced, and no archive was written for the whole log (v2.0.x and v3.0.0 behave
+  in the same way). Such a line is now stored verbatim, like every other line with an impossible time.
+- **A process that was killed made `--jobs` wait for ever**, for instance when memory ran out; so did any error, such as
+  a full disk, in a program or shell that ignores SIGTERM. The tool now stops with an error, and if the main process is
+  killed, the others end as well.
+- **An input could be overwritten.** The unfinished output was called `<output>.part`, and a file that already had this
+  name was lost, even if it was the input itself. The unfinished file is now always a new one,
+  `<output>.<process number>.part`.
+- **Missing pieces were not noticed.** An archive in pieces (`--chunk-mb`, `--jobs`) that had lost whole members, for
+  example because its copy ended exactly between two of them, restored the remaining lines without an error. The
+  members now carry their number and the number of pieces, a few bytes each, and an archive in which a piece is
+  missing or out of place is refused. An archive in one piece is unchanged, and `cat` can still join complete archives.
+- **Inputs that change while they are read.** A log that grows or is cut short in the meantime was archived in part,
+  without a message. This is now an error. For an input that is not a file, such as a pipe, the message says so.
+- **`--verify` checks the archive before it gets its final name.** An archive that failed the check used to be
+  reported, but stayed under its name. Now it is deleted, and an older archive of that name is left untouched.
+- **Outputs that are not files.** On `/dev/stdout` the closing message no longer follows the data. If standard output is
+  redirected to a file, the data now goes to that file; the tool used to fail or, when run by root, to replace
+  `/dev/stdout` itself. `--verify` with such an output, an empty name and, for an archive, the name `-` are refused.
+- **Archives of v2.0.x that were joined with `cat`** were restored up to the end of the first one, without a message.
+  Format 2 cannot be joined; such a file is now refused. (Archives of format 3 can be joined.) Bytes behind the xz stream
+  of a member, which were ignored, are an error as well.
+- An error of the back-end, for instance when memory runs out, is reported in one line, not as a traceback.
+- **One line could take a gigabyte.** The regular expressions of the parser need over 400 bytes of memory for every
+  escape sequence of a line until the line is matched. Lines of 256 KiB and more with 65,536 or more backslashes are
+  now stored verbatim without a look at their fields.
+- A time zone with a sign or a blank among its four digits (`+ 3 5`) is stored verbatim, as `FORMAT.md` describes it.
+
 ### Tests
-- `tests/test_roundtrip.py`: 50 handcrafted edge cases under 24 encoder / back-end / chunking settings; the
-  choice between the two timestamp codes, per member, and their limits; both layouts of the verbatim lines,
-  including a file without a single valid line, whose archive must stay within 1% and 300 bytes of what the
-  back-end alone makes of it; no reference cycles.
+- `tests/test_roundtrip.py`: 50 handcrafted edge cases under 24 encoder / back-end / chunking settings; times of day
+  that do not exist, on the first and last days of the calendar; processes that are killed; inputs that change while
+  they are read or that have the name of an unfinished output; missing, exchanged and repeated pieces; an archive that
+  fails `--verify` is not kept; the choice between the two timestamp codes, per member, and their limits; both layouts
+  of the verbatim lines, including a file without a single valid line, whose archive must stay within 1% and 300 bytes
+  of what the back-end alone makes of it; no reference cycles; archives written by v3.0.0 are read.
 
 ### Benchmarks and article material
 - Every tool is measured as whole processes that read and write files, under one protocol (`benchmarks/README.md`).
@@ -50,7 +83,8 @@ then stops with an error instead of restoring it. The command line is unchanged.
   difficult files byte for byte (`fidelity.py`), statistics of the fields (`field_stats.py`), prediction against
   merging of fields (`merge_probe.py`), the transform in front of other back-ends (`payload_backends.py`), the cost
   of verbatim lines (`verbatim_probe.py`) and the growth of time and memory with the log (`scaling.py`). Two logs
-  were added: DS-5 (12.3 GB) and FP, the log file of the Maximum Compression benchmark.
+  were added: DS-5 (12.3 GB) and FP, the log file of the Maximum Compression benchmark (`fp_original.py` compares the
+  copy that is measured with the original).
 - The measurements of v3.1.0 are in `benchmarks/results/paper-2026-12/`. Those of v3.0.0 stay in
   `benchmarks/results/paper-2026-11/`; the scripts that belong to them are under the tag `v3.0.0`.
 - `README.md` is generated from `paper/readme_template.md`, so that its numbers are those of the article.
@@ -89,7 +123,7 @@ Archive format 3. Archives written by v2.0.x are still read. The command line of
 - Every member stores the length and CRC-32 of the text it holds, and the Zstandard frame carries its own
   checksum; decompression stops with an error if either does not match.
 - Output is written under a temporary name and renamed when complete, so a failed run never leaves a
-  truncated archive or log behind.
+  truncated archive or log behind under the final name.
 - `--verify` restores the archive (in memory, piece by piece) and compares it with the input, byte for byte,
   before reporting success.
 - `decompress <archive> -` writes the restored log to standard output, e.g. to search an archive without

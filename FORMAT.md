@@ -12,6 +12,9 @@ HCCLog 3.1 added two things, each chosen member by member:
 HCCLog 3.0 reads every 3.1 archive that contains neither and refuses the others with an error
 (`damaged or unsupported archive`); it never restores them wrongly.
 
+HCCLog 3.1 also numbers the members of a log that it cuts into pieces (`piece` and `pieces` below). HCCLog 3.0 ignores
+the two fields.
+
 ## File
 
 A file is one or more **members**, one after the other. Each member restores a run of whole lines; the
@@ -21,6 +24,12 @@ restored log is the concatenation of what the members restore, so `cat a.hcc b.h
     body    = a Zstandard frame, or an xz stream (recognised by its first bytes FD 37 7A 58 5A 00)
 
 Decompressing `body` gives the **payload**.
+
+If a log was cut into pieces, its members carry the number of the piece, k, and the number of pieces, n. A member with
+k < n must be followed by the member k + 1 of n; at the beginning of the file, and after a member with k = n or without
+numbers, only a member with k = 1 or without numbers may follow. A reader must refuse any other sequence, because a
+piece is missing or out of place. The numbers do not tell which archive a member comes from. The archives of HCCLog 3.0
+have no numbers: one that has lost whole members is still valid.
 
 ## Payload
 
@@ -48,6 +57,7 @@ Two conventions are built from these:
 | `tool`, `enc` | text: version of the writer and its encoder settings (informational) |
 | `n_lines` | number of lines in this member |
 | `n_bytes`, `crc32` | length and CRC-32 (zlib) of the original bytes of this member; the reader must reproduce both |
+| `piece`, `pieces` | only if the log was cut into pieces: the number of this member, from 1, and the number of members |
 | `fallback` | the lines kept verbatim, in one of the two layouts described below |
 | `schema` | array `b`, one entry per parsed line: 3, 2 or 0 (below) |
 | `eol` | array `b`, one entry per parsed line: 0 = LF, 1 = CR LF, 2 = no line ending (last line of the file) |
@@ -67,6 +77,9 @@ other line is kept verbatim in `fallback`:
 To restore, go through line numbers 0 .. n_lines-1: a number listed in `fallback` emits the stored bytes;
 any other number takes the next entry of every per-line column (and the next entry of the per-schema columns
 of its schema), fills the shape above and appends the line ending given by `eol`.
+
+A writer may store any line verbatim. HCCLog does this also for lines of 256 KiB and more that hold at least 65,536
+backslashes, because its parser would need several hundred bytes of memory for each of them.
 
 ## Verbatim lines
 
@@ -118,13 +131,15 @@ A timestamp is stored as seconds since the epoch in UTC plus the zone text (`tz`
 It is rendered as `DD/Mon/YYYY:HH:MM:SS ±HHMM`, where the date and time are the UTC time plus the zone offset,
 `Mon` is one of Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec, and the zone text is copied as stored.
 The writer parses a line only if this rendering reproduces the original bytes exactly; otherwise the line is
-kept verbatim. With the `text` encoding (`--enc ts=text`) the timestamps are stored as they were and there is
-no `tz` column.
+kept verbatim. Archives of HCCLog 3.0 can also hold a zone in which a blank or a sign takes the place of a digit, such
+as `+ 3-5`; HH and MM are then each read as a signed integer. With the `text` encoding (`--enc ts=text`) the timestamps
+are stored as they were and there is no `tz` column.
 
 ## Format 2 (HCCLog 2.0.x)
 
     file = "HCCv2"  body          body = one Zstandard frame holding a Python pickle (protocol 5)
 
+The body runs to the end of the file, so archives of this format cannot be joined.
 The pickle holds only built-in types; HCCLog 3.x loads it with an unpickler that refuses every class.
 Fields: `v` = 2; `host`, `ident`, `user`, `tz`, `method`, `proto` as (array `i`, joined items); `url`, `req0`,
 `ref`, `ua`, `extra` as (array `i`, joined items, joined once-only items); `deltas` (array `q`, running sum);
