@@ -1,178 +1,246 @@
 #!/usr/bin/env python3
-"""Figures 2 and 3 of the HCCLog paper, drawn from the benchmark results.
+"""Figures 2 to 4 of the article, drawn from the measurement results.
 
-usage: make_figures.py <results directory with sweep_all.csv> <output directory>
-       e.g.  python3 paper/make_figures.py benchmarks/results/paper-2026-11 paper
+usage: make_figures.py RESULTS_DIR OUT_DIR
+       e.g.  python3 paper/make_figures.py benchmarks/results/paper-2026-12 paper
 
-fig2_tradeoff_ds1   compression ratio against compression speed on the 3.5 GB log, every codec at every level
-fig3_tradeoff_small the same for the three smaller public logs
-Each figure is written as .png (600 dpi), .pdf and .svg.
+fig2_tradeoff   compression ratio against compression time, every tool and setting, on DS-1 and DS-3
+fig3_restore    compression ratio against the processor time of restoration on DS-1
+fig4_scaling    compression time and peak memory of HCCLog on prefixes of DS-1, as one piece and in pieces
+Each figure is written as .png (600 dpi) and .pdf. A figure whose measurements are not in RESULTS_DIR is skipped.
 
-Reading the figures: one hue per tool that is the subject (HCCLog 3.0 blue, HCCLog 2.0.1 orange); the
-general-purpose compressors are context, drawn in grey and told apart by marker shape and a label on the curve.
-Filled markers = one process / one thread. Hollow markers = several processes or threads.
+How to read them. Colour is used for the three log compressors only (HCCLog blue, CLP orange, LogReducer
+green); the general-purpose compressors are grey and are told apart by the shape of the marker and by a
+label on the curve, so the figures remain readable in black and white. The settings of one compressor are
+joined by a line in the order of its levels. A hollow marker means that the archive does not restore the log
+byte for byte. Figure 2 and Figure 4 show wall-clock times of whole processes. Figure 3 shows processor time
+(user and system time of the restoring process): the wall-clock time of a fast decoder is the time the disk
+needs to take the restored file, which says nothing about the decoder.
 """
-import csv, os, sys
+import json, glob, math, os, re, sys
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.ticker import FixedLocator, FuncFormatter, MultipleLocator, NullLocator
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from derive_numbers import load, Agg, MIB
 
 INK, INK2, GRID, AXIS = '#191919', '#666666', '#e7e7e7', '#c2c2c2'
-BLUE, ORANGE, GREY = '#257de0', '#f47230', '#8c8c8c'       # HCCLog 3.0, HCCLog 2.0.1, general-purpose compressors
-plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8, 'axes.edgecolor': AXIS, 'axes.linewidth': 0.6,
+BLUE, ORANGE, AQUA, GREY = '#257de0', '#f47230', '#00b894', '#8c8c8c'
+plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 7.5, 'axes.edgecolor': AXIS, 'axes.linewidth': 0.6,
                      'xtick.color': INK2, 'ytick.color': INK2, 'axes.labelcolor': INK2, 'text.color': INK,
-                     'pdf.fonttype': 42, 'svg.fonttype': 'none'})
+                     'pdf.fonttype': 42})
+RING = dict(markeredgecolor='white', markeredgewidth=0.9)
 
-BASELINES = [   # codec, label, marker, levels in drawing order
-    ('gzip', 'gzip', 'v', ['1', '6', '9']),
-    ('bzip2', 'bzip2', 'D', ['9']),
-    ('brotli', 'brotli', 'P', ['5', '9', '11']),
-    ('xz', 'xz', 's', ['0', '3', '6', '9', '9e']),
-    ('zstd', 'zstd', '^', ['1', '3', '10', '15', '19', '22']),
-    ('ppmd', 'PPMd', 'o', ['H:6:16', 'H:8:256', 'H:16:1024', 'H:32:1024']),
+LEVEL = re.compile(r'^\d+e?$')            # a plain level: one thread, default window
+
+
+def order(param):
+    return (int(re.match(r'\d+', param).group()), param.endswith('e'))
+
+
+FAMILIES = [  # label, marker, test(codec, param), sort key
+    ('gzip', 'v', lambda c, p: c == 'gzip' and LEVEL.match(p), order),
+    ('bzip2', 'D', lambda c, p: c == 'bzip2' and LEVEL.match(p), order),
+    ('Brotli', 'P', lambda c, p: c == 'brotli' and LEVEL.match(p), order),
+    ('xz', 's', lambda c, p: c == 'xz' and LEVEL.match(p), order),
+    ('Zstandard', '^', lambda c, p: c == 'zstd' and LEVEL.match(p), order),
+    ('PPMd', 'o', lambda c, p: c == 'ppmd' or (c == '7z' and p.startswith('ppmd')),
+     lambda p: tuple(int(x) for x in re.findall(r'\d+', p))),
 ]
 
 
-def load(path):
-    data = {}
-    with open(path, newline='') as f:
-        for r in csv.DictReader(f):
-            if r['ok'] != 'True':
-                raise SystemExit('a row did not restore exactly: %r' % r)
-            data[(r['dataset'], r['codec'], r['param'])] = (float(r['comp_MBps']), float(r['ratio']))
-    return data
+def series(A, d, test, key, x):
+    """[(x, ratio, exact)] of one family on dataset d, in the order of its levels."""
+    rows = [(key(k[2]), getattr(a, x), a.ratio, a.ok) for k, a in A.items()
+            if k[0] == d and a.n and test(k[1], k[2]) and getattr(a, x, None)]
+    return [r[1:] for r in sorted(rows)]
 
 
-def pts(data, ds, codec, params):
-    return [data[(ds, codec, p)] for p in params if (ds, codec, p) in data]
+def draw(ax, pts, color, marker, lw=1.1, ms=5.0, z=2):
+    if not pts:
+        return
+    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color, linewidth=lw, zorder=z)
+    for x, y, exact in pts:
+        if exact:
+            ax.plot(x, y, color=color, marker=marker, markersize=ms, linestyle='none', zorder=z + 1, **RING)
+        else:
+            ax.plot(x, y, marker=marker, markersize=ms, linestyle='none', zorder=z + 1, markerfacecolor='white',
+                    markeredgecolor=color, markeredgewidth=1.2)
 
 
-def label(ax, xy, text, dx, dy, ha='left', va='center', color=INK2, weight='normal'):
-    ax.annotate(text, xy, xytext=(dx, dy), textcoords='offset points', ha=ha, va=va, color=color, fontsize=7.5,
-                fontweight=weight)
+def note(ax, xy, text, dx, dy, ha='left', va='center', weight='normal', color=INK2):
+    ax.annotate(text, xy, xytext=(dx, dy), textcoords='offset points', ha=ha, va=va, color=color, fontsize=7,
+                fontweight=weight, zorder=6)
 
 
-def legend_handles(hollow):
-    h = [Line2D([], [], color=BLUE, marker='o', linewidth=1.8, markersize=6, label='HCCLog 3.0 (this work)'),
-         Line2D([], [], color=ORANGE, marker='o', linewidth=1.6, markersize=6, label='HCCLog 2.0.1')]
-    for _, name, marker, _ in BASELINES:
-        h.append(Line2D([], [], color=GREY, marker=marker, linewidth=1.2, markersize=5.5, label=name))
-    h.append(Line2D([], [], color=GREY, marker='X', linestyle='none', markersize=6.5, label='7-Zip program'))
-    if hollow:
-        h.append(Line2D([], [], color=INK2, marker='o', linestyle='none', markersize=6, markerfacecolor='white',
-                        label='hollow: several processes or threads'))
-    return h
-
-
-def panel(ax, data, ds, lab, title, legend=True, xlim=None, ylim=None):
+def style(ax, xlabel, right=0.30):
+    """Logarithmic time axis with ticks at 1, 2, 5 (or 1, 3) times a power of ten while it spans few decades,
+    and room on the right (a share of the axis, in decades of the data) for the labels of the curves."""
     ax.set_xscale('log')
     ax.grid(True, which='major', color=GRID, linewidth=0.6)
     ax.set_axisbelow(True)
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
-    ring = dict(markeredgecolor='white', markeredgewidth=1.0)
-    for codec, name, marker, params in BASELINES:
-        p = pts(data, ds, codec, params)
-        if not p:
-            continue
-        ax.plot(*zip(*p), color=GREY, linewidth=1.2, marker=marker, markersize=5.5, zorder=2, **ring)
-        if codec in lab:
-            i, dx, dy, ha = lab[codec]
-            label(ax, p[i], name, dx, dy, ha)
-    for param, name in (('ppmd:32:1024', '7-Zip PPMd'), ('lzma2:9', '7-Zip Ultra'), ('lzma2:9:mt', '7-Zip Ultra,\n12 threads')):
-        p = pts(data, ds, '7z', [param])
-        if p:
-            hollow = param.endswith(':mt')
-            ax.plot(*p[0], color=GREY, marker='X', markersize=6.5, linestyle='none', zorder=2,
-                    markerfacecolor='white' if hollow else GREY, markeredgecolor=GREY if hollow else 'white',
-                    markeredgewidth=1.0)
-            if param in lab:
-                i, dx, dy, ha = lab[param]
-                label(ax, p[0], lab.get(param + '_text', name), dx, dy, ha)
-    p = pts(data, ds, 'hcclog', ['3', 'cli', '19'])
-    ax.plot(*zip(*p), color=ORANGE, linewidth=1.6, marker='o', markersize=6, zorder=3, **ring)
-    if 'hcclog' in lab:
-        i, dx, dy, ha = lab['hcclog']
-        label(ax, p[i], 'HCCLog 2.0.1', dx, dy, ha, color=INK)
-    p = pts(data, ds, 'hcclog3', ['zstd:3', 'cli', 'zstd:19'])
-    ax.plot(*zip(*p), color=BLUE, linewidth=1.8, marker='o', markersize=6.5, zorder=4, **ring)
-    i, dx, dy, ha = lab['hcclog3']
-    label(ax, p[1], lab.get('hcclog3_text', 'HCCLog 3.0\n(default)'), dx, dy, ha, color=INK, weight='bold')
-    q = pts(data, ds, 'hcclog3', ['xz:6', 'xz:9'])
-    ax.plot(*zip(*q), color=BLUE, linewidth=1.8, marker='s', markersize=6, zorder=4, **ring)
-    i, dx, dy, ha = lab['hcclog3xz']
-    label(ax, q[-1], lab.get('hcclog3xz_text', 'HCCLog 3.0,\nxz back-end'), dx, dy, ha, color=INK)
-    multi = [(k[2], v) for k, v in data.items() if k[0] == ds and k[1] == 'hcclog3' and '/j' in k[2] and not k[2].endswith('/j1')]
-    if multi and 'multi' in lab:
-        best = {}
-        for param, v in multi:                       # per piece size: the run with the most processes, up to 8
-            c, j = param.split('/')[1], int(param.split('/j')[1])
-            if j <= 8 and (c not in best or j > best[c][0]):
-                best[c] = (j, v)
-        m = sorted(v for _, v in best.values())
-        ax.plot(*zip(*m), color=BLUE, linewidth=1.2, marker='o', markersize=6.5, zorder=4, markerfacecolor='white',
-                markeredgecolor=BLUE, markeredgewidth=1.4)
-        i, dx, dy, ha = lab['multi']
-        label(ax, m[i], lab.get('multi_text', 'HCCLog 3.0, in pieces,\n4-8 processes'), dx, dy, ha, color=INK)
-    ax.set_title(title, loc='left', fontsize=8.5, color=INK, pad=6)
-    ax.set_xlabel('Compression speed, MB/s (log scale)')
-    if xlim:
-        ax.set_xlim(*xlim)
-    if ylim:
-        ax.set_ylim(*ylim)
-    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: '%g' % v))
-    if legend:
-        ax.set_xticks([2, 5, 10, 20, 50, 100, 200, 500, 1000])
-        ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    lo, hi = ax.get_xlim()
+    decades = math.log10(hi / lo)
+    ax.set_xlim(lo, hi * 10 ** (right * decades))
+    lo, hi = ax.get_xlim()
+    decades = math.log10(hi / lo)
+    steps = (1, 2, 5) if decades < 2 else (1, 3) if decades < 3 else (1,)
+    ticks = [m * 10.0 ** e for e in range(int(math.floor(math.log10(lo))) - 1, int(math.ceil(math.log10(hi))) + 1)
+             for m in steps]
+    ax.xaxis.set_major_locator(FixedLocator([t for t in ticks if lo <= t <= hi]))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: '{:,g}'.format(v)))
+    ax.xaxis.set_minor_locator(NullLocator())
     ax.tick_params(length=2.5, width=0.6)
-    if legend:
-        ax.legend(handles=legend_handles(True), loc='upper center', bbox_to_anchor=(0.5, -0.14), ncol=5, frameon=False,
-                  fontsize=7.5, labelcolor=INK2, handlelength=2.2, columnspacing=1.6)
+    ax.set_xlabel(xlabel)
+
+
+def panel(ax, A, raw, d, x, lab, title):
+    """One ratio-against-time panel. lab: series name -> (index of the point to label, dx, dy, ha)."""
+    for name, marker, test, key in FAMILIES:
+        pts = series(A, d, test, key, x)
+        draw(ax, pts, GREY, marker)
+        if pts and name in lab:
+            i, dx, dy, ha = lab[name]
+            note(ax, pts[i][:2], name, dx, dy, ha)
+    pts = series(A, d, lambda c, p: c == 'clp', order, x)
+    draw(ax, pts, ORANGE, 'o', lw=1.5, ms=5.5, z=3)
+    if pts and 'CLP' in lab:
+        i, dx, dy, ha = lab['CLP']
+        note(ax, pts[i][:2], 'CLP', dx, dy, ha, color=INK)
+    runs = [r for k, v in raw.items() if k[0] == d and k[1] == 'logreducer' and not k[2].startswith('best') for r in v]
+    if runs:
+        a = Agg(runs)
+        if a.n and getattr(a, x, None):
+            pts = [(getattr(a, x), a.ratio, a.ok)]
+            draw(ax, pts, AQUA, 'o', ms=5.5, z=3)
+            if 'LogReducer' in lab:
+                i, dx, dy, ha = lab['LogReducer']
+                note(ax, pts[0][:2], 'LogReducer', dx, dy, ha, color=INK)
+    hz = [(a.__dict__[x], a.ratio, a.ok) for p in ('zstd:3', 'cli', 'zstd:19')
+          for a in [A.get((d, 'hcclog3', p))] if a and a.n and a.__dict__.get(x)]
+    draw(ax, hz, BLUE, 'o', lw=1.8, ms=6.0, z=4)
+    a = A.get((d, 'hcclog3', 'cli'))
+    if a and a.n and 'HCCLog' in lab:
+        i, dx, dy, ha = lab['HCCLog']
+        note(ax, (a.__dict__[x], a.ratio), 'HCCLog\n(default)', dx, dy, ha, weight='bold', color=INK)
+    hx = [(a.__dict__[x], a.ratio, a.ok) for p in ('xz:6', 'xz:9')
+          for a in [A.get((d, 'hcclog3', p))] if a and a.n and a.__dict__.get(x)]
+    draw(ax, hx, BLUE, 's', lw=1.8, ms=5.5, z=4)
+    if hx and 'HCCLog xz' in lab:
+        i, dx, dy, ha = lab['HCCLog xz']
+        note(ax, hx[i][:2], 'HCCLog,\nxz back-end', dx, dy, ha, color=INK)
+    ax.set_title(title, loc='left', fontsize=8, color=INK, pad=5)
+
+
+def legend(fig, y, ncol):
+    h = [Line2D([], [], color=BLUE, marker='o', linewidth=1.8, markersize=5.5, label='HCCLog (this work)'),
+         Line2D([], [], color=ORANGE, marker='o', linewidth=1.5, markersize=5.5, label='CLP'),
+         Line2D([], [], color=AQUA, marker='o', linestyle='none', markersize=5.5, markerfacecolor='white',
+                markeredgewidth=1.2, label='LogReducer')]
+    h += [Line2D([], [], color=GREY, marker=m, linewidth=1.1, markersize=5, label=n) for n, m, _, _ in FAMILIES]
+    h.append(Line2D([], [], color=INK2, marker='o', linestyle='none', markersize=5.5, markerfacecolor='white',
+                    markeredgewidth=1.2, label='hollow: restored log differs'))
+    fig.legend(handles=h, loc='upper center', ncol=ncol, frameon=False, fontsize=7, labelcolor=INK2,
+               bbox_to_anchor=(0.5, y), columnspacing=1.4, handlelength=2.0)
 
 
 def save(fig, out, name):
-    for ext in ('png', 'pdf', 'svg'):
+    for ext in ('png', 'pdf'):
         fig.savefig(os.path.join(out, name + '.' + ext), dpi=600, bbox_inches='tight', facecolor='white')
     plt.close(fig)
+    print('wrote', name)
+
+
+def has(A, d):
+    return any(k[0] == d and k[1] == 'hcclog3' and a.n for k, a in A.items())
 
 
 def main():
     res, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    data = load(os.path.join(res, 'sweep_all.csv'))
+    raw, _ = load(res)
+    A = {k: Agg(v) for k, v in raw.items()}
+    size = lambda d: next(a.in_size for k, a in A.items() if k[0] == d and a.n)
+    gb = lambda d: ('%.1f GB' % (size(d) / 1e9)) if size(d) >= 1e9 else ('%.0f MB' % (size(d) / 1e6))
 
-    fig, ax = plt.subplots(figsize=(7.0, 4.6))
-    lab = {'gzip': (0, 7, 0, 'left'), 'brotli': (0, 0, -10, 'center'), 'xz': (0, 7, -3, 'left'),
-           'zstd': (0, 0, 8, 'center'), 'ppmd': (-1, 0, 8, 'center'), 'ppmd:32:1024': (0, 8, 0, 'left'),
-           'ppmd:32:1024_text': '7-Zip PPMd: 46.9', 'lzma2:9:mt': (0, 8, 8, 'left'),
-           'hcclog': (2, -8, 2, 'right'), 'hcclog3': (1, 9, 3, 'left'), 'hcclog3_text': 'HCCLog 3.0\n(default): 67.0',
-           'hcclog3xz': (0, 9, 1, 'left'), 'hcclog3xz_text': 'HCCLog 3.0,\nxz back-end: 81.7', 'multi': (-1, 9, 0, 'left')}
-    panel(ax, data, 'ds1_kaggle', lab, 'DS-1: access log of an online shop, 3.5 GB', xlim=(1.2, 1500), ylim=(0, 90))
-    ax.set_ylabel('Compression ratio (original size / archive size)')
-    save(fig, out, 'fig2_tradeoff_ds1')
+    # ---- Figure 2: ratio against compression time
+    todo = [(d, t, lab) for d, t, lab in (
+        ('ds1_kaggle', 'DS-1 (online shop, %s)',
+         {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, 6, 0, 'left'), 'Brotli': (-1, 0, -9, 'center'), 'xz': (-1, 0, 9, 'center'),
+          'Zstandard': (-1, 6, 0, 'left'), 'PPMd': (-1, 6, 0, 'left'), 'CLP': (-1, 6, -2, 'left'),
+          'LogReducer': (0, -4, 9, 'right'), 'HCCLog': (0, -7, 6, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}),
+        ('ds3_nasa_aug95', 'DS-3 (NASA, August 1995, %s)',
+         {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, -5, 5, 'right'), 'Brotli': (-1, 0, -10, 'center'), 'xz': (-1, 6, 3, 'left'),
+          'Zstandard': (-1, 7, 0, 'left'), 'PPMd': (-1, 6, 2, 'left'), 'CLP': (-1, 5, -6, 'left'),
+          'LogReducer': (0, 3, 9, 'left'), 'HCCLog': (0, -7, 6, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}),
+    ) if has(A, d)]
+    if not todo:
+        print('Figure 2 is skipped: no measurements of DS-1 or DS-3')
+    else:
+        if len(todo) < 2:
+            print('Figure 2 has one panel only: %s was not measured' % ('DS-3' if todo[0][0] == 'ds1_kaggle' else 'DS-1'))
+        fig, axes = plt.subplots(1, len(todo), figsize=(7.16, 3.5), squeeze=False)
+        for ax, (d, title, lab) in zip(axes[0], todo):
+            panel(ax, A, raw, d, 'comp_s', lab, title % gb(d))
+            style(ax, 'Compression time, s (log scale)')
+            ax.set_ylim(bottom=0)
+        axes[0][0].set_ylabel('Compression ratio')
+        legend(fig, 1.10, 5)
+        fig.tight_layout(w_pad=1.5)
+        save(fig, out, 'fig2_tradeoff')
 
-    fig, axes = plt.subplots(1, 3, figsize=(7.2, 3.3), sharey=False)
-    short = {'hcclog3_text': 'default', 'hcclog3xz_text': 'xz back-end'}
-    cfg = [
-        ('ds2_apache', 'DS-2: Apache sample log, 2.4 MB', (0.5, 1500), (0, 36),
-         dict(short, ppmd=(-1, 20, 0, 'left'), zstd=(0, 0, 8, 'center'), xz=(-1, -3, 8, 'right'),
-              hcclog3=(1, 24, -6, 'left'), hcclog3xz=(0, 8, 9, 'left'))),
-        ('ds3_nasa_aug95', 'DS-3: NASA, August 1995, 168 MB', (0.3, 1500), (0, 48),
-         dict(short, ppmd=(-1, 0, 9, 'center'), zstd=(0, 0, 8, 'center'), xz=(-1, 0, -10, 'center'),
-              hcclog3=(1, 8, 1, 'left'), hcclog3xz=(0, 8, 1, 'left'))),
-        ('ds4_nasa_jul95', 'DS-4: NASA, July 1995, 205 MB', (0.3, 1500), (0, 48),
-         dict(short, ppmd=(-1, 0, 9, 'center'), zstd=(0, 0, 8, 'center'), xz=(-1, 0, -10, 'center'),
-              hcclog3=(1, 8, 8, 'left'), hcclog3xz=(0, 8, 1, 'left'),
-              multi=(-1, 8, -3, 'left'), multi_text='in pieces,\n4 processes')),
-    ]
-    for ax, (ds, title, xlim, ylim, lab) in zip(axes, cfg):
-        panel(ax, data, ds, lab, title, legend=False, xlim=xlim, ylim=ylim)
-    axes[0].set_ylabel('Compression ratio (original size / archive size)')
-    fig.legend(handles=legend_handles(True), loc='upper center', ncol=5, frameon=False, fontsize=7.5, labelcolor=INK2,
-               bbox_to_anchor=(0.5, 1.12), columnspacing=1.6, handlelength=2.2)
-    fig.tight_layout(w_pad=1.2)
-    save(fig, out, 'fig3_tradeoff_small')
+    # ---- Figure 3: ratio against restoration time, DS-1
+    d = 'ds1_kaggle'
+    if not any(k[0] == d and a.n and a.decomp_cpu_s for k, a in A.items()):
+        print('Figure 3 is skipped: no processor times of restoration on DS-1')
+    else:
+        fig, ax = plt.subplots(figsize=(3.5, 3.0))
+        lab = {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, 6, 0, 'left'), 'Brotli': (0, -6, -2, 'right'), 'xz': (-1, 6, 4, 'left'),
+               'Zstandard': (-1, -5, 9, 'left'), 'PPMd': (-1, -7, 2, 'right'), 'CLP': (-1, 6, 0, 'left'),
+               'LogReducer': (0, 7, 0, 'left'), 'HCCLog': (0, -7, 0, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}
+        panel(ax, A, raw, d, 'decomp_cpu_s', lab, 'DS-1 (%s)' % gb(d))
+        style(ax, 'Restoration, processor time in s (log scale)', right=0.12)
+        ax.set_ylim(bottom=0); ax.set_ylabel('Compression ratio')
+        fig.tight_layout()
+        save(fig, out, 'fig3_restore')
+
+    # ---- Figure 4: scaling with the size of the log
+    sc = []
+    for p in sorted(glob.glob(os.path.join(res, 'scaling*.json'))):
+        j = json.load(open(p))
+        if j.get('dataset') == 'ds1_kaggle':
+            sc.append(j)
+    if not sc:
+        print('Figure 4 is skipped: no scaling*.json of DS-1')
+    else:
+        fig, axes = plt.subplots(1, 2, figsize=(3.5, 2.3))
+        handles = []
+        for j in sorted(sc, key=lambda j: j.get('opts', '')):
+            m = re.search(r'--chunk-mb (\d+)', j.get('opts', '')); n = re.search(r'--jobs (\d+)', j.get('opts', ''))
+            whole = not m
+            name = 'one piece' if whole else 'pieces of %s MiB, %s processes' % (m.group(1), n.group(1) if n else '1')
+            look = dict(color=BLUE, linewidth=1.6, marker='o' if whole else 's', markersize=5,
+                        linestyle='-' if whole else (0, (3, 1.5)), **RING)
+            handles.append(Line2D([], [], label=name, **look))
+            xs = [r['bytes'] / 1e9 for r in j['rows']]
+            for ax, key, f in ((axes[0], 'comp_s', 1.0), (axes[1], 'comp_rss_MB', MIB / 1000)):
+                ax.plot(xs, [r[key] * f for r in j['rows']], **look)
+        fig.legend(handles=handles, loc='upper center', ncol=2, frameon=False, fontsize=7, labelcolor=INK2,
+                   bbox_to_anchor=(0.5, 1.07), columnspacing=1.6, handlelength=2.6)
+        for ax, yl in ((axes[0], 'Compression time, s'), (axes[1], 'Peak memory, GB')):
+            ax.grid(True, color=GRID, linewidth=0.6); ax.set_axisbelow(True)
+            for s in ('top', 'right'):
+                ax.spines[s].set_visible(False)
+            ax.set_xlabel('Size of the log, GB'); ax.set_ylabel(yl); ax.set_ylim(bottom=0); ax.set_xlim(left=0)
+            ax.xaxis.set_major_locator(MultipleLocator(1))
+            ax.tick_params(length=2.5, width=0.6)
+        fig.tight_layout(w_pad=1.0)
+        save(fig, out, 'fig4_scaling')
 
 
 if __name__ == '__main__':

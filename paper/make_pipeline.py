@@ -94,10 +94,10 @@ arrow((x1 + w1, MID), (x2, MID))
 arrow((x2 + w2, MID), (x3, MID))
 
 # ---- the verbatim path
-xv, wv, yv, hv = 1.46, 2.66, 1.44, 0.62
+xv, wv, yv, hv = 1.46, 2.82, 1.44, 0.62
 box(xv, yv, wv, hv, ORANGE, ORANGE_FILL)
 text(xv + 0.10, yv + hv - 0.09, 'Verbatim lines', size=8.5, weight='bold')
-para(xv + 0.10, yv + hv - 0.31, ['no pattern matched, or the timestamp differs:', 'stored unchanged with their line numbers'])
+para(xv + 0.10, yv + hv - 0.31, ['no pattern matched, or the timestamp differs:', 'stored unchanged, with their positions in the log'])
 arrow((x1 + 0.70, BOT), (x1 + 0.70, yv + hv), color=ORANGE)
 arrow((xv + wv, yv + hv / 2), (x3 + 0.26, BOT), color=ORANGE, conn='angle,angleA=0,angleB=90,rad=0')
 

@@ -75,7 +75,10 @@ python3 paper/make_figures.py   benchmarks/results/paper-2026-12 paper
   and `field_stats.py --out <file> ds5_sis_jul18=<log>` (3 GB of memory).
 - `merge_probe_ds5_prefix.json` and `composition_ds5_prefix.json`: the first 3.5 GB of DS-5, cut at the end of a line
   (3,500,000,025 bytes).
-- `fp_original.json`: how the copy of FP that everybody can download differs from the original file.
+- `fp_original.json`: how the copy of FP that everybody can download differs from the original file, and the archives
+  of both. `fp_original.py` makes it; its header says where the original is.
+
+The `README.md` in that directory says how the campaign ran and which of its values are provisional.
 
 ## Datasets
 

@@ -126,8 +126,10 @@ no `tz` column.
     file = "HCCv2"  body          body = one Zstandard frame holding a Python pickle (protocol 5)
 
 The pickle holds only built-in types; HCCLog 3.x loads it with an unpickler that refuses every class.
-Fields: `host`, `ident`, `user`, `tz`, `method`, `proto` as (array `i`, joined items); `url`, `req0`, `ref`,
-`ua`, `extra` as (array `i`, joined items, joined once-only items); `deltas` (array `q`, running sum);
-`status_rle`, `status_dict`; `sizes` (array `q`), `size_miss_rle`, `size_anom` (line number -> original text);
-`schema`, `eol`, `fallback`, `n_lines` as above. Format 2 stores no item counts: where an index refers to an
-empty joined string, the list is one empty string (HCCLog 2.0.1 read it as an empty list and failed).
+Fields: `v` = 2; `host`, `ident`, `user`, `tz`, `method`, `proto` as (array `i`, joined items); `url`, `req0`,
+`ref`, `ua`, `extra` as (array `i`, joined items, joined once-only items); `deltas` (array `q`, running sum);
+`status_rle` (array `q` values, array `q` run lengths) and `status_dict`; `sizes` (array `q`), `size_miss_rle`
+(runs as in `status_rle`; 1 = the size was `-`) and `size_anom` (parsed line number -> original text); `schema`,
+`eol`, `n_lines` as above; `fallback` in the per-line layout, with the lengths as array `i`. Format 2 stores no
+item counts: where an index refers to an empty joined string, the list is one empty string (HCCLog 2.0.1 read it
+as an empty list and failed).

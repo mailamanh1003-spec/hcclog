@@ -10,12 +10,13 @@ then stops with an error instead of restoring it. The command line is unchanged.
 - **Logs that are not in time order.** New signed one-byte timestamp code (`sdelta8`: differences of -127 to
   127 seconds in one byte). `--enc ts=auto`, the new default, picks for every member the code that needs fewer
   escapes, and the unsigned code of v3.0 on a tie. DS-2, whose entries are ordered by minute but not by
-  second (49% of the differences between successive lines are negative): 99,001 -> 95,930 bytes. `ts=delta8` and `ts=sdelta8` force one code.
+  second (49% of the differences between successive lines are negative): 99,001 -> 95,930 bytes. `ts=delta8` and
+  `ts=sdelta8` force one code.
 - **Logs in a format the parser does not know.** Lines kept verbatim used to cost sixteen bytes each (line
   number and length) before the final compression. When more than 1% of the lines of a member are verbatim they
-  are now stored as runs of consecutive lines, without lengths. A Combined-format log with a virtual-host field
-  in front of every line, of which no line is parsed, was 18% to 25% larger than Zstandard level 10 alone and is
-  now within 0.3% of it (measured on DS-2, DS-3 and the FP log with such a prefix added).
+  are now stored as runs of consecutive lines, without lengths. A log with a virtual-host field in front of
+  every line, of which no line is parsed, was 18% to 25% larger than what Zstandard level 10 alone makes of it
+  and is now within 0.3% of that (measured on DS-2, FP and the first 40 MB of DS-3 with such a prefix added).
 - The columns of a log in time order with few verbatim lines are byte for byte those of v3.0.0. Its archive
   still differs by about 0.01% because the payload begins with the version and the encoder settings as text,
   which shifts the matches of the back-end. Archive sizes with the defaults (zstandard 0.25.0),
@@ -32,7 +33,7 @@ then stops with an error instead of restoring it. The command line is unchanged.
   | mode | compress | restore |
   |---|---|---|
   | one piece | 2,244 -> 1,783 MiB | 2,387 -> 1,819 MiB |
-  | `--chunk-mb 256` | 893 -> 355 MiB | 278 -> 258 MiB |
+  | `--chunk-mb 256` | 893 -> 355 MiB | no clear change: 253 to 336 MiB, varying from run to run |
   | `--chunk-mb 64` | 518 -> 142 MiB | 114 -> 101 MiB |
 
   The archives are the same, byte for byte, with and without the fix.
@@ -40,8 +41,19 @@ then stops with an error instead of restoring it. The command line is unchanged.
 ### Tests
 - `tests/test_roundtrip.py`: 50 handcrafted edge cases under 24 encoder / back-end / chunking settings; the
   choice between the two timestamp codes, per member, and their limits; both layouts of the verbatim lines,
-  including a file without a single valid line, which must not cost more than the back-end alone; no
-  reference cycles.
+  including a file without a single valid line, whose archive must stay within 1% and 300 bytes of what the
+  back-end alone makes of it; no reference cycles.
+
+### Benchmarks and article material
+- Every tool is measured as whole processes that read and write files, under one protocol (`benchmarks/README.md`).
+  New are the comparison with the log compressors CLP and LogReducer (`logtools.py`), a test of which tools restore
+  difficult files byte for byte (`fidelity.py`), statistics of the fields (`field_stats.py`), prediction against
+  merging of fields (`merge_probe.py`), the transform in front of other back-ends (`payload_backends.py`), the cost
+  of verbatim lines (`verbatim_probe.py`) and the growth of time and memory with the log (`scaling.py`). Two logs
+  were added: DS-5 (12.3 GB) and FP, the log file of the Maximum Compression benchmark.
+- The measurements of v3.1.0 are in `benchmarks/results/paper-2026-12/`. Those of v3.0.0 stay in
+  `benchmarks/results/paper-2026-11/`; the scripts that belong to them are under the tag `v3.0.0`.
+- `README.md` is generated from `paper/readme_template.md`, so that its numbers are those of the article.
 
 ## v3.0.0 — 2026-11-27
 
