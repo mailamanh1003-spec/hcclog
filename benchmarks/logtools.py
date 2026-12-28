@@ -10,7 +10,7 @@ usage:
   logtools.py --diff ORIGINAL RESTORED                how the second file differs from the first, line by line
 
 Jobs (comma-separated, <tool>=<param>; without --jobs: CLP at levels 1, 3, 9 and 19, LogReducer with seeds 1, 2
-and 3, its best setting, and HCCLog):
+and 3 and with one block per worker process, and HCCLog):
   clp=<level>          CLP 0.14.1 (github.com/y-scope/clp, OSDI 2021): "clp", its program for plain-text logs.
                          clp c --compression-level <level> --remove-path-prefix <directory of FILE> <archive dir> FILE
                          clp x <archive dir> <output dir>
@@ -33,10 +33,14 @@ and 3, its best setting, and HCCLog):
                          F<n>     blocks per worker process (-FN of LogReducer.py; default: blocks // threads, at
                                   least 1). A worker keeps one header dictionary for all its blocks and writes
                                   all of it into each of them, so F changes the archive, not only the speed.
-                         best     a label only: marks the row as the best setting found, not the protocol.
+                         TLN      mine arithmetic relations between numerical variables (-TL N of all three commands;
+                                  off by default). In commit 4000541 the training then stops with an error, because
+                                  code that this option needs is not in the repository.
+                         best     a label only: marks the row as one of the exploration, not of the protocol.
                        The protocol for the article is the tool's default settings with seeds 1, 2 and 3 (three
-                       rows; report the median size and the range). The row "best/F1/seed1" is the best setting
-                       found by exploration: one block per worker process.
+                       rows; report the median size and the range). The row "best/F1/seed1" has one block per worker
+                       process, which makes most archives smaller; the article reports the smallest archive of all
+                       rows, those in results/paper-2026-12/exploration included.
   hcclog3=cli          HCCLog itself (../hcclog.py compress / decompress; cli, zstd:<level>, xz:<preset>, /c<MiB>
                        and /j<n> as in bench.py), for a row that went through exactly the code of this script.
   gzip-cli=6  xz-cli=6  zstd-cli=10    the command-line programs, file to file through standard input and output;
@@ -47,7 +51,7 @@ and 3, its best setting, and HCCLog):
                        "lrmodes=T2/seed1" runs the first side with 2 threads instead of 4, for machines without
                        the memory for 4 (the blocks per worker stay those of the default).
 
-LogReducer's memory. Each of its block encoders holds about 1.6 GB whatever the input, and the default runs up
+LogReducer's memory. Each of its block encoders holds 1.7 to 1.8 GB whatever the input, and the default runs up
 to 4 of them side by side. --lr-mode says what a job that names neither T nor F (or only F) does about it:
   default   the tool's own 4 threads
   one       one worker at a time: -TN 1 -FN <F>, with F = blocks // 4 (at least 1) unless the job names F. The
@@ -172,7 +176,7 @@ LR_SEEDED = ('import random, runpy, sys; random.seed(int(sys.argv[1])); sys.argv
              'runpy.run_path("sampler.py", run_name="__main__")')
 LR_BLOCK = 100000                            # lines per block (LogReducer.py -B, the tool's default)
 LR_THREADS = 4                               # the tool's default -TN
-# One block encoder (THULR) holds its tables for a full block whatever the block contains: 1582-1601 MiB resident
+# One block encoder (THULR) holds its tables for a full block whatever the block contains: 1,570 to 1,740 MiB resident
 # in every run we made. The figures below decide whether 4 of them fit; they are not measurements.
 LR_WORKER_MIB = 1700
 LR_SPARE_MIB = 512
@@ -725,14 +729,14 @@ def lr_env(tools):
 
 
 def lr_options(param):
-    """{'L': .., 'R': .., 'T': .., 'F': .., 'seed': .., 'best': ..} from a logreducer=<param> job."""
+    """{'L': .., 'R': .., 'T': .., 'F': .., 'seed': .., 'TLN': .., 'best': ..} from a logreducer=<param> job."""
     o = {}
     for x in param.split('/'):
         m = re.match(r'(L|T|F|seed)(\d+)$|(R)(\d*\.?\d+)$', x)
         if m:
             o[m.group(1) or m.group(3)] = m.group(2) or m.group(4)
-        elif x == 'best':
-            o['best'] = True
+        elif x in ('best', 'TLN'):
+            o[x] = True
         elif x != 'default':
             raise ValueError('unknown LogReducer setting %r in logreducer=%s' % (x, param))
     for k in ('L', 'T', 'F'):
@@ -965,7 +969,8 @@ def _lr_start(r):
 
 def _lr_train(r, o, link, tpl):
     d, env = os.path.join(r.tools, 'LogReducer'), lr_env(r.tools)
-    train = ['python3', 'training.py', '-I', link, '-T', tpl] + (['-L', o['L']] if 'L' in o else [])
+    r.relations = ['-TL', 'N'] if 'TLN' in o else []
+    train = ['python3', 'training.py', '-I', link, '-T', tpl] + (['-L', o['L']] if 'L' in o else []) + r.relations
     if 'seed' in o:
         if not r.step('train', ['python3', '-c', LR_SEEDED, o['seed'], link, link + '.sample', o.get('R', '0.001')], d, env):
             return False
@@ -982,7 +987,7 @@ def _lr_train(r, o, link, tpl):
 def _lr_compress(r, link, tpl, arc, tn, fn, phase='comp'):
     """LogReducer.py with the given -TN and -FN (None: not passed). [(block file, size)], or None if it failed."""
     comp = ['python3', 'LogReducer.py', '-I', link, '-T', tpl, '-O', arc]
-    comp += (['-TN', tn] if tn else []) + (['-FN', fn] if fn else [])
+    comp += (['-TN', tn] if tn else []) + (['-FN', fn] if fn else []) + r.relations
     done = r.step(phase, comp, os.path.join(r.tools, 'LogReducer'), lr_env(r.tools))
     shutil.rmtree(r.path('in', 'lr_input_Segment'), ignore_errors=True)     # the tool's own copy of the input
     if not done:
@@ -1011,7 +1016,7 @@ def _lr_kept(r, tpl, name):
 
 
 def _lr_restore(r, arc, kept, rest, tn, phase='decomp'):
-    if not r.step(phase, ['python3', 'LogRestore.py', '-I', arc, '-T', kept, '-O', rest] + (['-TN', tn] if tn else []),
+    if not r.step(phase, ['python3', 'LogRestore.py', '-I', arc, '-T', kept, '-O', rest] + (['-TN', tn] if tn else []) + r.relations,
                   os.path.join(r.tools, 'LogReducer'), lr_env(r.tools)):
         return False
     errors = re.findall(r'Main finished, total time cost: \S+ , error num: (\d+)', r.output())

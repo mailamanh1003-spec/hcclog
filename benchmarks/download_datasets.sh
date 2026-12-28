@@ -15,7 +15,7 @@
 #
 #   name  file                  bytes           source
 #   ds1   ds1_access.log         3,502,440,823  Kaggle dataset eliasdabbas/web-server-access-logs (access.log); the
-#                                               copy of the original Harvard Dataverse record, which is restricted
+#                                               copy of the original Harvard Dataverse record, whose complete log file is restricted
 #   ds2   ds2_apache_logs.txt        2,370,789  github.com/elastic/examples, Common Data Formats/apache_logs
 #   ds3   ds3_nasa_aug95.log       167,813,770  NASA-HTTP, August 1995 (Internet Traffic Archive, ita.ee.lbl.gov)
 #   ds4   ds4_nasa_jul95.log       205,242,368  NASA-HTTP, July 1995

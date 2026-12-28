@@ -50,7 +50,7 @@ Output in --out:
 With --only or --cases the results go to fidelity-partial.json / .txt instead, so that a partial run never
 replaces the full result.
 
-LogReducer's block encoder holds about 1.6 GB of memory whatever the input. --lock FILE takes an exclusive flock
+LogReducer's block encoder holds 1.7 to 1.8 GB of memory whatever the input. --lock FILE takes an exclusive flock
 on FILE around each of its runs (see logtools.py); the other tools need a few tens of MiB and take no lock. No
 times are recorded here. Where such a lock is shared the test can take long: with --resume FILE every finished
 cell is noted in FILE, and a run that was interrupted continues where it stopped.

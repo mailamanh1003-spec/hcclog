@@ -12,7 +12,9 @@ measured with the same version of everything its size depends on:
 
   gzip    zlib           bzip2   libbzip2         xz      liblzma          zstd    libzstd
   brotli  the Brotli library     ppmd    pyppmd   7z      the 7-Zip program
-  hcclog3 hcclog.py (SHA-256 of the file) and libzstd, or liblzma for the xz back-end
+  hcclog3 hcclog.py (the first 16 digits of the SHA-256 of the file) and libzstd, or liblzma for the xz back-end. Two
+          versions were measured (results/paper-2026-12/README.md), and the hcclog.py of this repository is always
+          compared, since it has to write the same archives.
 
 The versions are those of the "meta" line that precedes the line in its file (a file may hold several, one per
 start of a script; any number of files can be given) and, for 7-Zip, the banner recorded in the line itself.
@@ -33,12 +35,12 @@ repetitions differ or if a line was not restored exactly, 2 for a usage error.
 What a mismatch means: with hcclog3=cli alone, another hcclog.py; with every job of a dataset, another input
 file; with one general-purpose compressor, look at its library first.
 """
-import json, re, sys
+import hashlib, json, os, re, sys
 
 # ---- written by: check_sizes.py --make benchmarks/results/paper-2026-12/sweep_*.jsonl ----
 VERSIONS = {
-    '7z': '26.01', 'brotli': '1.2.1', 'hcclog3': 'f992eb46c6ed7d90aafaa0d846657527689b2b579dd9dbff343adc2822a8665f',
-    'libbz2': '1.0.8', 'liblzma': '5.8.3', 'libzstd': '1.5.7', 'pyppmd': '1.3.1', 'zlib': '1.3.2',
+    '7z': ['26.01'], 'brotli': ['1.2.1'], 'hcclog3': ['f992eb46c6ed7d90', '6d6c55d078fc32f0'], 'libbz2': ['1.0.8'],
+    'liblzma': ['5.8.3'], 'libzstd': ['1.5.7'], 'pyppmd': ['1.3.1'], 'zlib': ['1.3.2'],
 }
 SHA256 = {
     'ds1_kaggle': '552fedf1865952f600d72675d88000c63162d63f080e52f667282bb689d75112',
@@ -53,8 +55,8 @@ EXPECT = {
         '7z=lzma2:9:mt4': 113227707, '7z=ppmd:32:1024': 74656265, '7z=ppmd:32:4096': 73081541,
         '7z=ppmd:8:256': 114807228, 'brotli=1': 253459446, 'brotli=5': 141285719, 'brotli=9': 125360751,
         'bzip2=1': 277309319, 'bzip2=9': 142159734, 'gzip=1': 380144003, 'gzip=6': 274021378, 'gzip=9': 260656293,
-        'hcclog3=cli': 52243571, 'hcclog3=cli/c1024/j*': 55733016, 'hcclog3=cli/c256/j*': 61185634,
-        'hcclog3=cli/c64/j*': 69415480, 'hcclog3=xz:6': 43554385, 'hcclog3=zstd:19': 45446085,
+        'hcclog3=cli': 52243571, 'hcclog3=cli/c1024/j*': 55734760, 'hcclog3=cli/c256/j*': 61185669,
+        'hcclog3=cli/c64/j*': 69415879, 'hcclog3=xz:6': 43554385, 'hcclog3=zstd:19': 45446085,
         'hcclog3=zstd:3': 61121101, 'xz=0': 201933344, 'xz=3': 140773528, 'xz=6': 120946416, 'xz=9': 113581428,
         'zstd=1': 210709670, 'zstd=10': 136935991, 'zstd=10T*': 137545509, 'zstd=15': 128299427,
         'zstd=19': 113438827, 'zstd=19L27': 104411705, 'zstd=19T*': 113513697, 'zstd=3': 190710413,
@@ -99,10 +101,10 @@ EXPECT = {
         'zstd=22L31': 12426420, 'zstd=3': 21168253, 'zstd=6': 17790143,
     },
     'ds5_sis_jul18': {
-        '7z=lzma2:9:mt4': 368543921, '7z=ppmd:32:4096': 220250246, 'gzip=6': 897751199,
-        'hcclog3=cli/c1024/j*': 193985487, 'hcclog3=cli/c256/j*': 195458571, 'hcclog3=cli/c64/j*': 197037195,
-        'hcclog3=xz:6/c256/j*': 161443154, 'hcclog3=zstd:19/c256/j*': 165771857, 'zstd=10': 414284919,
-        'zstd=19T*': 349088510, 'zstd=3': 589734622,
+        '7z=lzma2:9:mt4': 368543921, '7z=ppmd:32:4096': 220250246, 'brotli=9': 379270994, 'bzip2=9': 447097738,
+        'gzip=6': 897751199, 'hcclog3=cli/c1024/j*': 193984209, 'hcclog3=cli/c256/j*': 195457846,
+        'hcclog3=cli/c64/j*': 197041426, 'hcclog3=xz:6/c256/j*': 161437890, 'hcclog3=zstd:19/c256/j*': 165755804,
+        'zstd=10': 414284919, 'zstd=19T*': 349088510, 'zstd=3': 589734622,
     },
     'ds_fp': {
         '7z=lzma2:9': 839731, '7z=lzma2:9:mt4': 839731, '7z=ppmd:32:1024': 519045, '7z=ppmd:32:4096': 519045,
@@ -127,6 +129,17 @@ def depends(codec, param):
     return DEPENDS.get(codec)
 
 
+def accepted():
+    """The versions whose sizes have to equal the table: the measured ones and, for HCCLog, also the hcclog.py of this
+    repository, which has to write the same archives."""
+    ok = {k: list(v) for k, v in VERSIONS.items()}
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hcclog.py')
+    if os.path.exists(here):
+        with open(here, 'rb') as f:
+            ok['hcclog3'].append(hashlib.sha256(f.read()).hexdigest()[:16])
+    return ok
+
+
 def norm(codec, param):
     """The job name without the parts that do not change the archive."""
     if codec == 'zstd':
@@ -147,7 +160,7 @@ def versions_of(meta, row):
     tools = meta.get('tools') or {}
     v = {k: meta.get(k) for k in ('zlib', 'libbz2', 'liblzma', 'libzstd', 'brotli', 'pyppmd')}
     v['7z'] = seven(row.get('sevenzip') or tools.get('7z'))
-    v['hcclog3'] = tools['hcclog3'].get('sha256') if isinstance(tools.get('hcclog3'), dict) else None
+    v['hcclog3'] = (tools['hcclog3'].get('sha256') or '')[:16] or None if isinstance(tools.get('hcclog3'), dict) else None
     return v
 
 
@@ -180,8 +193,10 @@ def make(paths):
         if None in [have[k] for k in dep]:
             continue
         for k in dep:
-            if versions.setdefault(k, have[k]) != have[k]:
-                sys.exit('check_sizes.py --make: %s was measured with two versions: %s and %s' % (k, versions[k], have[k]))
+            if have[k] not in versions.setdefault(k, []):
+                versions[k].append(have[k])
+            if len(versions[k]) > 1 and k != 'hcclog3':     # two versions of HCCLog are fine if no size contradicts
+                sys.exit('check_sizes.py --make: %s was measured with two versions: %s and %s' % (k, *versions[k]))
         if shas.setdefault(e['dataset'], meta.get('sha256')) != meta.get('sha256'):
             sys.exit('check_sizes.py --make: two different inputs are called %s' % e['dataset'])
         job = norm(e['codec'], str(e['param']))
@@ -216,6 +231,7 @@ def main():
         make(args)
         return 0
     brief = '--brief' in flags
+    same = accepted()
     seen = {}                                   # (dataset, job, versions) -> sizes, exactness, why it is not comparable
     order = []
     for meta, e in read(args):
@@ -225,8 +241,8 @@ def main():
         have = versions_of(meta, e)
         key = (e['dataset'], norm(e['codec'], str(e['param'])), tuple(have[k] for k in dep))
         if key not in seen:
-            other = ['%s %s here, %s in the table' % (k, (have[k] or '?')[:12], (VERSIONS.get(k) or '?')[:12])
-                     for k in dep if have[k] != VERSIONS.get(k)]
+            other = ['%s %s here, %s in the table' % (k, (have[k] or '?')[:12], (VERSIONS.get(k) or ['?'])[-1][:12])
+                     for k in dep if have[k] not in same.get(k, ())]
             if e['dataset'] in SHA256 and meta.get('sha256') not in (None, SHA256[e['dataset']]):
                 other.append('the input is not the published file')
             seen[key] = {'sizes': [], 'exact': [], 'other': other}

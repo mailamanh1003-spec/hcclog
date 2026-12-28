@@ -33,12 +33,21 @@ as provisional, and the article's scripts mark every number that depends on them
 started with `PROVISIONAL=0`; a directory that was provisional once stays so.
 
 **Requirements.** Linux, bash 4, Python 3.8 or later with `zstandard`; `brotli`, `pyppmd`, `numpy` and a 7-Zip
-program (`sudo apt install -y p7zip-full`) for the jobs that use them. On DS-1 the largest jobs are 7-Zip's
+program for the jobs that use them. On Debian and Ubuntu, everything that the commands on this page need is installed by
+
+```bash
+sudo apt install -y p7zip-full unzip curl zstd xz-utils g++ make git python3-venv python3-matplotlib
+```
+
+The sizes in the article are those of 7-Zip 26.01 from <https://www.7-zip.org>. Set `SEVENZIP=<path of 7zz>` to use
+such a copy: other versions can give other sizes and may accept only a smaller PPMd model than the 4 GiB of the
+article, in which case `run_all.sh` takes the largest that works. On DS-1 the largest jobs are 7-Zip's
 LZMA2 with four threads (5.4 GB of memory) and its largest PPMd model (4.3 GB, for compression and again for
-restoration); HCCLog needs 1.9 GB there. Every block encoder of LogReducer takes 1.7 GB, and the tool runs up to
+restoration); HCCLog needs 1.9 GB there. Every block encoder of LogReducer takes 1.8 GB, and the tool runs up to
 four of them; if less memory is free, `logtools.py` runs one at a time. The scratch directory must be on a real
 disk and needs up to 3.2 times the size of the log (DS-1: 11 GB). On a virtual machine with four cores the four
-logs without DS-1 and DS-5 take about three hours, everything together about eleven.
+logs without DS-1 and DS-5 take about three hours, everything together roughly 13; 2 of these are the second and
+third repetition of the ablation on DS-1 (`REPS_ABLATION=1` leaves them out).
 
 ## The results directory
 
@@ -61,6 +70,8 @@ logs without DS-1 and DS-5 take about three hours, everything together about ele
 | `check_sizes.txt` | the sizes compared with those of the published campaign | `check_sizes.py` |
 | `logs/` | console output of every step, with the paths of the machine; not needed afterwards | `run_all.sh` |
 
+`results/paper-2026-12/` has no `datasets.json`: its logs are those of the table under [Datasets](#datasets).
+
 The tables and figures of the article are made from such a directory:
 
 ```bash
@@ -75,10 +86,38 @@ python3 paper/make_figures.py   benchmarks/results/paper-2026-12 paper
   and `field_stats.py --out <file> ds5_sis_jul18=<log>` (3 GB of memory).
 - `merge_probe_ds5_prefix.json` and `composition_ds5_prefix.json`: the first 3.5 GB of DS-5, cut at the end of a line
   (3,500,000,025 bytes).
+- `exploration/logreducer_settings.jsonl`: LogReducer with other header lengths, sampling rates, and numbers of blocks per
+  worker process than its default, by `logtools.py --jobs logreducer=<setting>`; the settings are the values of `param`.
+- `exploration/memory_v300.json`: memory and time of version 3.0.0 on DS-1, by its command line.
 - `fp_original.json`: how the copy of FP that everybody can download differs from the original file, and the archives
   of both. `fp_original.py` makes it; its header says where the original is.
 
 The `README.md` in that directory says how the campaign ran and which of its values are provisional.
+
+### Final times
+
+The times and the memory in `results/paper-2026-12/` are provisional. This is how they are replaced, on a machine that
+does nothing else:
+
+```bash
+bash benchmarks/run_all.sh setup
+bash benchmarks/download_datasets.sh all
+python3 benchmarks/logtools.py --install
+OLD=benchmarks/results/paper-2026-12; export RES=benchmarks/results/paper-final; mkdir -p $RES
+# counts and sizes, which are the same on every machine
+cp $OLD/{field_stats,merge_probe,composition,payload_backends,verbatim,fp_original}*.* $RES/; cp -r $OLD/exploration $RES/
+PROVISIONAL=0 bash benchmarks/run_all.sh          # hours; start it again if it was interrupted
+benchmarks/run/venv/bin/python benchmarks/logtools.py --name ds5_sis_jul18 --input benchmarks/data/ds5_sis_jul18.log \
+    --out $RES/logtools_ds5_sis_jul18.jsonl --jobs clp=3,clp=19,logreducer=default/seed1,logreducer=default/seed2,logreducer=default/seed3
+python3 paper/derive_numbers.py $RES paper/tables.json --text paper/tables.txt --readme paper/readme_template.md:README.md
+python3 paper/make_figures.py   $RES paper
+```
+
+The programs that these commands need are in the line `apt install` above. LogReducer needs 40 GB of scratch space
+for DS-5 and was therefore not run on it in the provisional campaign. The README of the repository then names the new
+directory by itself; `paper/README.md` and this page have to be changed by hand.
+`REPS_SLOW=3` repeats the slow settings as well; without it, a setting whose first run takes more than ten minutes is
+run once. The number of threads and processes follows the number of cores, and the text of the article with it.
 
 ## Datasets
 
@@ -118,11 +157,13 @@ One protocol holds for all of them:
   and GB.
 - **Correctness.** The SHA-256 of the restored file is compared with that of the log (`ok` in every line). Where
   a tool does not restore a log exactly, `logtools.py` records how many lines differ and in which way.
-- **Repetitions.** Five on logs under 50 MB and three on the others; one for a setting whose first run took more
-  than `SLOW_S` seconds, for DS-5, for the ablation and for the scaling experiment. Every line of `bench.py` records
-  the number that was planned. CLP is run three times on every log. LogReducer trains on a random sample, so it is
-  run once with each of three samples.
+- **Repetitions.** `run_all.sh` runs a setting five times on logs under 50 MB and three times on the others, but
+  only once if its first run took more than `SLOW_S` seconds (600) and on DS-5. The rows of the ablation, the points of
+  the scaling experiment, and CLP are run three times; LogReducer trains on a random sample, so it is run once with each
+  of three samples. The campaign in `results/paper-2026-12/` had `SLOW_S=120` and single runs of the ablation, of the
+  scaling experiment, and of CLP on DS-1 and DS-5. Every line of `bench.py` records the number that was planned.
 
 Sizes do not depend on the machine: the same log, library version and setting give the same bytes.
-`check_sizes.py` compares them with those of the published campaign. (LogReducer is the exception, by some tens
-of bytes: its archives store the time.) Every script explains its options and its output at the top.
+`check_sizes.py` compares them with those of the published campaign. LogReducer is the exception:
+its archives store the time, and those of DS-1, of 121 MB, differed by up to 1.1 kB between two rounds with the same
+sample. Every script explains its options and its output at the top.

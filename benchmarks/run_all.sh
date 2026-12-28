@@ -26,7 +26,7 @@
 #              and in pieces of 256 MiB           scaling_<log>.json, scaling_<log>_c256j<THREADS>.json
 #   the other experiments of the article, each only if its script exists and its result does not:
 #              logtools.py                        logtools_<log>.jsonl (CLP, REPS repetitions; LogReducer with
-#                                                 three training samples and its best setting; HCCLog)
+#                                                 three training samples and one other setting; HCCLog)
 #              fidelity.py                        fidelity.json, fidelity.txt
 #              field_stats.py                     field_stats.json, field_stats.txt
 #              merge_probe.py                     merge_probe_<log>.json
@@ -222,7 +222,7 @@ sweep_jobs() {    # the sweep of a tier
     large) printf '%s' "$HCC,$SELECTION,$THREADED,7z=lzma2:9:mt$THREADS,$BIGPPMD"
            [ "$FULL" = 1 ] && printf '%s' ",$SLOWEST" ;;
     huge)  printf '%s' "hcclog3=cli/c$CHUNK/j$THREADS,hcclog3=zstd:19/c$CHUNK/j$THREADS,hcclog3=xz:6/c$CHUNK/j$THREADS"
-           printf '%s' ",hcclog3=cli/c1024/j2,hcclog3=cli/c64/j$THREADS,zstd=3,zstd=10,gzip=6,zstd=19T$THREADS,$BIGPPMD,7z=lzma2:9:mt$THREADS" ;;
+           printf '%s' ",hcclog3=cli/c1024/j2,hcclog3=cli/c64/j$THREADS,zstd=3,zstd=10,gzip=6,bzip2=9,brotli=9,zstd=19T$THREADS,$BIGPPMD,7z=lzma2:9:mt$THREADS" ;;
   esac
   [ -n "${EXTRA_JOBS:-}" ] && [ "$1" != huge ] && printf ',%s' "$EXTRA_JOBS"
 }
@@ -458,8 +458,10 @@ if [ "$CMD" = status ]; then
     fi
     if has_pieces "$ds" && present "$ds"; then
       for pair in ":" "_c${CHUNK}j$THREADS:--chunk-mb $CHUNK --jobs $THREADS"; do
-        line+=" scaling${pair%%:*} $("$PY" -B "$HERE/scaling.py" --name "$ds" --input "$DATA/${FILE[$ds]}" --new "$HCCLOG" \
-              --out "$RES/scaling_$ds${pair%%:*}.json" --fractions "${FRACTIONS// /,}" --reps "$REPS_SCALING" --opts "${pair#*:}" --todo 2> /dev/null | wc -l) points to do;"
+        if left_=$("$PY" -B "$HERE/scaling.py" --name "$ds" --input "$DATA/${FILE[$ds]}" --new "$HCCLOG" \
+              --out "$RES/scaling_$ds${pair%%:*}.json" --fractions "${FRACTIONS// /,}" --reps "$REPS_SCALING" --opts "${pair#*:}" --todo 2> /dev/null)
+        then line+=" scaling${pair%%:*} $(wc -w <<< "$left_") points to do;"
+        else line+=" scaling${pair%%:*} cannot be continued (another hcclog.py, log or options);"; fi
       done
     fi
     if [ "${TIER[$ds]}" != huge ] && [ "$OPTIONAL" = 1 ]; then
@@ -640,7 +642,7 @@ sys.exit(any(n["all"].get("exact") != n["all"]["files"] for c, n in s.items() if
       fail fidelity "HCCLog did not restore every test file exactly, see $RES/fidelity.txt (remove fidelity.json to repeat the test)"
   elif [ -f "$HERE/fidelity.py" ] && [ -n "$base" ]; then
     fd=("$PY" -B "$HERE/fidelity.py" --base "$base" --out "$RES" --tmp "$TMP/fidelity")
-    [ -n "$LOCK" ] && fd+=(--lock "$LOCK")         # for the runs of LogReducer, which need 1.7 GB each
+    [ -n "$LOCK" ] && fd+=(--lock "$LOCK")         # for the runs of LogReducer, which need 1.8 GB each
     other fidelity "" "${fd[@]}"
   fi
   if [ -f "$HERE/payload_backends.py" ] && [ -n "$fp" ] && ! held 'payload_backends*.json' "$(basename "$fp")"; then
