@@ -16,6 +16,7 @@ name:
   scaling*.json              scaling.py
   verbatim*.json             verbatim_probe.py
   composition*.json          paper/composition.py
+  fp_original.json           fp_original.py
 
 OUT.json holds
   "numbers"   name -> text, for the {{name}} placeholders of the manuscript
@@ -23,7 +24,7 @@ OUT.json holds
   "missing"   what could not be derived because a result file or a row does not exist yet
   "claims_not_supported"   statements that the prose makes in words (for instance "smaller on every log") and
               that the results in RESULTS_DIR do not support; the text must then be changed, not the script
-A value that starts with "~" is provisional: manuscript/fill.py highlights it. Times and memory are provisional
+A value that starts with "~" is provisional, and the typeset manuscript highlights it. Times and memory are provisional
 when env.json says so (a campaign that was not run on the machine the article is to describe, or with fewer
 repetitions than planned); sizes, ratios, entropies and fidelity outcomes never are, since they do not depend on
 the machine. --final overrides the flag of env.json. --readme fills the same placeholders into another text: the
@@ -38,11 +39,11 @@ import argparse, glob, json, math, os, re, statistics as st, sys, traceback
 MIB = 1.048576
 DATASETS = [  # name in the result files, label in the article, short key, origin, period, schemas
     ('ds1_kaggle', 'DS-1', 'ds1', 'online shop [@ds_zaker]', 'Jan. 2019, 5 days', 'S3'),
-    ('ds2_apache', 'DS-2', 'ds2', 'sample of a search-engine distribution [@ds_elastic]', 'May 2015, 4 days', 'S2'),
+    ('ds2_apache', 'DS-2', 'ds2', 'sample log from the examples of a search engine [@ds_elastic]', 'May 2015, 4 days', 'S2'),
     ('ds3_nasa_aug95', 'DS-3', 'ds3', 'NASA Kennedy Space Center [@ds_nasa]', 'Aug. 1995', 'S0'),
     ('ds4_nasa_jul95', 'DS-4', 'ds4', 'NASA Kennedy Space Center [@ds_nasa]', 'Jul. 1995', 'S0'),
     ('ds5_sis_jul18', 'DS-5', 'ds5', 'university information system [@ds_sis]', 'Jul. 2018', 'S2'),
-    ('ds_fp', 'FP', 'fp', 'compression benchmark file [@ds_fp]', '', 'S2'),
+    ('ds_fp', 'FP', 'fp', 'compression benchmark file [@ds_fp]', 'Feb. 2003, 2 days', 'S2'),
 ]
 # The deposit of DS-5 is one zpaq archive of seven monthly files: the size of the archive as given in the Zenodo record,
 # the size of the files as given in the index of the archive ("zpaq list").
@@ -51,7 +52,13 @@ FULL_SIZE = {'ds1_kaggle': 3502440823, 'ds2_apache': 2370789, 'ds3_nasa_aug95': 
              'ds5_sis_jul18': 12305443955, 'ds_fp': 20617071}
 LABEL = {d[0]: d[1] for d in DATASETS}
 SHORT = {d[0]: d[2] for d in DATASETS}
-WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+class Words(list):
+    """Small numbers in words; larger ones, such as the twelve threads of a larger machine, as digits."""
+    def __getitem__(self, n):
+        return list.__getitem__(self, n) if n < len(self) else str(n)
+
+
+WORDS = Words(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'])
 
 N = {}          # numbers
 T = {}          # tables
@@ -195,7 +202,9 @@ def main():
         MISSING.append('env.json')
     PROV = bool(env.get('provisional', True)) and not a.final
     raw, metas = load(res)
+    explored = load(os.path.join(res, 'exploration'))[0]        # LogReducer with other settings; not part of the protocol
     A = {k: Agg(v) for k, v in raw.items()}
+    put('results.dir', 'benchmarks/results/' + os.path.basename(os.path.normpath(res)))
     present = [d for d in DATASETS if any(k[0] == d[0] for k in A)]
     names = [d[0] for d in present]
 
@@ -232,9 +241,9 @@ def main():
         return Agg(runs) if runs else None
 
     def lr_best(d):
-        """LogReducer at the best setting that was tried on the log, the default protocol included."""
-        cand = [x for x in [lr(d)] + [x for k, x in A.items() if k[0] == d and k[1] == 'logreducer' and k[2].startswith('best')] if x and x.n]
-        return min(cand, key=lambda x: x.size) if cand else None
+        """The smallest archive that LogReducer wrote of log d in any run, whatever the setting and the training sample."""
+        cand = [Agg([r]) for rows in (raw, explored) for k, v in rows.items() if k[0] == d and k[1] == 'logreducer' for r in v]
+        return min((x for x in cand if x.n), key=lambda x: x.size, default=None)
 
     def clp_best(d):
         return family(d, lambda c, p: c == 'clp')
@@ -274,6 +283,8 @@ def main():
         put('ds.largest_gb', fmt(max(sizes.values()) / 1e9, 1))
         put('ds.ds5.deposit_ratio', fmt(DS5_DEPOSIT['files'] / DS5_DEPOSIT['archive'], 2))
         put('ds.ds1_gb', fmt(sizes['ds1_kaggle'] / 1e9, 1))
+        if 'ds5_sis_jul18' in sizes:
+            put('ds.ds5_over_ds1', fmt(sizes['ds5_sis_jul18'] / sizes['ds1_kaggle'], 1))
 
     def size_of(d):
         return next(x.in_size for k, x in A.items() if k[0] == d and x.n)
@@ -281,7 +292,8 @@ def main():
     def environment():
         e = env
         cpu = re.sub(r'\((R|TM)\)', '', e['cpu'])
-        cpu = re.sub(r'^\d+(st|nd|rd|th) Gen ', '', cpu).replace('  ', ' ').strip()
+        cpu = re.sub(r'^\d+(st|nd|rd|th) Gen ', '', cpu)
+        cpu = re.sub(r'\s+CPU\s*@.*$', '', cpu).replace('  ', ' ').strip()
         put('env.kind', 'a virtual machine' if e.get('virtual') else 'a server', True)
         put('env.cpu', cpu, True); put('env.cpus', e['cpus'], True); put('env.ram_gb', fmt(round(e['ram_GB']), 0), True)
         put('env.os', e['os'], True); put('env.python', e['python'], True); put('env.libzstd', e['libzstd'])
@@ -298,7 +310,8 @@ def main():
         R, RS, RL, SL = p['REPS'], p['REPS_SMALL'], p['REPS_SLOW'], p['SLOW_S']
         put('p.reps', WORDS[R]); put('p.reps_small', WORDS[RS]); put('p.reps_slow', WORDS[RL]); put('p.slow_threshold', minutes(SL))
         small = [d for d in names if size_of(d) < 50e6]
-        once = []; odd = []
+        huge = [d for d in names if size_of(d) > 10e9] if p.get('REPS_HUGE') else []
+        once = [d for d in huge if p['REPS_HUGE'] == 1]; odd = []
         for d in names:
             counts = {}
             for k, x in A.items():
@@ -306,7 +319,7 @@ def main():
                     continue
                 first = x.runs[0]
                 slow = first.get('comp_s', 0) + first.get('decomp_s', 0) > SL
-                want = RL if slow else (RS if d in small else R)
+                want = p['REPS_HUGE'] if d in huge else RL if slow else RS if d in small else R
                 counts[x.n == want] = counts.get(x.n == want, 0) + 1
                 if x.n != want and x.n != 1:
                     odd.append('%s %s=%s: %d runs, the rule asks for %d' % (LABEL[d], k[1], k[2], x.n, want))
@@ -319,8 +332,10 @@ def main():
         t = 'Every configuration is run %s times on each log' % WORDS[R]
         if small and RS != R:
             t += ', %s times on %s, whose runs last seconds or less,' % (WORDS[RS], ' and '.join(LABEL[d] for d in small))
-        t += ' and %s if its first run, compression and restoration together, takes longer than %s.' % (
-            'once' if RL == 1 else WORDS[RL] + ' times', minutes(SL))
+        if RL < R:
+            t += ' and %s if its first run, compression and restoration together, takes longer than %s' % (
+                'once' if RL == 1 else WORDS[RL] + ' times', minutes(SL))
+        t = t.rstrip(',') + '.'
         single = []
         if once:
             single.append('the configurations of ' + ' and '.join(LABEL[d] for d in once))
@@ -331,10 +346,20 @@ def main():
         if sc and max(sc) == 1:
             single.append('the points of the scaling experiment')
         if single:
-            t += ' ' + (', '.join(single[:-1]) + ' and ' + single[-1] if len(single) > 1 else single[0]).capitalize().replace(
-                'Ds-', 'DS-') + ' are single runs.'
-        t += ' We report the mean and, where a configuration was run more than once, the sample standard deviation.'
+            s = ', '.join(single[:-1]) + ' and ' + single[-1] if len(single) > 1 else single[0]
+            t += ' ' + s[0].upper() + s[1:] + ' are single runs.'
+        t += (' We report the mean of the times and, where a configuration was run more than once, their sample standard '
+              'deviation; for memory we report the largest value of all runs.')
         put('p.reps_sentence', t, True)
+
+    def one_piece_ds5():
+        """Memory in GB that DS-5 would need as one piece, at the rate measured on DS-1, and its share of that of the machine."""
+        one = next((j for _, j in js(res, 'scaling*.json') if j.get('dataset') == 'ds1_kaggle' and not j.get('opts')), None)
+        if one is None or 'ds5_sis_jul18' not in names:
+            return None, None
+        f = one['fit_per_GB']['comp_rss_MB']
+        need = (f['a'] + f['b'] * size_of('ds5_sis_jul18') / 1e9) * MIB / 1000
+        return need, need / (env.get('ram_GB', 1e9) * 1.073741824)    # env.json counts in units of 2^30 bytes
 
     # ---- statistics of the fields
     def fieldstats():
@@ -375,10 +400,16 @@ def main():
         claim('once request and status are known, less than one bit per line remains in the size', max(e['cond_entropy_bits'] for e in v) < 1)
         claim('the size predictor is right on more than three lines out of four', min(e['hit_share'] for e in v) > 0.75)
         rng('fs.size_chg_of_literals', [100.0 * e['changed_share'] / (e['changed_share'] + e['new_key_share']) for e in v], 0)
-        newdom = [d for d, e in col['size|request,status'].items() if e['new_key_share'] > e['changed_share']]
-        chgdom = [d for d, e in col['size|request,status'].items() if e['new_key_share'] <= e['changed_share']]
+        newpart = {d: e['new_key_share'] / (e['new_key_share'] + e['changed_share']) for d, e in col['size|request,status'].items()}
+        newdom = [d for d, x in newpart.items() if x > 0.55]; chgdom = [d for d, x in newpart.items() if x < 0.45]
+        even = [d for d in newpart if d not in newdom and d not in chgdom]
         put('fs.size_new_dominates', listing(LABEL[d] for d in newdom)); put('fs.size_chg_dominates', listing(LABEL[d] for d in chgdom))
+        put('fs.size_balanced', listing(LABEL[d] for d in even))
         claim('changed values outnumber new keys for the size exactly on the two NASA logs', set(chgdom) == {'ds3_nasa_aug95', 'ds4_nasa_jul95'})
+        claim('new keys and changed values are about equally frequent on DS-1 only', even == ['ds1_kaggle'])
+        nasa = [fmt(100 * (fs[d]['bytes']['host_share'] + fs[d]['bytes']['timestamp_share']), 0) for d in ('ds3_nasa_aug95', 'ds4_nasa_jul95')]
+        put('fs.nasa_host_time_share', nasa[0])
+        claim('host and timestamp have the same share of the bytes on both NASA logs, in whole percent', nasa[0] == nasa[1])
         claim('the user agent is predicted better than the referrer on every log that has both',
               all(col['user_agent|host'][d]['hit_share'] > col['referrer|host'][d]['hit_share'] for d in col['referrer|host']))
         # the choice of the key: hit rate of the size predictor under other keys
@@ -392,6 +423,7 @@ def main():
         rng('fs.status_gain', list(gain.values()), 0)
         top = max(gain, key=gain.get)
         put('fs.status_gain_top_log', LABEL[top])
+        put('fs.status_gain_top_304', pc(fs[top]['status_values'].get('304', 0) / fs[top]['lines']['parsed'], 0))
         put('fs.status_gain_top_from', pc(fs[top]['dependence'][KEYS[1]]['hit_share'], 0)); put('fs.status_gain_top_to', pc(fs[top]['dependence'][KEYS[0]]['hit_share'], 0))
         rng('fs.size_by_host_hit', [100 * fs[d[0]]['dependence']['size|host']['hit_share'] for d in order], 0)
         rng('fs.size_by_status_hit', [100 * fs[d[0]]['dependence']['size|status']['hit_share'] for d in order], 0)
@@ -454,7 +486,7 @@ def main():
             exact = [x.ratio for k, x in col.items() if not k.endswith('_chunked') and x and x.ok]
             best[d] = max(exact) if exact else None
             table[d] = col
-        order = [(f[0], f[1]) for f in FAM] + [('CLP', 'clp'), ('LogReducer, default', 'lr'), ('LogReducer, best setting found', 'lrb'),
+        order = [(f[0], f[1]) for f in FAM] + [('CLP', 'clp'), ('LogReducer, default', 'lr'), ('LogReducer, smallest archive obtained', 'lrb'),
                                                ('HCCLog, default (Zstandard level 10)', 'hcc'),
                                                ('HCCLog, Zstandard level 19', 'hcc19'), ('HCCLog, xz preset 6', 'hccxz')]
         for label, key in order:
@@ -476,8 +508,11 @@ def main():
             rows.append(r)
         T['ratio'] = rows
         chunked = sorted({LABEL[d] for d in table for k in ('hcc', 'hcc19', 'hccxz') if table[d].get(k + '_chunked')})
-        put('r.chunk_note', (' A double dagger marks archives of HCCLog that were written in pieces of 256 MiB (@sec:scaling), because '
-                             'as one piece the log would need most of the memory of the measurement machine.') if chunked else '')
+        share = one_piece_ds5()[1]
+        put('r.chunk_reason', 'because as one piece the log would need most of the memory of the measurement machine' if share and share > 0.5
+            else 'the mode intended for logs of this size')
+        put('r.chunk_note', ' A double dagger marks archives of HCCLog that were written in pieces of 256 MiB (@sec:scaling), %s.'
+            % N['r.chunk_reason'] if chunked else '')
         put('r.chunked_logs', ', '.join(chunked))
 
         big = [d for d in names if next(x.in_size for k, x in A.items() if k[0] == d and x.n) > 100e6]
@@ -526,6 +561,17 @@ def main():
         claim('the archive of DS-5 was written in pieces and those of the other logs in one piece',
               chunked == (['DS-5'] if 'ds5_sis_jul18' in table else []))
 
+    def big_ppmd():
+        """The PPMd job of order 32 with the largest model that was run: 4 GiB, or what the 7-Zip of the machine accepts."""
+        found = {int(m.group(1)) for k, x in A.items() if x.n and k[1] == '7z' for m in [re.match(r'ppmd:32:(\d+)$', k[2])] if m}
+        return max(found or {4096})
+
+    def mem_name(mib):
+        return '%d GiB' % (mib // 1024) if mib % 1024 == 0 else '%s MiB' % fmt(mib, 0)
+
+    BIG = big_ppmd(); PPMD = 'ppmd:32:%d' % BIG
+    put('ppmd.model', mem_name(BIG))
+
     # ---- time and memory on DS-1
     def line(label, x):
         """One row of a table of times: ratio, time and speed in both directions, memory in both directions."""
@@ -543,7 +589,7 @@ def main():
                 ('Zstandard level 3', 'zstd', ['3']), ('Zstandard level 10', 'zstd', ['10']),
                 ('Zstandard level 19, %d threads' % cores, 'zstd', ['19T%d' % cores]),
                 ('LZMA2 ultra (7-Zip), %d threads' % cores, '7z', ['lzma2:9:mt%d' % cores]),
-                ('PPMd order 32, 4 GiB', '7z', ['ppmd:32:4096']),
+                ('PPMd order 32, %s' % mem_name(BIG), '7z', [PPMD]),
                 ('CLP, level 3 (default)', 'clp', ['3']), ('CLP, level 19', 'clp', ['19'])):
             x = next((get(d, codec, q) for q in params if get(d, codec, q)), None)
             if x:
@@ -551,11 +597,11 @@ def main():
         for label, param in (('HCCLog, default', 'cli'), ('HCCLog, Zstandard level 19', 'zstd:19'), ('HCCLog, xz preset 6', 'xz:6')):
             x, chunked = hcc(d, param)
             if x:
-                rows.append(line(label + ', 256 MiB, 4 processes' if chunked else label, x))
+                rows.append(line(label + ', 256 MiB, %d processes' % cores if chunked else label, x))
         T['ds5time'] = rows
         put('ds5.reading_note', ' The log is larger than the memory of the measurement machine, so that every run reads it from disk and the '
                                 'times of the fastest tools are those of the disk.' if size_of(d) > env.get('ram_GB', 1e9) * 2 ** 30 else '', True)
-        h = hcc(d)[0]; pp = get(d, '7z', 'ppmd:32:4096')
+        h = hcc(d)[0]; pp = get(d, '7z', PPMD)
         claim('on DS-5 HCCLog in pieces with several processes compresses faster than PPMd', bool(h and pp) and h.comp_s < pp.comp_s)
 
     def ds1time():
@@ -566,6 +612,7 @@ def main():
                 ('LZMA2 ultra (7-Zip)', '7z', ['lzma2:9']),
                 ('LZMA2 ultra (7-Zip), %d threads' % cores, '7z', ['lzma2:9:mt%d' % cores]),
                 ('Zstandard level 3', 'zstd', ['3']), ('Zstandard level 10', 'zstd', ['10']),
+                ('Zstandard level 10, %d threads' % cores, 'zstd', ['10T%d' % cores]),
                 ('Zstandard level 19', 'zstd', ['19']),
                 ('Zstandard level 19, window of 128 MiB', 'zstd', ['19L27']),
                 ('Zstandard level 19, %d threads' % cores, 'zstd', ['19T%d' % cores]),
@@ -573,7 +620,7 @@ def main():
                 ('Brotli quality 9', 'brotli', ['9']), ('Brotli quality 11', 'brotli', ['11']),
                 ('PPMd order 8, 256 MiB', '7z', ['ppmd:8:256']),
                 ('PPMd order 32, 1 GiB', '7z', ['ppmd:32:1024']),
-                ('PPMd order 32, 4 GiB', '7z', ['ppmd:32:4096']),
+                ('PPMd order 32, %s' % mem_name(BIG), '7z', [PPMD]),
                 ('CLP, level 3 (default)', 'clp', ['3', 'default']), ('CLP, level 19', 'clp', ['19'])]
         rows = []
         for label, codec, params in want:
@@ -625,7 +672,7 @@ def main():
         x = get(d, 'hcclog3', 'zstd:19')
         if x:
             put('t.z19_slowdown', fmt(x.comp_s / h.comp_s, 1), True)
-        for key, codec, params in (('ppmd', '7z', ['ppmd:32:4096', 'ppmd:32:1024']), ('clp', 'clp', ['3', 'default']), ('z19', 'zstd', ['19']),
+        for key, codec, params in (('ppmd', '7z', [PPMD]), ('clp', 'clp', ['3', 'default']), ('z19', 'zstd', ['19']),
                                    ('z10', 'zstd', ['10']), ('xz6', 'xz', ['6'])):
             x = next((get(d, codec, p) for p in params if get(d, codec, p)), None)
             if x and ('t.ds1.%s_comp_s' % key) not in N:
@@ -644,13 +691,13 @@ def main():
         claim('on DS-1 Zstandard at level 19, xz at preset 6 and PPMd of order 32 all take longer to compress than HCCLog',
               all(v and float(v.lstrip('~').replace(',', '')) > 1 for v in slower))
         put('t.ds1_decomp_cpu_s', fmt(h.decomp_cpu_s, 1), True)
-        pp_ = get(d, '7z', 'ppmd:32:4096') or get(d, '7z', 'ppmd:32:1024')
+        pp_ = get(d, '7z', PPMD)
         claim('the restoration of DS-1 by PPMd takes at least half as long as its compression, and more processor time than '
               'that of any other general-purpose compressor',
               pp_ is not None and pp_.decomp_s > 0.5 * pp_.comp_s and
               all(pp_.decomp_cpu_s >= x.decomp_cpu_s for k, x in A.items()
                   if k[0] == d and x.n and x.decomp_cpu_s and k[1] in ('gzip', 'bzip2', 'xz', 'zstd', 'brotli', '7z')))
-        dec = [get(d, 'zstd', '10'), get(d, 'xz', '6'), h, get(d, '7z', 'ppmd:32:4096') or get(d, '7z', 'ppmd:32:1024')]
+        dec = [get(d, 'zstd', '10'), get(d, 'xz', '6'), h, get(d, '7z', PPMD)]
         claim('restoration of DS-1 in processor time: Zstandard needs less than xz, xz less than HCCLog, HCCLog less than PPMd',
               all(x is not None for x in dec) and all(a_.decomp_cpu_s < b_.decomp_cpu_s for a_, b_ in zip(dec, dec[1:])))
         if all(x is not None for x in dec):
@@ -807,6 +854,9 @@ def main():
         rng('mg.samekey_larger', [x for x in samekey.values() if x > 0])
         put('mg.samekey_top_log', LABEL[max(samekey, key=samekey.get)])
         rng('mg.agentkey_larger', [x for x in agentkey.values()])
+        same = list(samekey.values()) + list(agentkey.values())            # all comparisons in which both have the same key
+        put('mg.same_cases', WORDS[len(same)]); put('mg.same_behind', WORDS[sum(x > 0 for x in same)])
+        put('mg.same_behind_max', '%.1f' % max(100.0 * x / (100.0 + x) for x in same))   # base: the archive with prediction
         claim('with the request alone as the key, prediction of the size is smaller than merging on DS-1 only',
               [d for d, x in samekey.items() if x < 0] == ['ds1_kaggle'])
         claim('on every log that records it, predicting the user agent gives a slightly larger archive than the better form of merging',
@@ -885,7 +935,7 @@ def main():
         loo = [r['name'] for r in first['rows'] if r['group'] == 'leave-one-out']
         by = {d: {r['name']: r for r in j['rows']} for d, j in ab.items()}
         timed = 'ds1_kaggle' if 'ds1_kaggle' in ab else None
-        ram_mb = 1000.0 * env.get('ram_GB', 1e9)
+        ram_mb = 1073.741824 * env.get('ram_GB', 1e9)                    # env.json counts in units of 2^30 bytes
         paged = lambda x: x['comp_rss_MB'] * MIB > 0.6 * ram_mb          # the log no longer fits into the page cache beside it
         any_paged = False
         rows = []
@@ -994,7 +1044,7 @@ def main():
         put('ab.negligible_pct', '%.2f' % (math.ceil(100.0 * max(max(tiny), 0)) / 100.0))
         if timed:
             T_ = by[timed]
-            sane = [n for n in bu if not paged(T_[n])]
+            sane = [n for n in bu[2:] if not paged(T_[n])]         # from the dictionaries of the long fields on
             # processor time: every configuration is one process with one thread, and the wall-clock time of the largest
             # ones measures the disk (the log does not stay in the file cache beside them)
             t_nopred = next(T_[n]['comp_cpu_s'] for n in bu if 'recency' in n); t1 = T_[default]['comp_cpu_s']; t0 = T_[bu[0]]['comp_cpu_s']
@@ -1035,7 +1085,7 @@ def main():
                 'final line feed added': 'a line feed is added to a last line that has none',
                 'bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)': 'bytes above 0x7F are written back in another encoding',
                 'leading zeros lost': 'leading zeros of numbers are lost',
-                'blanks at the ends of the line removed': 'blanks at the ends of a line are removed',
+                'blanks at the ends of the line removed': 'spaces at the ends of a line are removed',
                 'white space changed': 'white space is changed',
                 'token restored as the number it starts with (0 if none)': 'a field that is not a number is replaced by the number it starts with, or by 0',
                 'beginning of the line lost': 'the beginning of a line is lost',
@@ -1155,9 +1205,6 @@ def main():
             h, _ = hcc(d); x = lr(d)
             if h and x:
                 under.append(red(h.size, x.size)); put('lr.%s.hcc_smaller_pct' % SHORT[d], fmt(red(h.size, x.size), 0))
-            b = [x for k, x in A.items() if k[0] == d and k[1] == 'logreducer' and k[2].startswith('best') and x.n]
-            if b:
-                put('r.%s.lr_best' % SHORT[d], fmt(b[0].ratio, 2))
         rng('lr.diff_lines', dl, 0); rng('lr.size_spread_pct', spread, 1); rng('lr.hcc_smaller_pct', under, 0)
         put('lr.diff_share_max', '%.2g' % max(share) if share else '?')
         rng('lr.ratio', [lr(d).ratio for d in lg if lr(d)], 2)
@@ -1168,20 +1215,41 @@ def main():
               all(c in LR_WORDS for c in classes))
         claim('the archive of HCCLog is smaller than that of LogReducer on every log', bool(under) and min(under) > 0)
         mem = [r['comp_rss_MB'] * MIB for v in seeds.values() for r in v if r.get('comp_rss_MB')]
-        put('lr.encoder_gb', fmt(max(mem) / 1000, 1) if mem else '?', True)
+        span = [fmt(f(mem) / 1000, 1) for f in (min, max)] if mem else ['?']
+        put('lr.encoder_gb', ' to '.join(sorted(set(span))), True)
         modes = {r.get('lr_mode') for v in seeds.values() for r in v}
         put('lr.mode_note', ' Because four of them do not fit into the memory of the measurement machine, the encoders ran one after '
                             'the other, on the same blocks as with four threads; the archive is the same and only the time is longer.'
             if modes == {'one-worker'} else '', True)
-        best = {d: next((x for k, x in A.items() if k[0] == d and k[1] == 'logreducer' and k[2].startswith('best') and x.n), None) for d in lg}
-        gain = [red(best[d].size, lr(d).size) for d in lg if best[d] and lr(d)]
-        if gain:
-            rng('lr.best_gain_pct', gain, 0)
-            still = all(best[d] and hcc(d)[0] and hcc(d)[0].size < best[d].size for d in lg)
-            put('lr.best_sentence', ' In an exploration of its header length, its sampling rate, and its number of blocks per worker process, the best '
-                                    'setting we found changed the size of its archives by %s%% to %s%%%s.' % (
-                                        signed(-max(gain), 0), signed(-min(gain), 0),
-                                        ', which leaves them larger than those of HCCLog on each of the %s logs' % WORDS[len(lg)] if still else ''))
+        # other settings than the default: L = header length (default 4), R = sampling rate (0.001), F = blocks per worker
+        # process (a quarter of them), T1 alone = all blocks in one process
+        tried = {}
+        for k in list(raw) + list(explored):
+            if k[1] == 'logreducer' and 'TLN' not in k[2].split('/'):
+                part = dict(re.findall(r'(?:^|/)([LRFT])([\d.]+)(?=/|$)', k[2]))
+                for o, v in part.items():
+                    if (o, v) not in (('L', '4'), ('R', '0.001')) and (o != 'F' or v == '1') and (o != 'T' or 'F' not in part):
+                        tried.setdefault(o, set()).add(v)
+        some = []
+        if tried.get('L'):
+            some.append('header lengths of %s tokens instead of four' % listing(WORDS[int(v)] for v in sorted(tried['L'])))
+        if tried.get('R'):
+            some.append('sampling rates of %s instead of 0.001' % listing(sorted(tried['R'], key=float)))
+        if tried.get('F') or tried.get('T'):
+            some.append('%s per worker process instead of a quarter of them' % ' or '.join(
+                (['one block'] if tried.get('F') else []) + (['all blocks'] if tried.get('T') else [])))
+        rel = [r for k, v in explored.items() if k[1] == 'logreducer' and 'TLN' in k[2].split('/') for r in v]
+        claim('LogReducer stops during the training in every run in which the mining of arithmetic relations (-TL N) was requested (%d runs)'
+              % len(rel), bool(rel) and all(str(r.get('error', '')).startswith('train') for r in rel))
+        gain = [red(lr_best(d).size, lr(d).size) for d in lg]
+        if some and gain:
+            still = all(hcc(d)[0] and hcc(d)[0].size < lr_best(d).size for d in lg)
+            put('lr.best_sentence', ' We also tried %s, though not every combination on every log. The smallest archive obtained in any run, '
+                                    'those with default settings included, is %s%% to %s%% smaller than the median with default settings, '
+                                    'depending on the log%s.' % (
+                                        '; '.join(some[:-1]) + ('; and ' if len(some) > 1 else '') + some[-1],
+                                        fmt(min(gain), 1 if min(gain) < 1 else 0), fmt(max(gain), 0),
+                                        ', and larger than that of HCCLog on each of the %s logs' % WORDS[len(lg)] if still else ''))
         else:
             put('lr.best_sentence', '')
         d3 = 'ds3_nasa_aug95'
@@ -1276,7 +1344,8 @@ def main():
             put('fid.logreducer_cell', 'no (%d of %d test files)' % (le, n))
             words = {'differs': 'restored with differences', 'refused': 'refused with an error', 'unrestorable': 'compressed but not restorable',
                      'crash': 'ended by a crash of the tool', 'hang': 'stopped at the time limit', 'exact': 'restored exactly'}
-            t = 'LogReducer restores %s of the %d files byte for byte' % ('none' if le == 0 else 'only %d' % le, n)
+            t = 'With its default settings and one training sample per file, LogReducer restores %s of the %d files byte for byte' % (
+                'none' if le == 0 else 'only %d' % le, n)
             if ctl_o.get('outcome') == 'differs':
                 t += '; even in the unmodified sample, which is not counted among the %d, %s of the %s lines come back changed' % (
                     n, fmt(ctl_o.get('diff_lines', 0), 0), fmt(ctl_o.get('src_lines', 0), 0))
@@ -1300,7 +1369,7 @@ def main():
                       % (len(beyond), '; '.join(top[:-1]), top[-1]))
             put('fid.lr_paragraph', t)
             put('fid.lr_beyond_classes', '; '.join('%s (%d)' % kv for kv in sorted(cls.items(), key=lambda kv: -kv[1])))
-            put('abs.fidelity_sentence', 'HCCLog restores all of %d irregular test files, CLP %d of the %d fixed in advance and none of %s '
+            put('abs.fidelity_sentence', 'HCCLog restores all %d irregular test files; CLP restores %d of the %d fixed in advance and none of the %s '
                                          'added to isolate its failures.' % (n, cp_, np_, WORDS[n - np_]))
             put('fid.conclusion_sentence', 'In the fidelity test HCCLog restored all %d files exactly. CLP restored %d of the %d files that were '
                                            'fixed in advance and none of the %s that were added to isolate its failures; LogReducer restored %s of '
@@ -1309,7 +1378,7 @@ def main():
         else:
             put('fid.logreducer_exact', '—'); put('fid.logreducer_cell', 'no (logs of @tab:ratio)')
             put('fid.lr_paragraph', 'LogReducer is not part of this test: it does not restore the logs themselves (@sec:ratio).')
-            put('abs.fidelity_sentence', 'HCCLog restores all of %d irregular test files, CLP %d.' % (n, ce))
+            put('abs.fidelity_sentence', 'HCCLog restores all %d irregular test files; CLP restores %d.' % (n, ce))
             put('fid.conclusion_sentence', 'In the fidelity test HCCLog restored all %d files exactly and CLP %d.' % (n, ce))
 
     # ---- chunked mode
@@ -1347,6 +1416,8 @@ def main():
         put('sc.c256_ratio_loss_pct', fmt(red(top.ratio, whole.ratio), 1)); put('sc.c256_jmax', WORDS[jmax] if jmax < 11 else jmax, True)
         put('sc.c256_jmax_mbps', fmt(top.comp_mbps, 0), True); put('sc.c256_ratio', fmt(top.ratio, 2))
         put('sc.c256_j1_mem_mb', fmt(c256[0][1].comp_rss_MB, 0), True); put('sc.c256_jmax_mem_mb', fmt(top.comp_rss_MB, 0), True)
+        # the archive is the same whatever the number of processes, and restoration uses one: all runs measure the same
+        put('sc.c256_restore_mem_mb', fmt(max(x.decomp_rss_MB for _, x in c256), 0), True)
         put('sc.c256_jmax_speedup', fmt(whole.comp_s / top.comp_s, 1), True)
         put('sc.c256_same_speedup', fmt(c256[0][1].comp_s / top.comp_s, 1), True)
         put('sc.whole_mem_gb', fmt(whole.comp_rss_MB / 1000, 1), True)
@@ -1435,7 +1506,7 @@ def main():
         t = listing('order %s with a model of %s' % (q.split(':')[1], mem(q.split(':')[2])) for q in pp)
         impl = seven
         if params('ppmd'):
-            impl += '; pyppmd %s' % lib.get('pyppmd', '?')
+            impl += '; pyppmd %s [@pyppmd]' % lib.get('pyppmd', '?')
             t += '; through the library, %s' % listing('order %s with %s%s' % (q.split(':')[1], mem(q.split(':')[2]), where('ppmd', q))
                                                        for q in sorted(params('ppmd')))
         rows.append(['PPMd (variant H)', impl, t])
@@ -1469,7 +1540,7 @@ def main():
             for x in sorted(params('7z', lambda x: x.startswith('ppmd'), [d5])):
                 parts.append('PPMd of order %s with a model of %s' % (x.split(':')[1], mem_(x.split(':')[2])))
             count5 = sum(len(params(c, logs=[d5])) for c in ('gzip', 'bzip2', 'xz', 'zstd', 'brotli', 'ppmd', '7z'))
-            put('ds5.short_list_sentence', (' On DS-5, on which every run is long, a short list was run: %s.' % '; '.join(parts)) if count5 <= 10 else '')
+            put('ds5.short_list_sentence', (' On DS-5, on which every run is long, only the following settings were run: %s.' % '; '.join(parts)) if count5 <= 10 else '')
             claim('on DS-5 only a short list of general-purpose settings was run', count5 <= 10)
         else:
             put('ds5.short_list_sentence', '')
@@ -1501,8 +1572,8 @@ def main():
             zip7 = next((x.strip() for x in v.split(',') if '7-Zip' in x), seven)
             sd = sorted({int(m.group(1)) for q in lp for m in [re.search(r'seed(\d+)$', q)] if m and not q.startswith('best')})
             extra.append(['LogReducer', 'commit %s of its repository with a one-line correction; %s' % (commit, zip7),
-                          'default settings, with %s training samples (seeds %s)' % (WORDS[len(sd)], listing(str(x) for x in sd))
-                          if sd else 'default settings'])
+                          ('default settings, with %s training samples (seeds %s)' % (WORDS[len(sd)], listing(str(x) for x in sd))
+                           if sd else 'default settings') + ('; other settings in an exploration (@sec:threats)' if explored else '')])
         T['tools'] = T['tools_gp'] + extra + T['tools_hcclog']
 
     def scaling():
@@ -1526,12 +1597,11 @@ def main():
         claim('time and memory of the one-piece mode are linear in the size of the log (r2 above 0.99)',
               f['comp_s']['r2'] > 0.99 and f['comp_rss_MB']['r2'] > 0.99)
         if 'ds5_sis_jul18' in names:
-            gb5 = size_of('ds5_sis_jul18') / 1e9
-            need = (f['comp_rss_MB']['a'] + f['comp_rss_MB']['b'] * gb5) * MIB / 1000
+            need, share = one_piece_ds5()
             put('sc.ds5_whole_mem_gb', fmt(need, 0), True)
-            ram = env.get('ram_GB', 1e9) * 1.073741824                # env.json counts in units of 2^30 bytes
-            put('sc.ds5_whole_mem_share', fmt(100.0 * need / ram, 0), True)
-            claim('as one piece DS-5 would need more than half of the memory of the measurement machine', need > 0.5 * ram)
+            pct = fmt(100.0 * share, 0)
+            put('sc.ds5_pieces_only', ', %s%% of what the measurement machine has, so this log was compressed in pieces only'
+                % ('{?%s?}' % pct if PROV else pct) if share > 0.5 else '; it was compressed in pieces only')
         ch = next((j for j in files if j.get('opts')), None)
         if ch:
             crows = sorted(ch['rows'], key=lambda r: r['bytes'])

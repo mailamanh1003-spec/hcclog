@@ -10,8 +10,8 @@ xz pass follows. Restoring an archive gives back the input **byte for byte**, in
 invalid UTF-8, mixed line endings, and a truncated last line.
 
 On a {{ds.ds1.gb}} GB production log, version 3.1 reaches a compression ratio of {{r.ds1.hcc}} with its default
-settings. PPMd, the strongest of the general-purpose compressors we tested, reaches {{r.ds1.ppmd}}; Zstandard at its
-strongest setting {{r.ds1.zstd}}, and xz {{r.ds1.xz}}.
+settings. PPMd, the strongest of the general-purpose compressors we tested, reaches {{r.ds1.ppmd}}, and Zstandard and
+LZMA2 (the method of xz and 7-Zip) at the strongest settings that we ran on this log reach {{r.ds1.zstd}} and {{r.ds1.xz}}.
 
 ![Compression ratio against compression time on DS-1 and DS-3](paper/fig2_tradeoff.png)
 
@@ -49,7 +49,7 @@ of the final compressor alone.
 More options:
 
 ```bash
-# restore the archive in memory and compare it with the input before reporting success
+# restore the archive in memory and compare it with the input; an archive that fails is deleted
 python3 hcclog.py compress access.log access.hcc --verify
 
 # bounded memory and several processes: cut the log into 256 MiB pieces, compress them with 8 processes
@@ -97,11 +97,12 @@ hcclog.decompress_file("access.hcc", "restored.log")
 ## Results
 
 Compression ratio (input size / archive size) on six public logs. For each general-purpose compressor and for
-CLP the strongest setting that was run on the log is shown, and LogReducer with its default settings and at the
-best setting that we found; a dash means that the compressor was not run on the log. A dagger marks archives that
-do not restore the log byte for byte; a double dagger marks HCCLog archives written in 256 MiB pieces, because in
-one piece the log would need most of the memory of the measurement machine. Compressors that mix the predictions
-of many context models, such as zpaq, were not measured; they can give smaller archives, at a much lower speed.
+CLP the strongest setting that was run on the log is shown, and LogReducer with its default settings and with the
+smallest archive that we obtained from it; a dash means that the compressor was not run on the log. A dagger marks archives that
+do not restore the log byte for byte; a double dagger marks HCCLog archives written in 256 MiB pieces,
+{{r.chunk_reason}}. Compressors
+that mix the predictions of many context models, such as zpaq, were not measured; they can give smaller archives,
+at a much lower speed.
 
 | Compressor | DS-1 | DS-2 | DS-3 | DS-4 | DS-5 | FP |
 |---|---:|---:|---:|---:|---:|---:|
@@ -134,12 +135,12 @@ the figures are in [`paper/`](paper/).
 
 ## Reproducing the measurements
 
-The measurements used in the article are in `benchmarks/results/paper-2026-12/`. The tables and figures of the
+The measurements used in the article are in `{{results.dir}}/`. The tables and figures of the
 article are made from them with
 
 ```bash
-python3 paper/derive_numbers.py benchmarks/results/paper-2026-12 paper/tables.json --text paper/tables.txt
-python3 paper/make_figures.py   benchmarks/results/paper-2026-12 paper      # needs matplotlib
+python3 paper/derive_numbers.py {{results.dir}} paper/tables.json --text paper/tables.txt
+python3 paper/make_figures.py   {{results.dir}} paper      # needs matplotlib
 ```
 
 To measure everything again (hours; [benchmarks/README.md](benchmarks/README.md) lists what is needed):
@@ -162,9 +163,9 @@ python3 tests/test_roundtrip.py
 ```
 
 50 hand-made edge-case files under 24 combinations of encoder, back-end and chunking settings, random
-files, the parser against the patterns of version 2.0, archives written by version 2.0.1, damaged, truncated
-and tampered archives, and the command line. The suite runs in continuous integration on Python 3.8, 3.10,
-3.12 and 3.13.
+files, the parser against the patterns of version 2.0, archives written by versions 2.0.1 and 3.0.0, damaged,
+truncated and tampered archives, missing pieces, inputs that change while they are read, processes that are killed,
+and the command line. The suite runs in continuous integration on Python 3.8, 3.10, 3.12 and 3.13.
 
 ## Archive format and safety
 
@@ -172,7 +173,13 @@ and tampered archives, and the command line. The suite runs in continuous integr
   Python; integers are little-endian, timestamps are in UTC.
 - Archives written by HCCLog 2.0.x are still read, through a loader that accepts primitive types only, so
   opening an untrusted archive cannot execute code.
-- Output files are written under a temporary name and renamed when complete.
+- Output files are written under a temporary name (`<output>.<process number>.part`) and renamed when complete, with
+  `--verify` only after the check. Only a run that is killed from outside can leave such a file behind.
+- The input must be a file that no longer changes: compress a log after its rotation. If it grows or is cut short while
+  it is read, the tool stops with an error.
+- Every member carries the length and the checksum of its lines and, if the log was cut into pieces, its number and the
+  number of pieces. Damaged, missing, repeated and misplaced pieces are therefore reported; a piece taken from another
+  archive with as many pieces is not. Against deliberate changes, keep a digest of the log apart from the archive.
 
 ## Repository layout
 

@@ -1,19 +1,22 @@
+<!-- README.md is generated from paper/readme_template.md, see paper/README.md. Edit the template. -->
+
 # HCCLog
 
-**Schema-aware columnar compression for bit-exact archival of web access logs.**
+**Byte-exact columnar compression of web access logs with cross-field prediction.**
 
 HCCLog losslessly compresses web access logs (Common Log Format and Combined Log Format). Each line is split
 into its fields, every field is stored as a column with an encoder matched to it, and a final Zstandard or
 xz pass follows. Restoring an archive gives back the input **byte for byte**, including malformed lines,
-invalid UTF-8, mixed line endings and a truncated last line.
+invalid UTF-8, mixed line endings, and a truncated last line.
 
-On a 3.5 GB production log, version 3.0 reaches a compression ratio of 67.0. PPMd of order 32, the strongest
-of the six general-purpose compressors we tested, reaches 46.9; `zstd -19` reaches 30.9 and `xz -6` 29.0.
+On a 3.5 GB production log, version 3.1 reaches a compression ratio of 67.04 with its default
+settings. PPMd, the strongest of the general-purpose compressors we tested, reaches 47.93, and Zstandard and
+LZMA2 (the method of xz and 7-Zip) at the strongest settings that we ran on this log reach 33.54 and 30.93.
 
-![Compression ratio against compression speed on the 3.5 GB log](paper/fig2_tradeoff_ds1.png)
+![Compression ratio against compression time on DS-1 and DS-3](paper/fig2_tradeoff.png)
 
 This repository holds the tool, its tests, the description of the archive format, and the scripts and raw
-measurements behind every number of the accompanying article.
+measurements behind the tables and figures of the accompanying article.
 
 ## Install
 
@@ -40,12 +43,13 @@ Compression prints a summary such as
 `s3`, `s2` and `s0` count the lines that matched each supported shape (Combined Log Format followed by one
 more quoted field, Combined Log Format, Common Log Format). `fallback` lines matched none of them, or carry a
 timestamp that would not be reproduced exactly; they are stored verbatim. A large fallback count means an
-unsupported log dialect, not a failure: the archive is still exact, it is just compressed less.
+unsupported log dialect, not a failure: the archive is still exact, and it is then about as large as the output
+of the final compressor alone.
 
 More options:
 
 ```bash
-# restore the archive in memory and compare it with the input before reporting success
+# restore the archive in memory and compare it with the input; an archive that fails is deleted
 python3 hcclog.py compress access.log access.hcc --verify
 
 # bounded memory and several processes: cut the log into 256 MiB pieces, compress them with 8 processes
@@ -59,7 +63,7 @@ python3 hcclog.py compress access.log access.hcc --level 19          # Zstandard
 python3 hcclog.py decompress access.hcc - | grep ' 404 '
 ```
 
-From Python:
+From Python, with `hcclog.py` in the current directory or on the module path:
 
 ```python
 import hcclog
@@ -78,7 +82,7 @@ hcclog.decompress_file("access.hcc", "restored.log")
    | Field | Encoder |
    |---|---|
    | client host | rank among the 255 most recently seen hosts (one byte), otherwise a dictionary index |
-   | timestamp | seconds since the previous line (one byte, with an escape), in UTC |
+   | timestamp | seconds since the previous line in one byte, unsigned or signed, whichever needs fewer escapes |
    | URL (whole request in Common Log Format), extra field | dictionary of the values that occur at least twice; other values stored once |
    | status | one byte per line |
    | response size | predicted from the size the same request had last time with the same status; only mispredictions are stored |
@@ -92,63 +96,76 @@ hcclog.decompress_file("access.hcc", "restored.log")
 
 ## Results
 
-Compression ratio (input size / archive size) on four public logs. For Zstandard, xz/LZMA2 and Brotli the
-best ratio over all tested settings is shown; on DS-1 their slowest settings were not run.
+Compression ratio (input size / archive size) on six public logs. For each general-purpose compressor and for
+CLP the strongest setting that was run on the log is shown, and LogReducer with its default settings and with the
+smallest archive that we obtained from it; a dash means that the compressor was not run on the log. A dagger marks archives that
+do not restore the log byte for byte; a double dagger marks HCCLog archives written in 256 MiB pieces,
+because as one piece the log would need most of the memory of the measurement machine. Compressors
+that mix the predictions of many context models, such as zpaq, were not measured; they can give smaller archives,
+at a much lower speed.
 
-| Compressor | DS-1 (3.5 GB) | DS-2 (2.4 MB) | DS-3 (168 MB) | DS-4 (205 MB) |
-|---|---:|---:|---:|---:|
-| **HCCLog 3.0, default** | **67.04** | **23.95** | **36.19** | **35.18** |
-| HCCLog 3.0, Zstandard level 19 back-end | 77.02 | 26.12 | 40.06 | 38.48 |
-| HCCLog 3.0, xz preset 6 back-end | 80.41 | 28.54 | 42.99 | 41.49 |
-| HCCLog 2.0.1 | 40.64 | 21.07 | 21.09 | 20.36 |
-| PPMd, order 32 (7-Zip) | 46.91 | 27.08 | 21.61 | 21.58 |
-| Zstandard, best setting | 30.88 | 18.75 | 16.68 | 16.51 |
-| xz / LZMA2, best setting | 30.59 | 20.08 | 17.46 | 17.20 |
-| Brotli, best setting | 27.94 | 19.99 | 16.77 | 16.52 |
-| bzip2, level 9 | 24.64 | 18.35 | 17.14 | 17.16 |
-| gzip, level 9 | 13.44 | 10.55 | 10.69 | 10.50 |
-| Zstandard, level 10 | 25.58 | 16.22 | 12.95 | 12.79 |
+| Compressor | DS-1 | DS-2 | DS-3 | DS-4 | DS-5 | FP |
+|---|---:|---:|---:|---:|---:|---:|
+| gzip | 13.44 | 10.55 | 10.69 | 10.50 | 13.71 | 15.47 |
+| bzip2 | 24.64 | 18.35 | 17.14 | 17.16 | 27.52 | 28.50 |
+| LZMA2 (xz or 7-Zip) | 30.93 | 20.08 | 17.46 | 17.20 | 33.39 | 29.08 |
+| Zstandard | 33.54 | 18.76 | 16.68 | 16.52 | 35.25 | 25.93 |
+| Brotli | 27.94 | 19.99 | 16.77 | 16.52 | 32.44 | 27.76 |
+| PPMd | 47.93 | 27.08 | 21.61 | 21.58 | 55.87 | 39.72 |
+| CLP | 23.79 | 8.46 | 13.53 | 13.48 | 30.04 | 19.68 |
+| LogReducer, default | 28.90† | 16.48† | 17.15† | 16.74† | — | 27.68† |
+| LogReducer, smallest archive obtained | 28.93† | 16.56† | 20.82† | 18.82† | — | 27.89† |
+| HCCLog, default (Zstandard level 10) | 67.04 | 24.71 | 36.19 | 35.18 | 62.96‡ | 59.83 |
+| HCCLog, Zstandard level 19 | 77.07 | 26.92 | 40.04 | 38.50 | 74.24‡ | 65.64 |
+| HCCLog, xz preset 6 | **80.42** | **28.69** | **42.96** | **41.57** | **76.22**‡ | **70.78** |
 
-DS-1 is an access log of an online shop (10.4 million lines), DS-2 the Elastic `apache_logs` sample, DS-3
-and DS-4 the NASA Kennedy Space Center traces of August and July 1995.
+DS-1 is the access log of an online shop (3.5 GB, 10,365,152 lines), DS-2 the Elastic `apache_logs`
+sample (2.4 MB), DS-3 and DS-4 the NASA Kennedy Space Center traces of August and July 1995 (168 and 205 MB),
+DS-5 one month of the access log of the Charles University student information system (12.3 GB), and FP
+the log file of the Maximum Compression benchmark (20.6 MB).
 
-Time on DS-1 (Intel Xeon Platinum 8272CL, one process or thread unless noted). HCCLog and 7-Zip are timed
-as whole commands, the other compressors in-process without file I/O.
+Time and memory on DS-1, on a virtual machine with 4 cores of an Intel Core i7-13650HX processor and 8 GB of memory: with one process HCCLog compresses at 64 MB/s and restores at 202 MB/s, using 1.9 GB. Cut into pieces of 256 MiB and compressed with four processes, it reaches 212 MB/s with at most 312 MB per process, at a ratio of 57.24. Zstandard at level 19 takes 20.6 times as long as HCCLog to compress the same log, and xz at preset 6 6.4 times. These times and memory figures are provisional: they were measured on a small virtual machine. Sizes and ratios do not depend on the machine.
 
-| Compressor | Archive (bytes) | Ratio | Compression (s) | MB/s | Decompression (s) |
-|---|---:|---:|---:|---:|---:|
-| **HCCLog 3.0, default** | 52,241,205 | 67.04 | 112.6 | 31.1 | 43.5 |
-| HCCLog 3.0, 256 MiB pieces, 8 processes | 61,186,656 | 57.24 | 17.8 | 196.9 | 43.9 |
-| HCCLog 2.0.1 | 86,179,838 | 40.64 | 326.9 | 10.7 | 55.2 |
-| 7-Zip, PPMd order 32 | 74,656,265 | 46.91 | 160.4 | 21.8 | 170.4 |
-| 7-Zip, LZMA2 Ultra, 12 threads | 114,498,623 | 30.59 | 182.2 | 19.2 | 13.0 |
-| Zstandard 19 | 113,411,979 | 30.88 | 1,881.8 | 1.9 | 1.7 |
-| xz 6 | 120,946,416 | 28.96 | 510.5 | 6.9 | 11.3 |
-| Zstandard 10 | 136,937,166 | 25.58 | 44.0 | 79.7 | 1.4 |
-
-An ablation (which encoder contributes what) and the other datasets are in
-[`paper/tables.txt`](paper/tables.txt); the figures are in [`paper/`](paper/).
+The article's other tables (statistics of the fields, fidelity of CLP and LogReducer, comparison with field
+merging, ablation with time and memory, chunking, and scaling) are in [`paper/tables.txt`](paper/tables.txt);
+the figures are in [`paper/`](paper/).
 
 ## Limitations
 
-- HCCLog is pure Python. One process handles about 31 MB/s, against 80 MB/s for `zstd -10`, and
-  decompression is far slower than that of LZ-based formats. Parsing takes about three quarters of the time.
+- HCCLog is pure Python. With the default settings parsing takes most of the compression time, and restoration
+  needs several times the processor time of LZ-based formats.
 - The advantage needs enough data. On the 2.4 MB sample PPMd is better than the default configuration; only
   the xz back-end exceeds it.
-- Without `--chunk-mb` the memory needed grows with the input (0.7 to 1.1 times its size in our runs).
-- Only the three shapes above are parsed. Other formats are stored correctly but gain little.
-- The gain from predicting user agents and referrers was observed on one large log only.
-- We have not run parser-based log compressors (CLP, LogReducer, LogShrink, Logzip) on these logs.
+- Without `--chunk-mb` the memory needed grows with the input: it is about half the size of the 3.5 GB log
+  and nearly the size of the log for the two NASA logs of about 200 MB. With it, memory is bounded and the archive
+  is larger, because every piece starts with empty dictionaries and prediction tables.
+- Only the three shapes above are parsed. Other formats are stored correctly but gain nothing over the final
+  compressor alone.
+- Predicting user agents and referrers helps only where a log records them together with a client address.
+- An archive cannot be searched without restoring it. Tools such as CLP are built for that.
 
 ## Reproducing the measurements
 
+The measurements used in the article are in `benchmarks/results/paper-2026-12/`. The tables and figures of the
+article are made from them with
+
 ```bash
-bash benchmarks/run_all.sh                                                   # five to six hours, see benchmarks/README.md
-python3 paper/derive_numbers.py benchmarks/run/results paper/tables.json     # the tables and quoted numbers
-python3 paper/make_figures.py   benchmarks/run/results paper                 # Figures 2 and 3
+python3 paper/derive_numbers.py benchmarks/results/paper-2026-12 paper/tables.json --text paper/tables.txt
+python3 paper/make_figures.py   benchmarks/results/paper-2026-12 paper      # needs matplotlib
 ```
 
-The measurements used in the article are in `benchmarks/results/paper-2026-11/`.
+To measure everything again (hours; [benchmarks/README.md](benchmarks/README.md) lists what is needed):
+
+```bash
+bash benchmarks/download_datasets.sh all                     # the six logs, checked against their sizes and SHA-256
+RES=benchmarks/run/my_results bash benchmarks/run_all.sh     # the measurements, in a results directory of your own
+```
+
+Sizes, ratios and fidelity outcomes do not depend on the machine; `env.json` in the results directory says on
+which machine the times and the memory were measured and whether they are final. Sizes do depend on the versions
+of the compression libraries. The numbers above were obtained with zstandard 0.25.0 (libzstd 1.5.7); with
+zstandard 0.23.0 (libzstd 1.5.6) the default archives of DS-2, DS-3 and FP are 0.2% to 2.4% larger. Either
+version restores the archives of the other.
 
 ## Tests
 
@@ -156,10 +173,10 @@ The measurements used in the article are in `benchmarks/results/paper-2026-11/`.
 python3 tests/test_roundtrip.py
 ```
 
-48 hand-made edge-case files under 22 combinations of encoder, back-end and chunking settings, random
-files, the parser against the patterns of version 2.0, archives written by version 2.0.1, damaged, truncated
-and tampered archives, and the command line. The suite runs in continuous integration on Python 3.8, 3.10,
-3.12 and 3.13.
+50 hand-made edge-case files under 24 combinations of encoder, back-end and chunking settings, random
+files, the parser against the patterns of version 2.0, archives written by versions 2.0.1 and 3.0.0, damaged,
+truncated and tampered archives, missing pieces, inputs that change while they are read, processes that are killed,
+and the command line. The suite runs in continuous integration on Python 3.8, 3.10, 3.12 and 3.13.
 
 ## Archive format and safety
 
@@ -167,7 +184,13 @@ and tampered archives, and the command line. The suite runs in continuous integr
   Python; integers are little-endian, timestamps are in UTC.
 - Archives written by HCCLog 2.0.x are still read, through a loader that accepts primitive types only, so
   opening an untrusted archive cannot execute code.
-- Output files are written under a temporary name and renamed when complete.
+- Output files are written under a temporary name (`<output>.<process number>.part`) and renamed when complete, with
+  `--verify` only after the check. Only a run that is killed from outside can leave such a file behind.
+- The input must be a file that no longer changes: compress a log after its rotation. If it grows or is cut short while
+  it is read, the tool stops with an error.
+- Every member carries the length and the checksum of its lines and, if the log was cut into pieces, its number and the
+  number of pieces. Damaged, missing, repeated and misplaced pieces are therefore reported; a piece taken from another
+  archive with as many pieces is not. Against deliberate changes, keep a digest of the log apart from the archive.
 
 ## Repository layout
 
@@ -176,7 +199,7 @@ hcclog.py                 the tool (single file)
 FORMAT.md                 archive format
 CHANGELOG.md              what changed between versions
 tests/test_roundtrip.py   test suite (run in CI)
-benchmarks/               measurement scripts, the previous release used as a baseline, raw results
+benchmarks/               measurement scripts, a copy of release 2.0.1 for comparison, raw results
 paper/                    scripts that derive the article's tables and draw its figures
 examples/sample.log       tiny sample input
 CITATION.cff              citation metadata
@@ -184,8 +207,9 @@ CITATION.cff              citation metadata
 
 ## Citation
 
-If you use HCCLog, please cite the accompanying article and/or the archived release (`CITATION.cff`).
-Release 3.0.0 is archived at <https://doi.org/10.5281/zenodo.24593433>, release 2.0.1 at
+If you use HCCLog, please cite the accompanying article and the version of the tool that you used
+([CITATION.cff](CITATION.cff)). The code in this repository is version 3.1.0, which has not been released yet.
+Two releases are archived: 3.0.0 at <https://doi.org/10.5281/zenodo.24593433> and 2.0.1 at
 <https://doi.org/10.5281/zenodo.22637462>.
 
 ## License

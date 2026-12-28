@@ -4,7 +4,8 @@
 usage: make_figures.py RESULTS_DIR OUT_DIR
        e.g.  python3 paper/make_figures.py benchmarks/results/paper-2026-12 paper
 
-fig2_tradeoff   compression ratio against compression time, every tool and setting, on DS-1 and DS-3
+fig2_tradeoff   compression ratio against compression time, the levels of every tool with one thread, without
+                the settings for long windows, on DS-1 and DS-3
 fig3_restore    compression ratio against the processor time of restoration on DS-1
 fig4_scaling    compression time and peak memory of HCCLog on prefixes of DS-1, as one piece and in pieces
 Each figure is written as .png (600 dpi) and .pdf. A figure whose measurements are not in RESULTS_DIR is skipped.
@@ -34,7 +35,7 @@ plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 7.5, 'axes.edgec
                      'pdf.fonttype': 42})
 RING = dict(markeredgecolor='white', markeredgewidth=0.9)
 
-LEVEL = re.compile(r'^\d+e?$')            # a plain level: one thread, default window
+LEVEL = re.compile(r'^\d+e?$')            # a plain level: one thread, no long window
 
 
 def order(param):
@@ -171,12 +172,12 @@ def main():
     # ---- Figure 2: ratio against compression time
     todo = [(d, t, lab) for d, t, lab in (
         ('ds1_kaggle', 'DS-1 (online shop, %s)',
-         {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, 6, 0, 'left'), 'Brotli': (-1, 0, -9, 'center'), 'xz': (-1, 0, 9, 'center'),
+         {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, 6, 0, 'left'), 'Brotli': (-1, -11, -8, 'center'), 'xz': (-1, 0, 9, 'center'),
           'Zstandard': (-1, 6, 0, 'left'), 'PPMd': (-1, 6, 0, 'left'), 'CLP': (-1, 6, -2, 'left'),
           'LogReducer': (0, -4, 9, 'right'), 'HCCLog': (0, -7, 6, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}),
         ('ds3_nasa_aug95', 'DS-3 (NASA, August 1995, %s)',
-         {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, -5, 5, 'right'), 'Brotli': (-1, 0, -10, 'center'), 'xz': (-1, 6, 3, 'left'),
-          'Zstandard': (-1, 7, 0, 'left'), 'PPMd': (-1, 6, 2, 'left'), 'CLP': (-1, 5, -6, 'left'),
+         {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, -5, 5, 'right'), 'Brotli': (-1, 6, 0, 'left'), 'xz': (-1, 6, 3, 'left'),
+          'Zstandard': (-1, 0, -10, 'center'), 'PPMd': (-1, 6, 2, 'left'), 'CLP': (-1, 5, -6, 'left'),
           'LogReducer': (0, 3, 9, 'left'), 'HCCLog': (0, -7, 6, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}),
     ) if has(A, d)]
     if not todo:
@@ -185,9 +186,9 @@ def main():
         if len(todo) < 2:
             print('Figure 2 has one panel only: %s was not measured' % ('DS-3' if todo[0][0] == 'ds1_kaggle' else 'DS-1'))
         fig, axes = plt.subplots(1, len(todo), figsize=(7.16, 3.5), squeeze=False)
-        for ax, (d, title, lab) in zip(axes[0], todo):
+        for ax, (d, title, lab), part in zip(axes[0], todo, 'ab'):
             panel(ax, A, raw, d, 'comp_s', lab, title % gb(d))
-            style(ax, 'Compression time, s (log scale)')
+            style(ax, 'Compression time (s)' + ('\n(%s)' % part if len(todo) > 1 else ''))
             ax.set_ylim(bottom=0)
         axes[0][0].set_ylabel('Compression ratio')
         legend(fig, 1.10, 5)
@@ -204,7 +205,7 @@ def main():
                'Zstandard': (-1, -5, 9, 'left'), 'PPMd': (-1, -7, 2, 'right'), 'CLP': (-1, 6, 0, 'left'),
                'LogReducer': (0, 7, 0, 'left'), 'HCCLog': (0, -7, 0, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}
         panel(ax, A, raw, d, 'decomp_cpu_s', lab, 'DS-1 (%s)' % gb(d))
-        style(ax, 'Restoration, processor time in s (log scale)', right=0.12)
+        style(ax, 'Processor time of restoration (s)', right=0.12)
         ax.set_ylim(bottom=0); ax.set_ylabel('Compression ratio')
         fig.tight_layout()
         save(fig, out, 'fig3_restore')
@@ -232,11 +233,11 @@ def main():
                 ax.plot(xs, [r[key] * f for r in j['rows']], **look)
         fig.legend(handles=handles, loc='upper center', ncol=2, frameon=False, fontsize=7, labelcolor=INK2,
                    bbox_to_anchor=(0.5, 1.07), columnspacing=1.6, handlelength=2.6)
-        for ax, yl in ((axes[0], 'Compression time, s'), (axes[1], 'Peak memory, GB')):
+        for ax, yl, part in ((axes[0], 'Compression time (s)', 'a'), (axes[1], 'Peak memory (GB)', 'b')):
             ax.grid(True, color=GRID, linewidth=0.6); ax.set_axisbelow(True)
             for s in ('top', 'right'):
                 ax.spines[s].set_visible(False)
-            ax.set_xlabel('Size of the log, GB'); ax.set_ylabel(yl); ax.set_ylim(bottom=0); ax.set_xlim(left=0)
+            ax.set_xlabel('Size of the log (GB)\n(%s)' % part); ax.set_ylabel(yl); ax.set_ylim(bottom=0); ax.set_xlim(left=0)
             ax.xaxis.set_major_locator(MultipleLocator(1))
             ax.tick_params(length=2.5, width=0.6)
         fig.tight_layout(w_pad=1.0)
