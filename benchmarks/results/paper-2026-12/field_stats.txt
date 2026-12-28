@@ -1,0 +1,445 @@
+HCCLog field statistics (benchmarks/field_stats.py). All shares and entropies are over the lines that HCCLog
+stores field by field; the entropies are plug-in estimates in bits per line. Definitions are in the script.
+
+Summary
+   log                     parsed    sep. | H(size) H(s|r,s) key once     hit     new changed |  ua hit     new changed | ref hit     new changed | host r0 escaped |   dt<0
+   ds1_kaggle          10,365,077   6.51% |  11.254    0.477    7.05%  82.38%   8.94%   8.69% |  92.36%   2.49%   5.14% |  84.44%   2.49%  13.06% |  32.04%   4.34% |  0.00%
+   ds2_apache               9,999   8.01% |   7.053    0.030    9.74%  82.05%  16.93%   1.02% |  77.16%  17.53%   5.31% |  62.69%  17.53%  19.78% |  56.87%  19.96% | 49.16%
+   ds3_nasa_aug95       1,569,880  10.29% |   7.550    0.408    0.55%  95.79%   1.12%   3.09% |       -       -       - |       -       -       - |  27.50%   8.71% |  0.00%
+   ds4_nasa_jul95       1,891,700  10.14% |   8.104    0.707    0.65%  94.79%   1.25%   3.96% |       -       -       - |       -       -       - |  19.93%   8.47% |  0.00%
+   ds5_sis_jul18       38,083,632   5.88% |   6.740    0.188    8.98%  83.34%  11.22%   5.43% |  98.10%   0.44%   1.46% |  82.19%   0.44%  17.37% |  33.14%   1.60% |  0.01%
+   ds_fp                  109,471  10.09% |   7.058    0.005    0.25%  98.90%   0.95%   0.16% |  93.87%   4.55%   1.58% |  69.99%   4.55%  25.47% |  63.80%   5.56% |  0.00%
+   sep.: share of the bytes that are separators. H(size), H(s|r,s): entropy of the size, and of the size given the
+   request and the status; key once: lines whose (request, status) occurs once. hit / new / changed: the last-value
+   predictor of the size, of the user agent and of the referrer. host r0 / escaped: lines whose host is at rank 0 /
+   not among the 255 most recent. dt<0: negative timestamp differences.
+
+==============================================================================================================================
+ds1_kaggle    ds1_access.log    3,502,440,823 bytes    sha256 552fedf1865952f600d72675d88000c63162d63f080e52f667282bb689d75112
+HCCLog 3.1.0    measured 2026-12-27    checked against the tool (--check): no
+
+a. lines and timestamps
+   lines           10,365,152   337.90 bytes per line
+   parsed          10,365,077   99.9993% of the lines    (S3 10,365,077, S2 0, S0 0)
+   verbatim                75   0.0007% of the lines, 0.0043% of the bytes    (no schema 75, timestamp not reproduced 0)
+   first timestamp  22/Jan/2019:03:56:14 +0330    last  26/Jan/2019:20:29:13 +0330
+   earliest  2019-01-22 00:26:14 UTC    latest  2019-01-26 16:59:13 UTC    span 4.69 days
+   differences between the timestamps of successive parsed lines, in seconds (10,365,076 differences, 0.239 bits each)
+       negative: 0.00%    0: 96.14%    1: 3.82%    2 to 254: 0.04%    255 or more: 0.00%
+   escapes over the whole file: unsigned code (delta8) 2 = 0.0000% of the lines, signed code (sdelta8) 1 = 0.0000%; the tool stores sdelta8
+
+b, c. fields of the parsed lines: bytes, distinct values, values that occur once, order-0 entropy
+   field                              lines           bytes    share  per line    distinct        once of values  of lines  bits/line
+   host                          10,365,077     131,431,938    3.75%     12.68     258,594      93,494    36.15%     0.90%     14.911
+   ident                         10,365,077      10,365,077    0.30%      1.00           1           0     0.00%     0.00%      0.000
+   user                          10,365,077      10,365,085    0.30%      1.00           2           0     0.00%     0.00%      0.000
+   timestamp                     10,365,077     269,492,002    7.69%     26.00     400,109      11,658     2.91%     0.11%     18.115
+   method                        10,365,077      31,317,861    0.89%      3.02          19           2    10.53%     0.00%      0.137
+   url                           10,365,077     695,748,742   19.87%     67.12     893,054     700,736    78.47%     6.76%     13.116
+   protocol                      10,365,077      82,920,781    2.37%      8.00           4           2    50.00%     0.00%      0.001
+   status                        10,365,077      31,095,231    0.89%      3.00          15           0     0.00%     0.00%      0.550
+   size                          10,365,077      40,649,796    1.16%      3.92      69,707      15,972    22.91%     0.15%     11.254
+   referrer                      10,365,077     815,204,482   23.28%     78.65     103,238      22,319    21.62%     0.22%     10.327
+   user_agent                    10,365,077   1,145,022,712   32.69%    110.47      28,344       6,851    24.17%     0.07%      8.617
+   extra                         10,365,077      10,644,122    0.30%      1.03       1,558         518    33.25%     0.01%      0.045
+   separators                                   228,031,694    6.51%     22.00
+     blanks between fields                       93,285,693    2.66%
+     blanks inside the request                    20,730,154    0.59%
+     brackets                                    20,730,154    0.59%
+     quotes                                      82,920,616    2.37%
+     line endings                                10,365,077    0.30%
+   total                                      3,502,289,523  100.00%    337.89
+   sum of the field entropies: 77.074 bits per line; 59.198 with the timestamp taken as its difference from the line before
+   most frequent values of the status: 200 92.42%    304 3.28%    302 1.93%    404 1.01%    301 0.65%    499 0.49%    500 0.14%    403 0.05%    502 0.01%    400 0.01%    401 0.00%    408 0.00%
+   most frequent value of a field, with the share of the lines that carry it
+     ident         100.00%   -
+     user          100.00%   -
+     method         98.31%   GET
+     url             3.40%   /settings/logo
+     protocol       99.99%   HTTP/1.1
+     status         92.42%   200
+     size            7.43%   0
+     referrer       15.88%   -
+     user_agent      7.20%   Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/71.0.3578.98...
+     extra          99.77%   -
+
+d, e. a field against a key: empirical entropy and the last-value predictor (894,001 distinct requests)
+   field | key                                  lines     H(Y)   H(Y|K)        keys  key once    H rep.      hit  new key  changed    h(m)
+   size | request,status        tool       10,365,077   11.254    0.477     926,520     7.05%     0.513   82.38%    8.94%    8.69%   0.672
+   size | request               variant    10,365,077   11.254    0.609     894,001     6.76%     0.653   79.40%    8.63%   11.97%   0.734
+   size | host                  control    10,365,077   11.254    6.685     258,594     0.90%     6.745    6.69%    2.49%   90.81%   0.354
+   size | status                control    10,365,077   11.254   10.856          15     0.00%    10.856    8.14%    0.00%   91.86%   0.407
+   size | previous line         other      10,365,077   11.254   11.254           1     0.00%    11.254    2.53%    0.00%   97.47%   0.170
+   user_agent | host            tool       10,365,077    8.617    0.355     258,594     0.90%     0.359   92.36%    2.49%    5.14%   0.389
+   user_agent | request         control    10,365,077    8.617    5.728     894,001     6.76%     6.143   12.49%    8.63%   78.89%   0.543
+   user_agent | previous line   other      10,365,077    8.617    8.617           1     0.00%     8.617   33.63%    0.00%   66.37%   0.921
+   referrer | host              tool       10,365,077   10.327    2.110     258,594     0.90%     2.129   84.44%    2.49%   13.06%   0.624
+   referrer | status            control    10,365,077   10.327   10.161          15     0.00%    10.161   38.14%    0.00%   61.86%   0.959
+   referrer | request           other      10,365,077   10.327    4.544     894,001     6.76%     4.874   27.42%    8.63%   63.95%   0.847
+   referrer | previous line     other      10,365,077   10.327   10.327           1     0.00%    10.327   34.61%    0.00%   65.39%   0.931
+   tool: a predictor of HCCLog; variant: its key without the status; control: a key that should explain little.
+   H(Y), H(Y|K): bits per line. key once: lines whose key occurs on no other line (they add nothing to H(Y|K)).
+   H rep.: H(Y|K) per line whose key occurs at least twice. hit, new key, changed: the lines the predictor gets
+   right, those with a key not seen before, those whose value differs from the last one seen with the key.
+   h(m): entropy of the flags in bits per line, m = new key + changed.
+   how many lines back the line lies whose value a hit repeats (the latest earlier line with the same key), share of the hits
+   field | key                                  1     2-10   11-100     -1e3     -1e4     -1e5     -1e6     -1e7     >1e7
+   size | request,status                    0.40%    3.67%   15.53%   25.76%   24.66%   19.85%    8.42%    1.71%    0.00%
+   size | request                           0.41%    3.76%   15.14%   25.26%   25.01%   20.29%    8.51%    1.61%    0.00%
+   user_agent | host                       34.38%   34.47%   19.80%    7.88%    2.35%    0.78%    0.25%    0.08%    0.00%
+   referrer | host                         35.66%   35.27%   18.94%    7.24%    1.88%    0.69%    0.24%    0.07%    0.00%
+
+f. recency rank of the client host (258,594 distinct hosts)
+   rank 0: 32.04%    rank 1 to 15: 49.53%    rank 16 to 254: 14.09%    escaped (not among the 255 most recent hosts): 4.34%
+   escaped with a list of  15 hosts: 19.29%    63 hosts: 7.71%    255 hosts: 4.34%    1023 hosts: 3.49%    4095 hosts: 3.01%    any length: 2.49%
+
+==============================================================================================================================
+ds2_apache    ds2_apache_logs.txt    2,370,789 bytes    sha256 f15c31e905f86c7b4b6ab44aee74d0a2086dce89f010187d983edea7ef0364ef
+HCCLog 3.1.0    measured 2026-12-27    checked against the tool (--check): yes
+
+a. lines and timestamps
+   lines               10,000   237.08 bytes per line
+   parsed               9,999   99.9900% of the lines    (S3 0, S2 9,999, S0 0)
+   verbatim                 1   0.0100% of the lines, 0.0077% of the bytes    (no schema 1, timestamp not reproduced 0)
+   first timestamp  17/May/2015:10:05:03 +0000    last  20/May/2015:21:05:15 +0000
+   earliest  2015-05-17 10:05:00 UTC    latest  2015-05-20 21:05:59 UTC    span 3.46 days
+   differences between the timestamps of successive parsed lines, in seconds (9,998 differences, 6.661 bits each)
+       negative: 49.16%    0: 0.00%    1: 1.66%    2 to 254: 48.35%    255 or more: 0.83%
+   escapes over the whole file: unsigned code (delta8) 4,999 = 49.9950% of the lines, signed code (sdelta8) 84 = 0.8401%; the tool stores sdelta8
+
+b, c. fields of the parsed lines: bytes, distinct values, values that occur once, order-0 entropy
+   field                              lines           bytes    share  per line    distinct        once of values  of lines  bits/line
+   host                               9,999         129,860    5.48%     12.99       1,753         680    38.79%     6.80%      9.191
+   ident                              9,999           9,999    0.42%      1.00           1           0     0.00%     0.00%      0.000
+   user                               9,999           9,999    0.42%      1.00           1           0     0.00%     0.00%      0.000
+   timestamp                          9,999         259,974   10.97%     26.00       4,362       1,345    30.83%    13.45%     11.896
+   method                             9,999          30,048    1.27%      3.01           4           1    25.00%     0.01%      0.047
+   url                                9,999         322,987   13.62%     32.30       1,498         815    54.41%     8.15%      7.598
+   protocol                           9,999          79,992    3.37%      8.00           2           0     0.00%     0.00%      0.366
+   status                             9,999          29,997    1.27%      3.00           8           0     0.00%     0.00%      0.579
+   size                               9,999          43,215    1.82%      4.32       1,016         446    43.90%     4.46%      7.053
+   referrer                           9,999         368,140   15.53%     36.82         628         380    60.51%     3.80%      4.674
+   user_agent                         9,999         896,414   37.81%     89.65         558         197    35.30%     1.97%      6.908
+   separators                                       189,981    8.01%     19.00
+     blanks between fields                           79,992    3.37%
+     blanks inside the request                        19,998    0.84%
+     brackets                                        19,998    0.84%
+     quotes                                          59,994    2.53%
+     line endings                                     9,999    0.42%
+   total                                          2,370,606  100.00%    237.08
+   sum of the field entropies: 48.312 bits per line; 43.077 with the timestamp taken as its difference from the line before
+   most frequent values of the status: 200 91.26%    304 4.45%    404 2.13%    301 1.64%    206 0.45%    500 0.03%    403 0.02%    416 0.02%
+   most frequent value of a field, with the share of the lines that carry it
+     ident         100.00%   -
+     user          100.00%   -
+     method         99.52%   GET
+     url             8.07%   /favicon.ico
+     protocol       93.00%   HTTP/1.1
+     status         91.26%   200
+     size            7.89%   3638
+     referrer       40.72%   -
+     user_agent     10.44%   Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/32.0.1700.107 Safa...
+
+d, e. a field against a key: empirical entropy and the last-value predictor (1,516 distinct requests)
+   field | key                                  lines     H(Y)   H(Y|K)        keys  key once    H rep.      hit  new key  changed    h(m)
+   size | request,status        tool            9,999    7.053    0.030       1,693     9.74%     0.033   82.05%   16.93%    1.02%   0.679
+   size | request               variant         9,999    7.053    0.171       1,516     8.28%     0.187   79.57%   15.16%    5.27%   0.730
+   size | host                  control         9,999    7.053    2.989       1,753     6.80%     3.207   13.30%   17.53%   69.17%   0.566
+   size | status                control         9,999    7.053    6.551           8     0.00%     6.551    7.71%    0.08%   92.21%   0.392
+   size | previous line         other           9,999    7.053    7.053           1     0.00%     7.053    5.39%    0.01%   94.60%   0.303
+   user_agent | host            tool            9,999    6.908    0.151       1,753     6.80%     0.162   77.16%   17.53%    5.31%   0.775
+   user_agent | request         control         9,999    6.908    3.527       1,516     8.28%     3.845   15.62%   15.16%   69.22%   0.625
+   user_agent | previous line   other           9,999    6.908    6.908           1     0.00%     6.908   57.83%    0.01%   42.16%   0.982
+   referrer | host              tool            9,999    4.674    0.828       1,753     6.80%     0.889   62.69%   17.53%   19.78%   0.953
+   referrer | status            control         9,999    4.674    4.508           8     0.00%     4.508   59.73%    0.08%   40.19%   0.973
+   referrer | request           other           9,999    4.674    1.670       1,516     8.28%     1.821   45.90%   15.16%   38.93%   0.995
+   referrer | previous line     other           9,999    4.674    4.674           1     0.00%     4.674   60.57%    0.01%   39.42%   0.968
+   tool: a predictor of HCCLog; variant: its key without the status; control: a key that should explain little.
+   H(Y), H(Y|K): bits per line. key once: lines whose key occurs on no other line (they add nothing to H(Y|K)).
+   H rep.: H(Y|K) per line whose key occurs at least twice. hit, new key, changed: the lines the predictor gets
+   right, those with a key not seen before, those whose value differs from the last one seen with the key.
+   h(m): entropy of the flags in bits per line, m = new key + changed.
+   how many lines back the line lies whose value a hit repeats (the latest earlier line with the same key), share of the hits
+   field | key                                  1     2-10   11-100     -1e3     -1e4     -1e5     -1e6     -1e7     >1e7
+   size | request,status                    2.61%   21.53%   39.91%   24.22%   11.74%    0.00%    0.00%    0.00%    0.00%
+   size | request                           2.69%   22.21%   40.31%   24.16%   10.63%    0.00%    0.00%    0.00%    0.00%
+   user_agent | host                       72.92%    6.52%   10.60%    7.00%    2.96%    0.00%    0.00%    0.00%    0.00%
+   referrer | host                         65.03%    7.79%   14.85%    8.50%    3.83%    0.00%    0.00%    0.00%    0.00%
+
+f. recency rank of the client host (1,753 distinct hosts)
+   rank 0: 56.87%    rank 1 to 15: 13.53%    rank 16 to 254: 9.64%    escaped (not among the 255 most recent hosts): 19.96%
+   escaped with a list of  15 hosts: 29.92%    63 hosts: 23.47%    255 hosts: 19.96%    1023 hosts: 17.88%    4095 hosts: 17.53%    any length: 17.53%
+
+==============================================================================================================================
+ds3_nasa_aug95    ds3_nasa_aug95.log    167,813,770 bytes    sha256 c656a5665fcf9c8442bc9e09762de1411f1b97e7bbee65803c6738cdde4cf302
+HCCLog 3.1.0    measured 2026-12-27    checked against the tool (--check): yes
+
+a. lines and timestamps
+   lines            1,569,898   106.89 bytes per line
+   parsed           1,569,880   99.9989% of the lines    (S3 0, S2 0, S0 1,569,880)
+   verbatim                18   0.0011% of the lines, 0.0013% of the bytes    (no schema 18, timestamp not reproduced 0)
+   first timestamp  01/Aug/1995:00:00:01 -0400    last  31/Aug/1995:23:59:53 -0400
+   earliest  1995-08-01 04:00:01 UTC    latest  1995-09-01 03:59:53 UTC    span 31.00 days
+   differences between the timestamps of successive parsed lines, in seconds (1,569,879 differences, 2.422 bits each)
+       negative: 0.00%    0: 37.85%    1: 31.68%    2 to 254: 30.47%    255 or more: 0.00%
+   escapes over the whole file: unsigned code (delta8) 48 = 0.0031% of the lines, signed code (sdelta8) 69 = 0.0044%; the tool stores delta8
+
+b, c. fields of the parsed lines: bytes, distinct values, values that occur once, order-0 entropy
+   field                              lines           bytes    share  per line    distinct        once of values  of lines  bits/line
+   host                           1,569,880      28,421,402   16.94%     18.10      75,059       5,381     7.17%     0.34%     14.600
+   ident                          1,569,880       1,569,880    0.94%      1.00           1           0     0.00%     0.00%      0.000
+   user                           1,569,880       1,569,880    0.94%      1.00           1           0     0.00%     0.00%      0.000
+   timestamp                      1,569,880      40,816,880   24.32%     26.00     975,712     617,271    63.26%    39.32%     19.670
+   request                        1,569,880      67,602,023   40.28%     43.06      16,331       8,292    50.77%     0.53%      7.813
+   status                         1,569,880       4,709,640    2.81%      3.00           8           0     0.00%     0.00%      0.599
+   size                           1,569,880       5,853,136    3.49%      3.73       7,624       3,132    41.08%     0.20%      7.550
+   separators                                    17,268,680   10.29%     11.00
+     blanks between fields                        9,419,280    5.61%
+     blanks inside the request                             0    0.00%
+     brackets                                     3,139,760    1.87%
+     quotes                                       3,139,760    1.87%
+     line endings                                 1,569,880    0.94%
+   total                                        167,811,521  100.00%    106.89
+   sum of the field entropies: 50.232 bits per line; 32.984 with the timestamp taken as its difference from the line before
+   most frequent values of the status: 200 89.11%    304 8.54%    302 1.69%    404 0.64%    403 0.01%    501 0.00%    400 0.00%    500 0.00%
+   most frequent value of a field, with the share of the lines that carry it
+     ident         100.00%   -
+     user          100.00%   -
+     request         6.17%   GET /images/NASA-logosmall.gif HTTP/1.0
+     status         89.11%   200
+     size            8.94%   0
+
+d, e. a field against a key: empirical entropy and the last-value predictor (16,331 distinct requests)
+   field | key                                  lines     H(Y)   H(Y|K)        keys  key once    H rep.      hit  new key  changed    h(m)
+   size | request,status        tool        1,569,880    7.550    0.408      17,536     0.55%     0.410   95.79%    1.12%    3.09%   0.252
+   size | request               variant     1,569,880    7.550    0.780      16,331     0.53%     0.784   81.80%    1.04%   17.16%   0.684
+   size | host                  control     1,569,880    7.550    4.375      75,059     0.34%     4.390    8.12%    4.78%   87.10%   0.406
+   size | status                control     1,569,880    7.550    6.983           8     0.00%     6.983   10.82%    0.00%   89.18%   0.494
+   size | previous line         other       1,569,880    7.550    7.550           1     0.00%     7.550    5.07%    0.00%   94.93%   0.289
+   tool: a predictor of HCCLog; variant: its key without the status; control: a key that should explain little.
+   H(Y), H(Y|K): bits per line. key once: lines whose key occurs on no other line (they add nothing to H(Y|K)).
+   H rep.: H(Y|K) per line whose key occurs at least twice. hit, new key, changed: the lines the predictor gets
+   right, those with a key not seen before, those whose value differs from the last one seen with the key.
+   h(m): entropy of the flags in bits per line, m = new key + changed.
+   how many lines back the line lies whose value a hit repeats (the latest earlier line with the same key), share of the hits
+   field | key                                  1     2-10   11-100     -1e3     -1e4     -1e5     -1e6     -1e7     >1e7
+   size | request,status                    0.98%   11.08%   40.97%   27.08%   14.12%    4.55%    1.20%    0.02%    0.00%
+   size | request                           1.15%   12.78%   40.95%   24.81%   14.35%    4.71%    1.23%    0.03%    0.00%
+
+f. recency rank of the client host (75,059 distinct hosts)
+   rank 0: 27.50%    rank 1 to 15: 53.37%    rank 16 to 254: 10.42%    escaped (not among the 255 most recent hosts): 8.71%
+   escaped with a list of  15 hosts: 19.97%    63 hosts: 10.55%    255 hosts: 8.71%    1023 hosts: 7.68%    4095 hosts: 6.75%    any length: 4.78%
+
+==============================================================================================================================
+ds4_nasa_jul95    ds4_nasa_jul95.log    205,242,368 bytes    sha256 96551161b5bdcaacbc3c17fa108191c478fb35dfe87895c16e34a8f6552bf29a
+HCCLog 3.1.0    measured 2026-12-27    checked against the tool (--check): yes
+
+a. lines and timestamps
+   lines            1,891,715   108.50 bytes per line
+   parsed           1,891,700   99.9992% of the lines    (S3 0, S2 0, S0 1,891,700)
+   verbatim                15   0.0008% of the lines, 0.0007% of the bytes    (no schema 15, timestamp not reproduced 0)
+   first timestamp  01/Jul/1995:00:00:01 -0400    last  28/Jul/1995:13:32:25 -0400
+   earliest  1995-07-01 04:00:01 UTC    latest  1995-07-28 17:32:25 UTC    span 27.56 days
+   differences between the timestamps of successive parsed lines, in seconds (1,891,699 differences, 2.164 bits each)
+       negative: 0.00%    0: 41.86%    1: 33.49%    2 to 254: 24.64%    255 or more: 0.00%
+   escapes over the whole file: unsigned code (delta8) 9 = 0.0005% of the lines, signed code (sdelta8) 43 = 0.0023%; the tool stores delta8
+
+b, c. fields of the parsed lines: bytes, distinct values, values that occur once, order-0 entropy
+   field                              lines           bytes    share  per line    distinct        once of values  of lines  bits/line
+   host                           1,891,700      34,976,698   17.04%     18.49      81,982       5,700     6.95%     0.30%     14.577
+   ident                          1,891,700       1,891,700    0.92%      1.00           1           0     0.00%     0.00%      0.000
+   user                           1,891,700       1,891,700    0.92%      1.00           1           0     0.00%     0.00%      0.000
+   timestamp                      1,891,700      49,184,200   23.96%     26.00   1,099,794     639,878    58.18%    33.83%     19.829
+   request                        1,891,700      83,584,057   40.72%     44.18      22,450      11,909    53.05%     0.63%      8.155
+   status                         1,891,700       5,675,100    2.77%      3.00           8           0     0.00%     0.00%      0.582
+   size                           1,891,700       7,228,852    3.52%      3.82      13,339       6,155    46.14%     0.33%      8.104
+   separators                                    20,808,700   10.14%     11.00
+     blanks between fields                       11,350,200    5.53%
+     blanks inside the request                             0    0.00%
+     brackets                                     3,783,400    1.84%
+     quotes                                       3,783,400    1.84%
+     line endings                                 1,891,700    0.92%
+   total                                        205,241,007  100.00%    108.50
+   sum of the field entropies: 51.246 bits per line; 33.580 with the timestamp taken as its difference from the line before
+   most frequent values of the status: 200 89.95%    304 7.01%    302 2.46%    404 0.57%    500 0.00%    403 0.00%    501 0.00%    400 0.00%
+   most frequent value of a field, with the share of the lines that carry it
+     ident         100.00%   -
+     user          100.00%   -
+     request         5.85%   GET /images/NASA-logosmall.gif HTTP/1.0
+     status         89.95%   200
+     size            7.38%   0
+
+d, e. a field against a key: empirical entropy and the last-value predictor (22,450 distinct requests)
+   field | key                                  lines     H(Y)   H(Y|K)        keys  key once    H rep.      hit  new key  changed    h(m)
+   size | request,status        tool        1,891,700    8.104    0.707      23,706     0.65%     0.711   94.79%    1.25%    3.96%   0.295
+   size | request               variant     1,891,700    8.104    1.026      22,450     0.63%     1.032   83.12%    1.19%   15.69%   0.655
+   size | host                  control     1,891,700    8.104    4.735      81,982     0.30%     4.750    7.04%    4.33%   88.63%   0.367
+   size | status                control     1,891,700    8.104    7.555           8     0.00%     7.555    9.41%    0.00%   90.59%   0.450
+   size | previous line         other       1,891,700    8.104    8.104           1     0.00%     8.104    3.88%    0.00%   96.12%   0.237
+   tool: a predictor of HCCLog; variant: its key without the status; control: a key that should explain little.
+   H(Y), H(Y|K): bits per line. key once: lines whose key occurs on no other line (they add nothing to H(Y|K)).
+   H rep.: H(Y|K) per line whose key occurs at least twice. hit, new key, changed: the lines the predictor gets
+   right, those with a key not seen before, those whose value differs from the last one seen with the key.
+   h(m): entropy of the flags in bits per line, m = new key + changed.
+   how many lines back the line lies whose value a hit repeats (the latest earlier line with the same key), share of the hits
+   field | key                                  1     2-10   11-100     -1e3     -1e4     -1e5     -1e6     -1e7     >1e7
+   size | request,status                    1.06%   10.23%   39.97%   28.31%   14.74%    4.56%    1.12%    0.02%    0.00%
+   size | request                           1.20%   11.47%   40.22%   26.40%   14.87%    4.68%    1.13%    0.02%    0.00%
+
+f. recency rank of the client host (81,982 distinct hosts)
+   rank 0: 19.93%    rank 1 to 15: 51.86%    rank 16 to 254: 19.74%    escaped (not among the 255 most recent hosts): 8.47%
+   escaped with a list of  15 hosts: 29.38%    63 hosts: 12.19%    255 hosts: 8.47%    1023 hosts: 7.33%    4095 hosts: 6.52%    any length: 4.33%
+
+==============================================================================================================================
+ds5_sis_jul18    ds5_sis_jul18.log    12,305,443,955 bytes    sha256 e46ca8efeabeb92305c58494e1975bf60aab719f2a36bd0830c817ff2625b690
+HCCLog 3.1.0    measured 2026-12-27    checked against the tool (--check): no
+
+a. lines and timestamps
+   lines           38,083,633   323.12 bytes per line
+   parsed          38,083,632   100.0000% of the lines    (S3 0, S2 38,083,632, S0 0)
+   verbatim                 1   0.0000% of the lines, 0.0001% of the bytes    (no schema 1, timestamp not reproduced 0)
+   first timestamp  30/Jun/2018:03:48:02 +0200    last  31/Jul/2018:03:20:02 +0200
+   earliest  2018-06-30 01:48:02 UTC    latest  2018-07-31 01:20:02 UTC    span 30.98 days
+   differences between the timestamps of successive parsed lines, in seconds (38,083,631 differences, 0.371 bits each)
+       negative: 0.01%    0: 93.68%    1: 5.88%    2 to 254: 0.43%    255 or more: 0.00%
+   escapes over the whole file: unsigned code (delta8) 2,122 = 0.0056% of the lines, signed code (sdelta8) 1 = 0.0000%; the tool stores sdelta8
+
+b, c. fields of the parsed lines: bytes, distinct values, values that occur once, order-0 entropy
+   field                              lines           bytes    share  per line    distinct        once of values  of lines  bits/line
+   host                          38,083,632     616,109,934    5.01%     16.18     168,096      25,088    14.92%     0.07%     14.218
+   ident                         38,083,632      38,083,632    0.31%      1.00           1           0     0.00%     0.00%      0.000
+   user                          38,083,632      38,083,632    0.31%      1.00           1           0     0.00%     0.00%      0.000
+   timestamp                     38,083,632     990,174,432    8.05%     26.00   2,402,900     265,893    11.07%     0.70%     20.536
+   method                        38,083,632     115,219,428    0.94%      3.03         491         262    53.36%     0.00%      0.156
+   url                           38,083,632   1,845,910,923   15.00%     48.47   4,135,135   3,231,619    78.15%     8.49%     10.864
+   protocol                      38,083,632     304,669,932    2.48%      8.00           4           0     0.00%     0.00%      0.014
+   status                        38,083,632     114,250,896    0.93%      3.00          17           0     0.00%     0.00%      1.261
+   size                          38,083,632     102,852,587    0.84%      2.70     157,802      60,359    38.25%     0.16%      6.740
+   referrer                      38,083,632   3,157,700,434   25.66%     82.91   1,654,600     297,820    18.00%     0.78%     12.548
+   user_agent                    38,083,632   4,258,790,860   34.61%    111.83      14,164       2,143    15.13%     0.01%      7.064
+   separators                                   723,589,008    5.88%     19.00
+     blanks between fields                      304,669,056    2.48%
+     blanks inside the request                    76,167,264    0.62%
+     brackets                                    76,167,264    0.62%
+     quotes                                     228,501,792    1.86%
+     line endings                                38,083,632    0.31%
+   total                                     12,305,435,698  100.00%    323.12
+   sum of the field entropies: 73.401 bits per line; 53.235 with the timestamp taken as its difference from the line before
+   most frequent values of the status: 200 58.95%    304 35.11%    302 5.18%    499 0.65%    301 0.04%    404 0.04%    206 0.02%    400 0.01%    500 0.00%    504 0.00%    503 0.00%    408 0.00%
+   most frequent value of a field, with the share of the lines that carry it
+     ident         100.00%   -
+     user          100.00%   -
+     method         97.74%   GET
+     url             1.39%   /studium/img/gray.css?1427716368
+     protocol       99.87%   HTTP/1.1
+     status         58.95%   200
+     size           39.96%   0
+     referrer       12.01%   https://is.cuni.cz/studium/img/stev.css?1508831657
+     user_agent     17.45%   Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/67.0.3396.99...
+
+d, e. a field against a key: empirical entropy and the last-value predictor (4,193,106 distinct requests)
+   field | key                                  lines     H(Y)   H(Y|K)        keys  key once    H rep.      hit  new key  changed    h(m)
+   size | request,status        tool       38,083,632    6.740    0.188   4,274,338     8.98%     0.207   83.34%   11.22%    5.43%   0.650
+   size | request               variant    38,083,632    6.740    0.946   4,193,106     8.75%     1.036   47.64%   11.01%   41.35%   0.998
+   size | host                  control    38,083,632    6.740    4.886     168,096     0.07%     4.890   36.29%    0.44%   63.27%   0.945
+   size | status                control    38,083,632    6.740    5.724          17     0.00%     5.724   40.08%    0.00%   59.92%   0.971
+   size | previous line         other      38,083,632    6.740    6.740           1     0.00%     6.740   23.93%    0.00%   76.07%   0.794
+   user_agent | host            tool       38,083,632    7.064    0.938     168,096     0.07%     0.938   98.10%    0.44%    1.46%   0.136
+   user_agent | request         control    38,083,632    7.064    5.369   4,193,106     8.75%     5.884   15.73%   11.01%   73.26%   0.628
+   user_agent | previous line   other      38,083,632    7.064    7.064           1     0.00%     7.064   36.99%    0.00%   63.01%   0.951
+   referrer | host              tool       38,083,632   12.548    4.108     168,096     0.07%     4.111   82.19%    0.44%   17.37%   0.676
+   referrer | status            control    38,083,632   12.548   12.032          17     0.00%    12.032   46.19%    0.00%   53.81%   0.996
+   referrer | request           other      38,083,632   12.548    7.410   4,193,106     8.75%     8.121   24.11%   11.01%   64.88%   0.797
+   referrer | previous line     other      38,083,632   12.548   12.548           1     0.00%    12.548   33.62%    0.00%   66.38%   0.921
+   tool: a predictor of HCCLog; variant: its key without the status; control: a key that should explain little.
+   H(Y), H(Y|K): bits per line. key once: lines whose key occurs on no other line (they add nothing to H(Y|K)).
+   H rep.: H(Y|K) per line whose key occurs at least twice. hit, new key, changed: the lines the predictor gets
+   right, those with a key not seen before, those whose value differs from the last one seen with the key.
+   h(m): entropy of the flags in bits per line, m = new key + changed.
+   how many lines back the line lies whose value a hit repeats (the latest earlier line with the same key), share of the hits
+   field | key                                  1     2-10   11-100     -1e3     -1e4     -1e5     -1e6     -1e7     >1e7
+   size | request,status                    0.23%    1.61%   22.40%   56.07%   15.30%    2.48%    0.76%    0.90%    0.25%
+   size | request                           0.40%    2.84%   35.28%   46.53%   10.53%    1.72%    0.94%    1.38%    0.38%
+   user_agent | host                       33.73%   48.26%    8.68%    6.46%    2.07%    0.41%    0.23%    0.14%    0.02%
+   referrer | host                         35.66%   49.05%    7.43%    5.35%    1.98%    0.34%    0.14%    0.06%    0.01%
+
+f. recency rank of the client host (168,096 distinct hosts)
+   rank 0: 33.14%    rank 1 to 15: 56.12%    rank 16 to 254: 9.14%    escaped (not among the 255 most recent hosts): 1.60%
+   escaped with a list of  15 hosts: 11.10%    63 hosts: 4.13%    255 hosts: 1.60%    1023 hosts: 1.17%    4095 hosts: 0.91%    any length: 0.44%
+
+==============================================================================================================================
+ds_fp    fp.log    20,617,071 bytes    sha256 c873696e4b72cc48c8413c05a9441b284556c69b856f263d6934019afc609b60
+HCCLog 3.1.0    measured 2026-12-27    checked against the tool (--check): yes
+
+a. lines and timestamps
+   lines              109,481   188.32 bytes per line
+   parsed             109,471   99.9909% of the lines    (S3 0, S2 109,471, S0 0)
+   verbatim                10   0.0091% of the lines, 0.0116% of the bytes    (no schema 10, timestamp not reproduced 0)
+   first timestamp  03/Feb/2003:03:07:23 +0100    last  04/Feb/2003:19:14:32 +0100
+   earliest  2003-02-03 02:07:23 UTC    latest  2003-02-04 18:14:32 UTC    span 1.67 days
+   differences between the timestamps of successive parsed lines, in seconds (109,470 differences, 2.020 bits each)
+       negative: 0.00%    0: 56.77%    1: 25.43%    2 to 254: 17.80%    255 or more: 0.00%
+   escapes over the whole file: unsigned code (delta8) 1 = 0.0009% of the lines, signed code (sdelta8) 5 = 0.0046%; the tool stores delta8
+
+b, c. fields of the parsed lines: bytes, distinct values, values that occur once, order-0 entropy
+   field                              lines           bytes    share  per line    distinct        once of values  of lines  bits/line
+   host                             109,471       1,441,846    6.99%     13.17       4,977         864    17.36%     0.79%     10.729
+   ident                            109,471         109,471    0.53%      1.00           1           0     0.00%     0.00%      0.000
+   user                             109,471         109,471    0.53%      1.00           1           0     0.00%     0.00%      0.000
+   timestamp                        109,471       2,846,246   13.81%     26.00      47,326      24,727    52.25%    22.59%     15.067
+   method                           109,471         328,674    1.59%      3.00           5           0     0.00%     0.00%      0.012
+   url                              109,471       1,714,990    8.32%     15.67         574         172    29.97%     0.16%      7.416
+   protocol                         109,471         875,768    4.25%      8.00           2           0     0.00%     0.00%      0.852
+   status                           109,471         328,413    1.59%      3.00           7           0     0.00%     0.00%      0.620
+   size                             109,471         402,696    1.95%      3.68         590         205    34.75%     0.19%      7.058
+   referrer                         109,471       4,284,522   20.78%     39.14       3,048       2,488    81.63%     2.27%      4.491
+   user_agent                       109,471       6,092,634   29.55%     55.66         998         131    13.13%     0.12%      6.335
+   separators                                     2,079,949   10.09%     19.00
+     blanks between fields                          875,768    4.25%
+     blanks inside the request                       218,942    1.06%
+     brackets                                       218,942    1.06%
+     quotes                                         656,826    3.19%
+     line endings                                   109,471    0.53%
+   total                                         20,614,680  100.00%    188.31
+   sum of the field entropies: 52.578 bits per line; 39.531 with the timestamp taken as its difference from the line before
+   most frequent values of the status: 200 86.32%    304 13.07%    404 0.35%    206 0.21%    405 0.02%    501 0.02%    301 0.01%
+   most frequent value of a field, with the share of the lines that carry it
+     ident         100.00%   -
+     user          100.00%   -
+     method         99.91%   GET
+     url             2.49%   /
+     protocol       72.26%   HTTP/1.1
+     status         86.32%   200
+     size           13.10%   -
+     referrer       11.18%   http://www.fighter-planes.com/data99.htm
+     user_agent     14.63%   Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)
+
+d, e. a field against a key: empirical entropy and the last-value predictor (590 distinct requests)
+   field | key                                  lines     H(Y)   H(Y|K)        keys  key once    H rep.      hit  new key  changed    h(m)
+   size | request,status        tool          109,471    7.058    0.005       1,036     0.25%     0.005   98.90%    0.95%    0.16%   0.088
+   size | request               variant       109,471    7.058    0.569         590     0.16%     0.569   77.96%    0.54%   21.50%   0.761
+   size | host                  control       109,471    7.058    5.106       4,977     0.79%     5.146   11.43%    4.55%   84.03%   0.513
+   size | status                control       109,471    7.058    6.441           7     0.00%     6.441   14.05%    0.01%   85.94%   0.586
+   size | previous line         other         109,471    7.058    7.058           1     0.00%     7.058    9.48%    0.00%   90.52%   0.452
+   user_agent | host            tool          109,471    6.335    0.140       4,977     0.79%     0.141   93.87%    4.55%    1.58%   0.332
+   user_agent | request         control       109,471    6.335    5.737         590     0.16%     5.746   11.41%    0.54%   88.05%   0.512
+   user_agent | previous line   other         109,471    6.335    6.335           1     0.00%     6.335   66.75%    0.00%   33.24%   0.917
+   referrer | host              tool          109,471    4.491    2.528       4,977     0.79%     2.548   69.99%    4.55%   25.47%   0.881
+   referrer | status            control       109,471    4.491    4.442           7     0.00%     4.442   56.79%    0.01%   43.20%   0.987
+   referrer | request           other         109,471    4.491    0.991         590     0.16%     0.992   74.79%    0.54%   24.68%   0.815
+   referrer | previous line     other         109,471    4.491    4.491           1     0.00%     4.491   54.61%    0.00%   45.39%   0.994
+   tool: a predictor of HCCLog; variant: its key without the status; control: a key that should explain little.
+   H(Y), H(Y|K): bits per line. key once: lines whose key occurs on no other line (they add nothing to H(Y|K)).
+   H rep.: H(Y|K) per line whose key occurs at least twice. hit, new key, changed: the lines the predictor gets
+   right, those with a key not seen before, those whose value differs from the last one seen with the key.
+   h(m): entropy of the flags in bits per line, m = new key + changed.
+   how many lines back the line lies whose value a hit repeats (the latest earlier line with the same key), share of the hits
+   field | key                                  1     2-10   11-100     -1e3     -1e4     -1e5     -1e6     -1e7     >1e7
+   size | request,status                    0.92%    3.91%   35.92%   48.89%    9.74%    0.62%    0.00%    0.00%    0.00%
+   size | request                           1.16%    4.93%   41.01%   45.56%    7.01%    0.31%    0.00%    0.00%    0.00%
+   user_agent | host                       67.65%   21.37%    8.43%    1.95%    0.42%    0.19%    0.00%    0.00%    0.00%
+   referrer | host                         72.88%   19.65%    5.87%    1.06%    0.29%    0.25%    0.00%    0.00%    0.00%
+
+f. recency rank of the client host (4,977 distinct hosts)
+   rank 0: 63.80%    rank 1 to 15: 28.81%    rank 16 to 254: 1.83%    escaped (not among the 255 most recent hosts): 5.56%
+   escaped with a list of  15 hosts: 7.50%    63 hosts: 6.08%    255 hosts: 5.56%    1023 hosts: 5.06%    4095 hosts: 4.55%    any length: 4.55%

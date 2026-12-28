@@ -1,0 +1,181 @@
+ds1_access.log  (3,502,440,823 bytes)
+
+  build-up                                                    archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the row above
+  columns only (every field as text)                          129,571,386    27.03                 290.55 ±  0.00   1112.94 ±  0.00       6118       6643   1 
+  + dictionaries: ident, user, method, protocol               129,512,870    27.04      -0.0 %     132.28 ±  0.00    578.66 ±  0.00       6096       6497   1 
+  + dictionaries: request or URL, referrer, user-agent         87,380,273    40.08     -32.5 %      55.73 ±  0.00     28.11 ±  0.00       2761       3563   1 
+  + dictionary: client host                                    84,282,991    41.56      -3.5 %      52.86 ±  0.00     24.96 ±  0.00       2675       3085   1 
+  + status as one byte                                         83,795,294    41.80      -0.6 %      55.16 ±  0.00     57.17 ±  0.00       2640       2614   1 
+  + timestamp as 1-byte deltas                                 83,489,246    41.95      -0.4 %      54.26 ±  0.00     26.29 ±  0.00       2244       2064   1 
+  + host as recency rank                                       79,617,174    43.99      -4.6 %      53.38 ±  0.00     31.84 ±  0.00       2247       2060   1 
+  + size predicted from request and status                     66,437,966    52.72     -16.6 %      51.64 ±  0.00     17.84 ±  0.00       1909       1749   1 
+  + user-agent predicted from the host                         58,712,181    59.65     -11.6 %      50.80 ±  0.00     24.95 ±  0.00       1843       1828   1 
+  + referrer predicted from the host = default                 52,243,571    67.04     -11.0 %      52.32 ±  0.00     44.80 ±  0.00       1781       1811   1 
+
+  leave-one-out                                               archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  timestamp: unsigned one-byte deltas only (v3.0)              52,241,206    67.04      -0.0 %      52.57 ±  0.00     21.75 ±  0.00       1788       1808   1 
+  timestamp: 8-byte deltas (v2.0)                              52,523,755    66.68      +0.5 %      54.19 ±  0.00     35.53 ±  0.00       1920       1814   1 
+  timestamp: text                                              52,549,283    66.65      +0.6 %      56.54 ±  0.00     34.01 ±  0.00       2760       2389   1 
+  host: plain dictionary (v2.0)                                56,110,077    62.42      +7.4 %      50.83 ±  0.00     34.42 ±  0.00       1836       1825   1 
+  host: text                                                   59,206,001    59.16     +13.3 %      53.51 ±  0.00     31.70 ±  0.00       2286       2291   1 
+  size: integer array (v2.0)                                   67,510,452    51.88     +29.2 %      53.37 ±  0.00     24.90 ±  0.00       1950       2259   1 
+  size: text                                                   65,422,528    53.54     +25.2 %      62.42 ±  0.00     25.64 ±  0.00       2233       2138   1 
+  status: run lengths (v2.0)                                   52,568,555    66.63      +0.6 %      51.39 ±  0.00     31.32 ±  0.00       1800       1821   1 
+  status: text                                                 52,734,694    66.42      +0.9 %      52.08 ±  0.00     29.56 ±  0.00       2479       2299   1 
+  request or URL, referrer, user-agent: plain dictionary       54,455,016    64.32      +4.2 %      48.94 ±  0.00     26.78 ±  0.00       1787       1826   1 
+  request or URL, referrer, user-agent: text                   77,021,990    45.47     +47.4 %      55.24 ±  0.00     30.84 ±  0.00       2810       2839   1 
+  ident, user, method, protocol: text                          52,294,895    66.97      +0.1 %      52.40 ±  0.00     32.05 ±  0.00       2406       3247   1 
+  user-agent: not predicted (v2.0)                             59,972,596    58.40     +14.8 %      51.33 ±  0.00     22.50 ±  0.00       1845       1830   1 
+  referrer: not predicted (v2.0)                               58,712,181    59.65     +12.4 %      50.80 ±  0.00     24.95 ±  0.00       1843       1828   1 
+  user-agent and referrer: not predicted                       66,437,966    52.72     +27.2 %      51.64 ±  0.00     17.84 ±  0.00       1909       1749   1 
+
+ds2_apache_logs.txt  (2,370,789 bytes)
+
+  build-up                                                    archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the row above
+  columns only (every field as text)                              126,662    18.72                   0.13 ±  0.00      0.06 ±  0.00         44         28   1 
+  + dictionaries: ident, user, method, protocol                   126,299    18.77      -0.3 %       0.11 ±  0.00      0.06 ±  0.00         44         28   1 
+  + dictionaries: request or URL, referrer, user-agent            111,048    21.35     -12.1 %       0.10 ±  0.00      0.06 ±  0.00         32         25   1 
+  + dictionary: client host                                       111,438    21.27      +0.4 %       0.12 ±  0.00      0.05 ±  0.00         33         25   1 
+  + status as one byte                                            111,178    21.32      -0.2 %       0.10 ±  0.00      0.05 ±  0.00         33         24   1 
+  + timestamp as 1-byte deltas                                    104,311    22.73      -6.2 %       0.10 ±  0.00      0.07 ±  0.00         31         24   1 
+  + host as recency rank                                          104,570    22.67      +0.2 %       0.09 ±  0.00      0.09 ±  0.00         31         24   1 
+  + size predicted from request and status                         97,938    24.21      -6.3 %       0.09 ±  0.00      0.09 ±  0.00         31         24   1 
+  + user-agent predicted from the host                             95,401    24.85      -2.6 %       0.09 ±  0.00      0.06 ±  0.00         31         24   1 
+  + referrer predicted from the host = default                     95,930    24.71      +0.6 %       0.09 ±  0.00      0.06 ±  0.00         31         24   1 
+
+  leave-one-out                                               archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  timestamp: unsigned one-byte deltas only (v3.0)                  99,000    23.95      +3.2 %       0.09 ±  0.00      0.07 ±  0.00         31         24   1 
+  timestamp: 8-byte deltas (v2.0)                                 102,180    23.20      +6.5 %       0.12 ±  0.00      0.07 ±  0.00         31         24   1 
+  timestamp: text                                                 102,511    23.13      +6.9 %       0.10 ±  0.00      0.05 ±  0.00         32         24   1 
+  host: plain dictionary (v2.0)                                    95,936    24.71      +0.0 %       0.09 ±  0.00      0.07 ±  0.00         31         24   1 
+  host: text                                                       94,669    25.04      -1.3 %       0.11 ±  0.00      0.06 ±  0.00         32         24   1 
+  size: integer array (v2.0)                                      103,606    22.88      +8.0 %       0.11 ±  0.00      0.07 ±  0.00         31         24   1 
+  size: text                                                      101,748    23.30      +6.1 %       0.11 ±  0.00      0.06 ±  0.00         31         24   1 
+  status: run lengths (v2.0)                                       96,237    24.63      +0.3 %       0.11 ±  0.00      0.07 ±  0.00         31         24   1 
+  status: text                                                     96,386    24.60      +0.5 %       0.09 ±  0.00      0.10 ±  0.00         32         25   1 
+  request or URL, referrer, user-agent: plain dictionary           97,976    24.20      +2.1 %       0.15 ±  0.00      0.06 ±  0.00         31         24   1 
+  request or URL, referrer, user-agent: text                      104,650    22.65      +9.1 %       0.09 ±  0.00      0.07 ±  0.00         33         25   1 
+  ident, user, method, protocol: text                              96,329    24.61      +0.4 %       0.12 ±  0.00      0.07 ±  0.00         31         25   1 
+  user-agent: not predicted (v2.0)                                 98,534    24.06      +2.7 %       0.12 ±  0.00      0.07 ±  0.00         31         24   1 
+  referrer: not predicted (v2.0)                                   95,401    24.85      -0.6 %       0.09 ±  0.00      0.06 ±  0.00         31         24   1 
+  user-agent and referrer: not predicted                           97,938    24.21      +2.1 %       0.09 ±  0.00      0.09 ±  0.00         31         24   1 
+
+  extra                                                       archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  all encoders as in v2.0                                         111,984    21.17     +16.7 %       0.10 ±  0.00      0.06 ±  0.00         31         24   1 
+
+ds3_nasa_aug95.log  (167,813,770 bytes)
+
+  build-up                                                    archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the row above
+  columns only (every field as text)                           11,076,050    15.15                   7.21 ±  0.00      1.32 ±  0.00        514        577   1 
+  + dictionaries: ident, user, method, protocol                11,075,432    15.15      -0.0 %       7.41 ±  0.00      1.22 ±  0.00        511        579   1 
+  + dictionaries: request or URL, referrer, user-agent          8,906,719    18.84     -19.6 %       7.01 ±  0.00      3.24 ±  0.00        445        456   1 
+  + dictionary: client host                                     8,161,986    20.56      -8.4 %       7.95 ±  0.00      2.55 ±  0.00        430        363   1 
+  + status as one byte                                          8,085,897    20.75      -0.9 %       7.86 ±  0.00      2.10 ±  0.00        418        293   1 
+  + timestamp as 1-byte deltas                                  7,162,750    23.43     -11.4 %       8.24 ±  0.00      1.63 ±  0.00        214        207   1 
+  + host as recency rank                                        6,462,085    25.97      -9.8 %       6.18 ±  0.00      1.75 ±  0.00        211        207   1 
+  + size predicted from request and status                      4,636,756    36.19     -28.2 %       6.02 ±  0.00      1.99 ±  0.00        111        144   1 
+  + user-agent predicted from the host                          4,636,804    36.19      +0.0 %       5.26 ±  0.00      1.74 ±  0.00        111        144   1 
+  + referrer predicted from the host = default                  4,637,242    36.19      +0.0 %       4.97 ±  0.00      1.79 ±  0.00        111        144   1 
+
+  leave-one-out                                               archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  timestamp: unsigned one-byte deltas only (v3.0)               4,636,726    36.19      -0.0 %       5.81 ±  0.00      2.09 ±  0.00        111        144   1 
+  timestamp: 8-byte deltas (v2.0)                               5,014,634    33.46      +8.1 %       5.10 ±  0.00      1.82 ±  0.00        134        143   1 
+  timestamp: text                                               5,560,726    30.18     +19.9 %       6.50 ±  0.00      1.41 ±  0.00        422        248   1 
+  host: plain dictionary (v2.0)                                 5,337,485    31.44     +15.1 %       6.02 ±  0.00      1.66 ±  0.00        118        145   1 
+  host: text                                                    6,081,883    27.59     +31.2 %       5.47 ±  0.00      5.15 ±  0.00        250        230   1 
+  size: integer array (v2.0)                                    6,829,339    24.57     +47.3 %       7.12 ±  0.00      1.80 ±  0.00        151        226   1 
+  size: text                                                    6,462,637    25.97     +39.4 %       5.03 ±  0.00      1.61 ±  0.00        212        207   1 
+  status: run lengths (v2.0)                                    4,689,998    35.78      +1.1 %       4.79 ±  0.00      1.74 ±  0.00        115        155   1 
+  status: text                                                  4,711,888    35.61      +1.6 %       4.79 ±  0.00      1.85 ±  0.00        221        216   1 
+  request or URL, referrer, user-agent: plain dictionary        4,655,398    36.05      +0.4 %       4.91 ±  0.00      1.81 ±  0.00        110        144   1 
+  request or URL, referrer, user-agent: text                    6,805,528    24.66     +46.8 %       5.30 ±  0.00      1.95 ±  0.00        290        272   1 
+  ident, user, method, protocol: text                           4,637,756    36.18      +0.0 %       4.98 ±  0.00      1.79 ±  0.00        224        207   1 
+  user-agent: not predicted (v2.0)                              4,636,804    36.19      -0.0 %       4.79 ±  0.00      1.84 ±  0.00        111        144   1 
+  referrer: not predicted (v2.0)                                4,636,804    36.19      -0.0 %       5.26 ±  0.00      1.74 ±  0.00        111        144   1 
+  user-agent and referrer: not predicted                        4,636,756    36.19      -0.0 %       6.02 ±  0.00      1.99 ±  0.00        111        144   1 
+
+  extra                                                       archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  all encoders as in v2.0                                       7,961,165    21.08     +71.7 %       5.07 ±  0.00      2.43 ±  0.00        173        232   1 
+
+ds4_nasa_jul95.log  (205,242,368 bytes)
+
+  build-up                                                    archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the row above
+  columns only (every field as text)                           14,044,312    14.61                   7.37 ±  0.00      1.31 ±  0.00        623        695   1 
+  + dictionaries: ident, user, method, protocol                14,046,173    14.61      +0.0 %       7.29 ±  0.00      1.42 ±  0.00        623        695   1 
+  + dictionaries: request or URL, referrer, user-agent         11,255,787    18.23     -19.9 %       6.76 ±  0.00      1.21 ±  0.00        541        546   1 
+  + dictionary: client host                                    10,230,706    20.06      -9.1 %       6.57 ±  0.00      1.13 ±  0.00        493        444   1 
+  + status as one byte                                         10,136,482    20.25      -0.9 %       7.01 ±  0.00      2.03 ±  0.00        493        357   1 
+  + timestamp as 1-byte deltas                                  9,127,924    22.49      -9.9 %       5.95 ±  0.00      2.01 ±  0.00        256        255   1 
+  + host as recency rank                                        8,164,563    25.14     -10.6 %       6.00 ±  0.00      1.99 ±  0.00        251        254   1 
+  + size predicted from request and status                      5,834,279    35.18     -28.5 %       5.92 ±  0.00      6.54 ±  0.00        133        172   1 
+  + user-agent predicted from the host                          5,833,542    35.18      -0.0 %       5.96 ±  0.00      5.11 ±  0.00        133        172   1 
+  + referrer predicted from the host = default                  5,833,608    35.18      +0.0 %       5.75 ±  0.00      4.59 ±  0.00        133        172   1 
+
+  leave-one-out                                               archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  timestamp: unsigned one-byte deltas only (v3.0)               5,834,296    35.18      +0.0 %       5.94 ±  0.00      2.09 ±  0.00        133        172   1 
+  timestamp: 8-byte deltas (v2.0)                               6,247,825    32.85      +7.1 %       5.82 ±  0.00      2.04 ±  0.00        155        166   1 
+  timestamp: text                                               6,841,811    30.00     +17.3 %       6.81 ±  0.00      1.59 ±  0.00        484        302   1 
+  host: plain dictionary (v2.0)                                 6,798,323    30.19     +16.5 %       5.66 ±  0.00      1.88 ±  0.00        142        173   1 
+  host: text                                                    7,822,544    26.24     +34.1 %       6.18 ±  0.00      1.90 ±  0.00        298        276   1 
+  size: integer array (v2.0)                                    8,641,165    23.75     +48.1 %       6.09 ±  0.00      1.94 ±  0.00        178        277   1 
+  size: text                                                    8,163,858    25.14     +39.9 %       5.77 ±  0.00      2.01 ±  0.00        252        254   1 
+  status: run lengths (v2.0)                                    5,899,019    34.79      +1.1 %       6.10 ±  0.00      2.24 ±  0.00        138        170   1 
+  status: text                                                  5,926,402    34.63      +1.6 %       5.93 ±  0.00      2.57 ±  0.00        264        254   1 
+  request or URL, referrer, user-agent: plain dictionary        5,858,061    35.04      +0.4 %       5.65 ±  0.00      2.18 ±  0.00        128        172   1 
+  request or URL, referrer, user-agent: text                    8,622,585    23.80     +47.8 %       6.61 ±  0.00      2.37 ±  0.00        346        328   1 
+  ident, user, method, protocol: text                           5,834,614    35.18      +0.0 %       6.50 ±  0.00      3.49 ±  0.00        265        252   1 
+  user-agent: not predicted (v2.0)                              5,833,541    35.18      -0.0 %       5.93 ±  0.00      4.52 ±  0.00        133        172   1 
+  referrer: not predicted (v2.0)                                5,833,542    35.18      -0.0 %       5.96 ±  0.00      5.11 ±  0.00        133        172   1 
+  user-agent and referrer: not predicted                        5,834,279    35.18      +0.0 %       5.92 ±  0.00      6.54 ±  0.00        133        172   1 
+
+  extra                                                       archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  all encoders as in v2.0                                      10,088,554    20.34     +72.9 %       6.15 ±  0.00      3.70 ±  0.00        220        277   1 
+
+fp.log  (20,617,071 bytes)
+
+  build-up                                                    archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the row above
+  columns only (every field as text)                              720,999    28.60                   0.79 ±  0.00      0.62 ±  0.00         75         90   1 
+  + dictionaries: ident, user, method, protocol                   718,146    28.71      -0.4 %       0.65 ±  0.00      0.41 ±  0.00         74         80   1 
+  + dictionaries: request or URL, referrer, user-agent            570,313    36.15     -20.6 %       0.61 ±  0.00      0.32 ±  0.00         65         57   1 
+  + dictionary: client host                                       552,354    37.33      -3.1 %       0.51 ±  0.00      0.35 ±  0.00         63         52   1 
+  + status as one byte                                            548,677    37.58      -0.7 %       0.55 ±  0.00      0.26 ±  0.00         59         47   1 
+  + timestamp as 1-byte deltas                                    501,919    41.08      -8.5 %       0.50 ±  0.00      0.17 ±  0.00         51         41   1 
+  + host as recency rank                                          488,525    42.20      -2.7 %       0.45 ±  0.00      0.23 ±  0.00         55         41   1 
+  + size predicted from request and status                        392,797    52.49     -19.6 %       0.63 ±  0.00      0.20 ±  0.00         46         37   1 
+  + user-agent predicted from the host                            357,873    57.61      -8.9 %       0.44 ±  0.00      0.18 ±  0.00         48         37   1 
+  + referrer predicted from the host = default                    344,575    59.83      -3.7 %       0.47 ±  0.00      0.20 ±  0.00         48         38   1 
+
+  leave-one-out                                               archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  timestamp: unsigned one-byte deltas only (v3.0)                 344,623    59.83      +0.0 %       0.50 ±  0.00      0.18 ±  0.00         45         38   1 
+  timestamp: 8-byte deltas (v2.0)                                 366,809    56.21      +6.5 %       0.47 ±  0.00      0.17 ±  0.00         47         37   1 
+  timestamp: text                                                 390,789    52.76     +13.4 %       0.48 ±  0.00      0.36 ±  0.00         58         43   1 
+  host: plain dictionary (v2.0)                                   358,022    57.59      +3.9 %       0.45 ±  0.00      0.28 ±  0.00         48         37   1 
+  host: text                                                      375,529    54.90      +9.0 %       0.55 ±  0.00      0.18 ±  0.00         49         42   1 
+  size: integer array (v2.0)                                      460,710    44.75     +33.7 %       0.46 ±  0.00      0.18 ±  0.00         48         42   1 
+  size: text                                                      440,201    46.84     +27.8 %       0.49 ±  0.00      0.17 ±  0.00         52         42   1 
+  status: run lengths (v2.0)                                      346,361    59.52      +0.5 %       0.46 ±  0.00      0.27 ±  0.00         44         38   1 
+  status: text                                                    348,239    59.20      +1.1 %       0.46 ±  0.00      0.17 ±  0.00         51         43   1 
+  request or URL, referrer, user-agent: plain dictionary          351,687    58.62      +2.1 %       0.46 ±  0.00      0.25 ±  0.00         47         37   1 
+  request or URL, referrer, user-agent: text                      428,329    48.13     +24.3 %       0.51 ±  0.00      0.20 ±  0.00         57         46   1 
+  ident, user, method, protocol: text                             347,068    59.40      +0.7 %       0.55 ±  0.00      0.22 ±  0.00         61         53   1 
+  user-agent: not predicted (v2.0)                                379,549    54.32     +10.1 %       0.48 ±  0.00      0.19 ±  0.00         48         37   1 
+  referrer: not predicted (v2.0)                                  357,873    57.61      +3.9 %       0.44 ±  0.00      0.18 ±  0.00         48         37   1 
+  user-agent and referrer: not predicted                          392,797    52.49     +14.0 %       0.63 ±  0.00      0.20 ±  0.00         46         37   1 
+
+  extra                                                       archive (B)    ratio   change                comp s          decomp s   comp MiB decomp MiB   n
+                                                                                     change from the default
+  all encoders as in v2.0                                         547,496    37.66     +58.9 %       0.48 ±  0.00      0.24 ±  0.00         48         42   1 
+

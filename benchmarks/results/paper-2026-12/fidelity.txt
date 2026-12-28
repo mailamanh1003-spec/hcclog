@@ -1,0 +1,167 @@
+Fidelity test: 46 files derived from the first 2000 lines of ds2_apache_logs.txt (SHA-256 f15c31e905f86c7b4b6ab44aee74d0a2086dce89f010187d983edea7ef0364ef)
+  hcclog         HCCLog, default settings [HCCLog 3.1.0]
+  hcclog-pieces  HCCLog, pieces of 64 KiB, two processes [HCCLog 3.1.0]
+  hcclog-xz      HCCLog, xz back-end [HCCLog 3.1.0]
+  clp            CLP, default level, built-in heuristics (no schema file) [CLP 0.14.1]
+  logreducer     LogReducer, default settings, training sample drawn with seed 1 [LogReducer 4000541902 + LogReducer-missing-return.patch, 7-Zip 26.01, pandas 2.3.3]
+  gzip           gzip -6 (control) [gzip 1.13]
+  xz             xz -6 (control) [xz (XZ Utils) 5.8.3]
+  zstd           zstd -3 (control) [Zstandard CLI (64-bit) v1.5.7, by Yann Collet]
+
+file                 hcclog        hcclog-pieces hcclog-xz     clp           logreducer    gzip          xz            zstd          
+-- control
+unmodified           exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+-- line structure
+crlf                 exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+mixed-endings        exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+cr-inside            exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+cr-only              exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+no-final-lf          exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+empty-lines          exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+bom                  exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+-- spacing
+space-doubled        exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+space-leading        exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+space-trailing       exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+space-only-lines     exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+tab-separators       exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+tab-inside           exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+-- numbers and times
+zeros-number         exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+zeros-host           exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+num-beyond-32-bits   exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+num-beyond-64-bits   exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+date-impossible      exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+time-impossible      exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+time-leap-second*    exact         exact         exact         DIFFERS       DIFFERS       exact         exact         exact         
+date-sentinel*       exact         exact         exact         DIFFERS       DIFFERS       exact         exact         exact         
+tz-unusual           exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+order-reversed       exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+order-shuffled       exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+-- bytes
+latin1               exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+latin1-first-line*   exact         exact         exact         REFUSED       DIFFERS       exact         exact         exact         
+utf8-text            exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+utf8-split-4096*     exact         exact         exact         REFUSED       DIFFERS       exact         exact         exact         
+utf8-invalid         exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+nul                  exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+binary-lines         exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+binary-file          exact         exact         exact         REFUSED       DIFFERS       exact         exact         exact         
+long-line            exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+-- content
+quote-unbalanced     exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+quote-escaped        exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+inject               exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+traversal            exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+format-json          exact         exact         exact         exact         exact         exact         exact         exact         
+format-squid         exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+format-msec*         exact         exact         exact         DIFFERS       DIFFERS       exact         exact         exact         
+text-prose           exact         exact         exact         exact         DIFFERS       exact         exact         exact         
+only-empty-lines     exact         exact         exact         exact         REFUSED       exact         exact         exact         
+empty                exact         exact         exact         exact         REFUSED       exact         exact         exact         
+one-lf               exact         exact         exact         exact         REFUSED       exact         exact         exact         
+one-line             exact         exact         exact         exact         REFUSED       exact         exact         exact         
+
+exact, of 46 files   46            46            46            40            1             46            46            46            
+* added after the source of the tools under test had been read (post hoc)
+
+The files
+  unmodified              464666 B  2000 lines  the first 2000 lines of the base file, unchanged
+  crlf                    466666 B  2000 lines  every line ends with CR LF
+  mixed-endings           465332 B  2000 lines  every third line ends with CR LF, the others with LF
+  cr-inside               464716 B  2000 lines  a carriage return inside the URL, the referrer or the user agent of 50 lines
+  cr-only                 464666 B     1 lines  every line ends with CR alone; the file contains no LF
+  no-final-lf             464665 B  2000 lines  the last line is not terminated
+  empty-lines             464768 B  2102 lines  102 empty lines: one before the first line, one to three after every 40th line and so at the end
+  bom                     464669 B  2000 lines  a UTF-8 byte-order mark (EF BB BF) before the first line
+  space-doubled           464716 B  2000 lines  one blank doubled in 50 lines, at a place that varies
+  space-leading           464789 B  2000 lines  50 lines begin with one to four blanks
+  space-trailing          464789 B  2000 lines  50 lines end with one to four blanks
+  space-only-lines        464826 B  2050 lines  50 added lines that consist of blanks and tab characters only
+  tab-separators          464666 B  2000 lines  tab characters instead of blanks between the fields of 50 lines
+  tab-inside              464716 B  2000 lines  a tab character inside the URL, the referrer or the user agent of 50 lines
+  zeros-number            464708 B  2000 lines  leading zeros in the response size or the status of 50 lines ("0200", "00012345", "000")
+  zeros-host              464768 B  2000 lines  the client address of 50 lines written with three digits per part ("083.149.009.216")
+  num-beyond-32-bits      465055 B  2000 lines  response sizes from 2^31 - 1 to 2^63 - 1 in 50 lines
+  num-beyond-64-bits      465746 B  2000 lines  response sizes from 2^63 to a number of 40 digits in 50 lines
+  date-impossible         464666 B  2000 lines  days that do not exist in 50 lines (30/Feb, 31/Apr, 29/Feb/2015, 00/May, 32/Jan, 99/Dec)
+  time-impossible         464666 B  2000 lines  times of day that do not exist in 50 lines (24:00:00, 23:60:00, 23:59:61, 25:61:61, 99:99:99)
+  time-leap-second        464666 B  2000 lines  50 lines carry the leap second of 2015, [30/Jun/2015:23:59:60 +0000]
+  date-sentinel           464666 B  2000 lines  dates that software writes when it has no time, in 50 lines (01/Jan/0001, 01/Jan/1601, 01/Jan/1970, 19/Jan/2038, 31/Dec/9999)
+  tz-unusual              464666 B  2000 lines  time zones off the full hour and at the ends of the range in 50 lines (+0545, +1245, +1400, -1200, -0930)
+  order-reversed          464666 B  2000 lines  the 2000 lines in reverse order
+  order-shuffled          464666 B  2000 lines  the 2000 lines in pseudo-random order
+  latin1                  465170 B  2000 lines  words in ISO-8859-1 (bytes A0 to FF) in the URL, referrer or user agent of 50 lines
+  latin1-first-line       464671 B  2000 lines  one word in ISO-8859-1 ("caf\xe9") in the URL of the first line
+  utf8-text               465365 B  2000 lines  words in valid UTF-8 of two to four bytes per character in the URL, referrer or user agent of 50 lines
+  utf8-split-4096         464668 B  2000 lines  one valid two-byte UTF-8 character (U+00E9) whose bytes are the 4096th and the 4097th of the file
+  utf8-invalid            465275 B  2000 lines  invalid UTF-8 (lone and missing continuation bytes, overlong forms, surrogates, FE, FF) in 50 lines
+  nul                     464766 B  2000 lines  one or three NUL bytes inside the URL, the referrer or the user agent of 50 lines
+  binary-lines            464588 B  2000 lines  the request of 50 lines replaced by 24 to 64 pseudo-random bytes (any value but LF, CR and the quotation mark)
+  binary-file             289784 B  2000 lines  2000 lines of 16 to 271 pseudo-random bytes each (any value but LF): nothing in the file is text
+  long-line              1513049 B  2000 lines  line 1001 has a query string of letters and digits that makes it 1,048,576 bytes long
+  quote-unbalanced        464642 B  2000 lines  a quotation mark missing or one too many in 50 lines (request, referrer or user agent)
+  quote-escaped           465581 B  2000 lines  quotation marks and backslashes escaped with a backslash, as Apache writes them, in 50 lines
+  inject                  466390 B  2000 lines  injection strings (SQL, script, shell, JNDI, format string, header, forged log line) in 50 lines
+  traversal               465533 B  2000 lines  path traversal strings in the URL of 50 lines
+  format-json             644666 B  2000 lines  the same 2000 requests as JSON objects, one per line (a JSON access log)
+  format-squid            269645 B  2000 lines  the same 2000 requests in the native format of the Squid proxy (time as seconds.milliseconds first)
+  format-msec             168509 B  2000 lines  the same 2000 requests in a custom Apache format that begins with %{msec}t, the time in milliseconds since 1970 as one integer
+  text-prose              140763 B  2000 lines  2000 lines of 4 to 15 words each, drawn from the words of the user agents: plain text, no fields
+  only-empty-lines          2000 B  2000 lines  2000 line feeds and nothing else
+  empty                        0 B     0 lines  a file of 0 bytes
+  one-lf                       1 B     1 lines  a file of one byte, a line feed
+  one-line                   325 B     1 lines  the first line of the base file alone
+
+Every cell that is not "exact"
+  unmodified           logreducer     differs: 2 of 2000 lines differ (restored 464666 B); first in line 726; 2 x "-" restored as "0"
+  crlf                 logreducer     differs: 2000 of 2000 lines differ (restored 464666 B); first in line 1; 1998 x CR LF restored as LF; 2 x "-" restored as "0" + CR LF restored as LF | not seen on the unmodified file: CR LF restored as LF
+  mixed-endings        logreducer     differs: 666 of 2000 lines differ (restored 464666 B); first in line 3; 664 x CR LF restored as LF; 2 x "-" restored as "0" + CR LF restored as LF | not seen on the unmodified file: CR LF restored as LF
+  cr-inside            logreducer     differs: 50 of 2000 lines differ (restored 464711 B); first in line 40; 45 x line broken at its carriage returns; 5 x blanks at the ends of the line removed + line broken at its carriage returns | not seen on the unmodified file: blanks at the ends of the line removed, line broken at its carriage returns
+  cr-only              logreducer     differs: 1 of 1 lines differ (restored 464666 B); first in line 1; 1 x "-" restored as "0" + line broken at its carriage returns | not seen on the unmodified file: line broken at its carriage returns
+  no-final-lf          logreducer     differs: 3 of 2000 lines differ (restored 464666 B); first in line 726; 2 x "-" restored as "0"; 1 x final line feed added | not seen on the unmodified file: final line feed added
+  empty-lines          logreducer     differs: 4 of 2102 lines differ, 1 lines added (restored 464769 B); first in line 763; 4 x "-" restored as "0"; 1 x empty line added | not seen on the unmodified file: empty line added
+  bom                  logreducer     differs: 3 of 2000 lines differ (restored 464672 B); first in line 1; 2 x "-" restored as "0"; 1 x bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8) | not seen on the unmodified file: bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)
+  space-doubled        logreducer     differs: 10 of 2000 lines differ (restored 464708 B); first in line 40; 8 x white space changed; 2 x "-" restored as "0" | not seen on the unmodified file: white space changed
+  space-leading        logreducer     differs: 52 of 2000 lines differ (restored 464666 B); first in line 40; 50 x blanks at the ends of the line removed; 2 x "-" restored as "0" | not seen on the unmodified file: blanks at the ends of the line removed
+  space-trailing       logreducer     differs: 52 of 2000 lines differ (restored 464666 B); first in line 40; 50 x blanks at the ends of the line removed; 2 x "-" restored as "0" | not seen on the unmodified file: blanks at the ends of the line removed
+  space-only-lines     logreducer     differs: 50 of 2050 lines differ, 1 lines added (restored 464717 B); first in line 41; 49 x blanks at the ends of the line removed; 1 x empty line added; 1 x other change | not seen on the unmodified file: blanks at the ends of the line removed, empty line added, other change
+  tab-separators       logreducer     differs: 14 of 2000 lines differ (restored 464627 B); first in line 320; 11 x white space changed; 2 x "-" restored as "0"; 1 x beginning of the line lost | not seen on the unmodified file: beginning of the line lost, white space changed
+  tab-inside           logreducer     differs: 3 of 2000 lines differ (restored 464677 B); first in line 726; 2 x "-" restored as "0"; 1 x beginning of the line lost | not seen on the unmodified file: beginning of the line lost
+  zeros-number         logreducer     differs: 41 of 2000 lines differ (restored 464631 B); first in line 80; 39 x leading zeros lost; 2 x "-" restored as "0" | not seen on the unmodified file: leading zeros lost
+  zeros-host           logreducer     differs: 39 of 2000 lines differ (restored 464678 B); first in line 40; 37 x other change within a token; 2 x "-" restored as "0" | not seen on the unmodified file: other change within a token
+  num-beyond-32-bits   logreducer     differs: 7 of 2000 lines differ (restored 465002 B); first in line 240; 5 x number reduced modulo 2^32; 2 x "-" restored as "0" | not seen on the unmodified file: number reduced modulo 2^32
+  num-beyond-64-bits   logreducer     differs: 7 of 2000 lines differ (restored 465625 B); first in line 240; 5 x number beyond 64 bits restored as -1; 2 x "-" restored as "0" | not seen on the unmodified file: number beyond 64 bits restored as -1
+  date-impossible      logreducer     differs: 2 of 2000 lines differ (restored 464666 B); first in line 726; 2 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  time-impossible      logreducer     differs: 2 of 2000 lines differ (restored 464666 B); first in line 726; 2 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  time-leap-second     clp            differs: 50 of 2000 lines differ (restored 464666 B); first in line 40; 50 x timestamp changed | not seen on the unmodified file: timestamp changed
+  time-leap-second     logreducer     differs: 2 of 2000 lines differ (restored 464666 B); first in line 726; 2 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  date-sentinel        clp            differs: 30 of 2000 lines differ (restored 464666 B); first in line 40; 30 x timestamp changed | not seen on the unmodified file: timestamp changed
+  date-sentinel        logreducer     differs: 2 of 2000 lines differ (restored 464666 B); first in line 726; 2 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  tz-unusual           logreducer     differs: 2 of 2000 lines differ (restored 464666 B); first in line 726; 2 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  order-reversed       logreducer     differs: 2 of 2000 lines differ (restored 464666 B); first in line 858; 2 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  order-shuffled       logreducer     differs: 5 of 2000 lines differ (restored 464666 B); first in line 8; 5 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  latin1               logreducer     differs: 52 of 2000 lines differ (restored 465216 B); first in line 40; 49 x bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8); 2 x "-" restored as "0"; 1 x other change | not seen on the unmodified file: bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8), other change
+  latin1-first-line    clp            refused: comp step, exit status 255, 57552 B left in the archive directory: comp: exit status 255. 2026-12-27 17:27:22,634 [error] Cannot compress latin1-first-line - not an IR stream or UTF-8 encoded
+  latin1-first-line    logreducer     differs: 3 of 2000 lines differ (restored 464672 B); first in line 1; 2 x "-" restored as "0"; 1 x bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8) | not seen on the unmodified file: bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)
+  utf8-text            logreducer     differs: 52 of 2000 lines differ (restored 465691 B); first in line 40; 49 x bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8); 2 x "-" restored as "0"; 1 x other change | not seen on the unmodified file: bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8), other change
+  utf8-split-4096      clp            refused: comp step, exit status 255, 57552 B left in the archive directory: comp: exit status 255. 2026-12-27 17:27:22,875 [error] Cannot compress utf8-split-4096 - not an IR stream or UTF-8 encoded
+  utf8-split-4096      logreducer     differs: 3 of 2000 lines differ (restored 464670 B); first in line 13; 2 x "-" restored as "0"; 1 x bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8) | not seen on the unmodified file: bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)
+  utf8-invalid         logreducer     differs: 52 of 2000 lines differ (restored 465336 B); first in line 40; 49 x bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8); 2 x "-" restored as "0"; 1 x other change | not seen on the unmodified file: bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8), other change
+  nul                  logreducer     differs: 2 of 2000 lines differ, 1 lines added (restored 464767 B); first in line 726; 2 x "-" restored as "0"; 1 x empty line added | not seen on the unmodified file: empty line added
+  binary-lines         logreducer     differs: 52 of 2000 lines differ (restored 465688 B); first in line 40; 49 x bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8); 2 x "-" restored as "0"; 1 x other change | not seen on the unmodified file: bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8), other change
+  binary-file          clp            refused: comp step, exit status 255, 57552 B left in the archive directory: comp: exit status 255. 2026-12-27 17:27:23,402 [error] Cannot compress binary-file - not an IR stream or UTF-8 encoded
+  binary-file          logreducer     differs: 2000 of 2000 lines differ (restored 0 B); first in line 1; 2000 x line missing | not seen on the unmodified file: line missing
+  long-line            logreducer     differs: 2 of 2000 lines differ (restored 1513049 B); first in line 726; 2 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  quote-unbalanced     logreducer     differs: 3 of 2000 lines differ (restored 464603 B); first in line 726; 2 x "-" restored as "0"; 1 x beginning of the line lost | not seen on the unmodified file: beginning of the line lost
+  quote-escaped        logreducer     differs: 3 of 2000 lines differ (restored 465542 B); first in line 726; 2 x "-" restored as "0"; 1 x beginning of the line lost | not seen on the unmodified file: beginning of the line lost
+  inject               logreducer     differs: 3 of 2000 lines differ (restored 466351 B); first in line 726; 2 x "-" restored as "0"; 1 x beginning of the line lost | not seen on the unmodified file: beginning of the line lost
+  traversal            logreducer     differs: 2 of 2000 lines differ (restored 465533 B); first in line 726; 2 x "-" restored as "0" | the same kinds of difference as on the unmodified file
+  format-squid         logreducer     differs: 229 of 2000 lines differ (restored 269393 B); first in line 1; 229 x white space changed | not seen on the unmodified file: white space changed
+  format-msec          clp            differs: 2000 of 2000 lines differ (restored 162509 B); first in line 1; 2000 x number reduced modulo 2^32 | not seen on the unmodified file: number reduced modulo 2^32
+  format-msec          logreducer     differs: 1892 of 2000 lines differ (restored 168509 B); first in line 1; 1892 x number reduced modulo 2^32 | not seen on the unmodified file: number reduced modulo 2^32
+  text-prose           logreducer     differs: 1 of 2000 lines differ (restored 140740 B); first in line 2000; 1 x beginning of the line lost | not seen on the unmodified file: beginning of the line lost
+  only-empty-lines     logreducer     refused: train step, exit status 1, 0 B left in the archive directory: train: exit status 1. 0, len(self.heads[i]))]) ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "TOOLS/LogReducer/header.py", line 26, in genFormat Hcount = max(Hpart_len, key=Hpart_len.count) ValueError: max() iterable argument is empty
+  empty                logreducer     refused: train step, exit status 1, 0 B left in the archive directory:  ~~~~~~~~~~~~~^^^^^ File "/usr/lib/python3.13/random.py", line 434, in sample raise ValueError("Sample larger than population or is negative") ValueError: Sample larger than population or is negative Sample for W/in/lr_input.log, tot size: 1, sample size: 1000
+  one-lf               logreducer     refused: train step, exit status 1, 0 B left in the archive directory:  ~~~~~~~~~~~~~^^^^^ File "/usr/lib/python3.13/random.py", line 434, in sample raise ValueError("Sample larger than population or is negative") ValueError: Sample larger than population or is negative Sample for W/in/lr_input.log, tot size: 2, sample size: 1000
+  one-line             logreducer     refused: train step, exit status 1, 0 B left in the archive directory:  ~~~~~~~~~~~~~^^^^^ File "/usr/lib/python3.13/random.py", line 434, in sample raise ValueError("Sample larger than population or is negative") ValueError: Sample larger than population or is negative Sample for W/in/lr_input.log, tot size: 2, sample size: 1000

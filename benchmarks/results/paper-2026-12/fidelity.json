@@ -1,0 +1,3612 @@
+{
+ "cases": [
+  {
+   "file": "unmodified.log",
+   "group": "control",
+   "id": "unmodified",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "none",
+   "sha256": "c9ff2fb1271f5595c591163e4b35c28e6ad1bce2952b57f1b2550eb42a097c1b",
+   "size": 464666,
+   "what": "the first 2000 lines of the base file, unchanged"
+  },
+  {
+   "file": "crlf.log",
+   "group": "line structure",
+   "id": "crlf",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "carriage returns",
+   "sha256": "52aa9cac1426297d0d048cfe35b28c67c5ca88b64a8a01fc4204cc5de573c5b7",
+   "size": 466666,
+   "what": "every line ends with CR LF"
+  },
+  {
+   "file": "mixed-endings.log",
+   "group": "line structure",
+   "id": "mixed-endings",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "mixed endings",
+   "sha256": "bed3b7073a9692e5f7234a3e4b70daf0917da4ee06b0e0c1afa30923f5ccabc2",
+   "size": 465332,
+   "what": "every third line ends with CR LF, the others with LF"
+  },
+  {
+   "file": "cr-inside.log",
+   "group": "line structure",
+   "id": "cr-inside",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "carriage returns",
+   "sha256": "389d77ab74ce6c86342c46865f7311df40d258612e61b403ab7805b929b4f29c",
+   "size": 464716,
+   "what": "a carriage return inside the URL, the referrer or the user agent of 50 lines"
+  },
+  {
+   "file": "cr-only.log",
+   "group": "line structure",
+   "id": "cr-only",
+   "lines": 1,
+   "post_hoc": false,
+   "property": "carriage returns",
+   "sha256": "47cd9da11f03329994452f664b15aa0c8bb4652597a1a044c3f9dbedaf35256c",
+   "size": 464666,
+   "what": "every line ends with CR alone; the file contains no LF"
+  },
+  {
+   "file": "no-final-lf.log",
+   "group": "line structure",
+   "id": "no-final-lf",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "missing final line feed",
+   "sha256": "9936993a98fa86d7163ce26688a306d3dc964d27c665dc90d24e9e940c55f021",
+   "size": 464665,
+   "what": "the last line is not terminated"
+  },
+  {
+   "file": "empty-lines.log",
+   "group": "line structure",
+   "id": "empty-lines",
+   "lines": 2102,
+   "post_hoc": false,
+   "property": "empty lines",
+   "sha256": "e66da9d739e0758d36f9ff76a9f8804a41ba8c28b7712fcef29503584a49603b",
+   "size": 464768,
+   "what": "102 empty lines: one before the first line, one to three after every 40th line and so at the end"
+  },
+  {
+   "file": "bom.log",
+   "group": "line structure",
+   "id": "bom",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "byte-order mark",
+   "sha256": "1bf73e9434764b31ed994ff6470abf7328f9c4a2ed6926c8e9d299203d44748b",
+   "size": 464669,
+   "what": "a UTF-8 byte-order mark (EF BB BF) before the first line"
+  },
+  {
+   "file": "space-doubled.log",
+   "group": "spacing",
+   "id": "space-doubled",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "doubled blanks",
+   "sha256": "0f45e6848669300062c1aaec62358362a009edc76e89a91c72c2e829deb874bb",
+   "size": 464716,
+   "what": "one blank doubled in 50 lines, at a place that varies"
+  },
+  {
+   "file": "space-leading.log",
+   "group": "spacing",
+   "id": "space-leading",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "leading blanks",
+   "sha256": "5d5e9921ff5ab62ac541c823bbb1e4405254914c01e0c285f647e7ec7ad4b2ca",
+   "size": 464789,
+   "what": "50 lines begin with one to four blanks"
+  },
+  {
+   "file": "space-trailing.log",
+   "group": "spacing",
+   "id": "space-trailing",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "trailing blanks",
+   "sha256": "daf6c79dd4306cfe1da0cddb29b0d736b479cfc329fe59d8c9b2dabac1be6088",
+   "size": 464789,
+   "what": "50 lines end with one to four blanks"
+  },
+  {
+   "file": "space-only-lines.log",
+   "group": "spacing",
+   "id": "space-only-lines",
+   "lines": 2050,
+   "post_hoc": false,
+   "property": "lines of blanks only",
+   "sha256": "ddef38f49540a227f7330e66d9dbf63c4b418c006e784adf1324823bba226272",
+   "size": 464826,
+   "what": "50 added lines that consist of blanks and tab characters only"
+  },
+  {
+   "file": "tab-separators.log",
+   "group": "spacing",
+   "id": "tab-separators",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "tab characters",
+   "sha256": "bad3561b1f96b7795bccad3d645959422595527556caa4c8b04d536049eb4333",
+   "size": 464666,
+   "what": "tab characters instead of blanks between the fields of 50 lines"
+  },
+  {
+   "file": "tab-inside.log",
+   "group": "spacing",
+   "id": "tab-inside",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "tab characters",
+   "sha256": "23528c3a585f4851c8a555f1da09b36ec922833a35941b856b14378b27f2efe1",
+   "size": 464716,
+   "what": "a tab character inside the URL, the referrer or the user agent of 50 lines"
+  },
+  {
+   "file": "zeros-number.log",
+   "group": "numbers and times",
+   "id": "zeros-number",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "leading zeros",
+   "sha256": "ab6e7f87fad8b4d686e831f9c2bdccda4c3484c5854547b747ac892e8db3a6f6",
+   "size": 464708,
+   "what": "leading zeros in the response size or the status of 50 lines (\"0200\", \"00012345\", \"000\")"
+  },
+  {
+   "file": "zeros-host.log",
+   "group": "numbers and times",
+   "id": "zeros-host",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "leading zeros",
+   "sha256": "19c99d2a30e6311cd23891f7c77e9d75847fb3a0b211545637d1d082253557ac",
+   "size": 464768,
+   "what": "the client address of 50 lines written with three digits per part (\"083.149.009.216\")"
+  },
+  {
+   "file": "num-beyond-32-bits.log",
+   "group": "numbers and times",
+   "id": "num-beyond-32-bits",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "numbers beyond 32 bits",
+   "sha256": "d2d13de9254774dabda3322825659763f15497a907e949a870a17f5465947d8b",
+   "size": 465055,
+   "what": "response sizes from 2^31 - 1 to 2^63 - 1 in 50 lines"
+  },
+  {
+   "file": "num-beyond-64-bits.log",
+   "group": "numbers and times",
+   "id": "num-beyond-64-bits",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "numbers beyond 64 bits",
+   "sha256": "ab6b74f0062054041a11e798172462eaf9cd129ec96c591e1436a95dbefbc249",
+   "size": 465746,
+   "what": "response sizes from 2^63 to a number of 40 digits in 50 lines"
+  },
+  {
+   "file": "date-impossible.log",
+   "group": "numbers and times",
+   "id": "date-impossible",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "impossible dates",
+   "sha256": "51946f3231459a9c3bd7c36e23ac31019102ec7b8aa0de5779eb76bb376939b5",
+   "size": 464666,
+   "what": "days that do not exist in 50 lines (30/Feb, 31/Apr, 29/Feb/2015, 00/May, 32/Jan, 99/Dec)"
+  },
+  {
+   "file": "time-impossible.log",
+   "group": "numbers and times",
+   "id": "time-impossible",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "impossible times",
+   "sha256": "973d956cd12dbf5175d503499881a899c3daa0285e3c6fd4e9a830ed8f95e339",
+   "size": 464666,
+   "what": "times of day that do not exist in 50 lines (24:00:00, 23:60:00, 23:59:61, 25:61:61, 99:99:99)"
+  },
+  {
+   "file": "time-leap-second.log",
+   "group": "numbers and times",
+   "id": "time-leap-second",
+   "lines": 2000,
+   "post_hoc": true,
+   "property": "leap second",
+   "sha256": "019a2daa4388c90dc5e705e60d618b1d6dc27d1420e30d2644f6e88956576151",
+   "size": 464666,
+   "what": "50 lines carry the leap second of 2015, [30/Jun/2015:23:59:60 +0000]"
+  },
+  {
+   "file": "date-sentinel.log",
+   "group": "numbers and times",
+   "id": "date-sentinel",
+   "lines": 2000,
+   "post_hoc": true,
+   "property": "dates far from the present",
+   "sha256": "fc74c2f1bcd92de453aed76d7ea95c1a8c239b033fc69d5a0dfe178c285d3efb",
+   "size": 464666,
+   "what": "dates that software writes when it has no time, in 50 lines (01/Jan/0001, 01/Jan/1601, 01/Jan/1970, 19/Jan/2038, 31/Dec/9999)"
+  },
+  {
+   "file": "tz-unusual.log",
+   "group": "numbers and times",
+   "id": "tz-unusual",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "unusual time zones",
+   "sha256": "34b473b4577f0d6178471963b9e02effe22a9e269ba045b7506a995c66e70f29",
+   "size": 464666,
+   "what": "time zones off the full hour and at the ends of the range in 50 lines (+0545, +1245, +1400, -1200, -0930)"
+  },
+  {
+   "file": "order-reversed.log",
+   "group": "numbers and times",
+   "id": "order-reversed",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "entries out of order",
+   "sha256": "1813bb64cba3c564511cddb4ef713aecdab1673feb440d681a43900a32ab9003",
+   "size": 464666,
+   "what": "the 2000 lines in reverse order"
+  },
+  {
+   "file": "order-shuffled.log",
+   "group": "numbers and times",
+   "id": "order-shuffled",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "entries out of order",
+   "sha256": "8804e134966cf4afcbd6f2947bcb0db0e015b0c7c278bf448f579947e9195a5c",
+   "size": 464666,
+   "what": "the 2000 lines in pseudo-random order"
+  },
+  {
+   "file": "latin1.log",
+   "group": "bytes",
+   "id": "latin1",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "ISO-8859-1 text",
+   "sha256": "e10207eb7cc84d216261635f500256a31a703395fdf769448e932f2c1c91fd76",
+   "size": 465170,
+   "what": "words in ISO-8859-1 (bytes A0 to FF) in the URL, referrer or user agent of 50 lines"
+  },
+  {
+   "file": "latin1-first-line.log",
+   "group": "bytes",
+   "id": "latin1-first-line",
+   "lines": 2000,
+   "post_hoc": true,
+   "property": "ISO-8859-1 text",
+   "sha256": "0ad5ade56fd917f0022f30ce788227fb342c205bf6e7ae37d2343d5b4f62f59b",
+   "size": 464671,
+   "what": "one word in ISO-8859-1 (\"caf\\xe9\") in the URL of the first line"
+  },
+  {
+   "file": "utf8-text.log",
+   "group": "bytes",
+   "id": "utf8-text",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "valid UTF-8 text",
+   "sha256": "837a34f63e825647b03470c91ac393c3d1b8ce1a089de03cec7bf8e59e0b4a8f",
+   "size": 465365,
+   "what": "words in valid UTF-8 of two to four bytes per character in the URL, referrer or user agent of 50 lines"
+  },
+  {
+   "file": "utf8-split-4096.log",
+   "group": "bytes",
+   "id": "utf8-split-4096",
+   "lines": 2000,
+   "post_hoc": true,
+   "property": "valid UTF-8 text",
+   "sha256": "9307e6c8059de9db3b5c75ea3a5cc73c3a76038461160cb2fb7957a968b190a3",
+   "size": 464668,
+   "what": "one valid two-byte UTF-8 character (U+00E9) whose bytes are the 4096th and the 4097th of the file"
+  },
+  {
+   "file": "utf8-invalid.log",
+   "group": "bytes",
+   "id": "utf8-invalid",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "invalid UTF-8",
+   "sha256": "5d05a1acea6d20c4c47a244e9c7ada8dc13bec1d20a83aaa52f3999c5cadac78",
+   "size": 465275,
+   "what": "invalid UTF-8 (lone and missing continuation bytes, overlong forms, surrogates, FE, FF) in 50 lines"
+  },
+  {
+   "file": "nul.log",
+   "group": "bytes",
+   "id": "nul",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "NUL bytes",
+   "sha256": "87c361d5760135ad634e8bcb829e3dfcb428a04a542ffe913f22f68fd2592c58",
+   "size": 464766,
+   "what": "one or three NUL bytes inside the URL, the referrer or the user agent of 50 lines"
+  },
+  {
+   "file": "binary-lines.log",
+   "group": "bytes",
+   "id": "binary-lines",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "binary data",
+   "sha256": "1f832b182fa96b2a77d489411846bf2dae935e9587fba817e72d2ec356573dec",
+   "size": 464588,
+   "what": "the request of 50 lines replaced by 24 to 64 pseudo-random bytes (any value but LF, CR and the quotation mark)"
+  },
+  {
+   "file": "binary-file.log",
+   "group": "bytes",
+   "id": "binary-file",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "binary data",
+   "sha256": "cd4b35e2484b9b72c686e2fb2509af3bf38a29f64aaa22d6106a712916cabc75",
+   "size": 289784,
+   "what": "2000 lines of 16 to 271 pseudo-random bytes each (any value but LF): nothing in the file is text"
+  },
+  {
+   "file": "long-line.log",
+   "group": "bytes",
+   "id": "long-line",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "a line of one megabyte",
+   "sha256": "26c6419055f90fe796ba2adf765cdde589455853d5e4498e417ad9cc6f71972f",
+   "size": 1513049,
+   "what": "line 1001 has a query string of letters and digits that makes it 1,048,576 bytes long"
+  },
+  {
+   "file": "quote-unbalanced.log",
+   "group": "content",
+   "id": "quote-unbalanced",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "unbalanced quotes",
+   "sha256": "6b49b4cf36188fafbf008ecae55cef2ab08a99257f9116feec1fadc8f415ff19",
+   "size": 464642,
+   "what": "a quotation mark missing or one too many in 50 lines (request, referrer or user agent)"
+  },
+  {
+   "file": "quote-escaped.log",
+   "group": "content",
+   "id": "quote-escaped",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "escaped quotes",
+   "sha256": "f0d6446227b982a2958d70d8e94dda58737e2545c8e9007bfabb5cc846b5acd9",
+   "size": 465581,
+   "what": "quotation marks and backslashes escaped with a backslash, as Apache writes them, in 50 lines"
+  },
+  {
+   "file": "inject.log",
+   "group": "content",
+   "id": "inject",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "injection strings",
+   "sha256": "05abbc0310f1bbcab966b6abf5ae3f72a33a18a82e7fb3e2f9cd9b4c85dc482b",
+   "size": 466390,
+   "what": "injection strings (SQL, script, shell, JNDI, format string, header, forged log line) in 50 lines"
+  },
+  {
+   "file": "traversal.log",
+   "group": "content",
+   "id": "traversal",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "traversal strings",
+   "sha256": "fe9ea3e85c9b31576dd56dd866c20619608cf1f2b79ccfbd85c3fd665bbc2507",
+   "size": 465533,
+   "what": "path traversal strings in the URL of 50 lines"
+  },
+  {
+   "file": "format-json.log",
+   "group": "content",
+   "id": "format-json",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "files without any valid line",
+   "sha256": "1406a02355d173a2ffb56690ac0d7dbf7d89dc4a71beb440f8b018df380e3577",
+   "size": 644666,
+   "what": "the same 2000 requests as JSON objects, one per line (a JSON access log)"
+  },
+  {
+   "file": "format-squid.log",
+   "group": "content",
+   "id": "format-squid",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "files without any valid line",
+   "sha256": "81c537081c470958af3b10c2bfe2d80c6af89c8ea70799c24712640f9a6a0e90",
+   "size": 269645,
+   "what": "the same 2000 requests in the native format of the Squid proxy (time as seconds.milliseconds first)"
+  },
+  {
+   "file": "format-msec.log",
+   "group": "content",
+   "id": "format-msec",
+   "lines": 2000,
+   "post_hoc": true,
+   "property": "files without any valid line",
+   "sha256": "d3cfd62a7f7a51014d8e8a7619969b4bf1d333e8fa39609f7f77cdaffb838f7d",
+   "size": 168509,
+   "what": "the same 2000 requests in a custom Apache format that begins with %{msec}t, the time in milliseconds since 1970 as one integer"
+  },
+  {
+   "file": "text-prose.log",
+   "group": "content",
+   "id": "text-prose",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "files without any valid line",
+   "sha256": "822636169f2862eedc277db10b5591ca95aade3f96bdd28753afe2bd46b28d30",
+   "size": 140763,
+   "what": "2000 lines of 4 to 15 words each, drawn from the words of the user agents: plain text, no fields"
+  },
+  {
+   "file": "only-empty-lines.log",
+   "group": "content",
+   "id": "only-empty-lines",
+   "lines": 2000,
+   "post_hoc": false,
+   "property": "files without any valid line",
+   "sha256": "3ebf471b9937c197cb5a9a57ef0844db04168d4bf7e322165d5a7127d991e0e0",
+   "size": 2000,
+   "what": "2000 line feeds and nothing else"
+  },
+  {
+   "file": "empty.log",
+   "group": "content",
+   "id": "empty",
+   "lines": 0,
+   "post_hoc": false,
+   "property": "the empty file",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0,
+   "what": "a file of 0 bytes"
+  },
+  {
+   "file": "one-lf.log",
+   "group": "content",
+   "id": "one-lf",
+   "lines": 1,
+   "post_hoc": false,
+   "property": "degenerate files",
+   "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+   "size": 1,
+   "what": "a file of one byte, a line feed"
+  },
+  {
+   "file": "one-line.log",
+   "group": "content",
+   "id": "one-line",
+   "lines": 1,
+   "post_hoc": false,
+   "property": "degenerate files",
+   "sha256": "78f206ce5c4b065697874428426b5e375bd56386a08eb551a752fd7313d7980f",
+   "size": 325,
+   "what": "the first line of the base file alone"
+  }
+ ],
+ "meta": {
+  "base": "ds2_apache_logs.txt",
+  "base_lines_sha256": "c9ff2fb1271f5595c591163e4b35c28e6ad1bce2952b57f1b2550eb42a097c1b",
+  "base_lines_used": 2000,
+  "base_sha256": "f15c31e905f86c7b4b6ab44aee74d0a2086dce89f010187d983edea7ef0364ef",
+  "base_size": 2370789,
+  "corpus_sha256": "4a7d66760b7010cdccb2172a5c1e0470cdbc6818d5d9ef741b2e550e3b8ef038",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "cpus": 4,
+  "date": "2026-12-27",
+  "platform": "Linux-6.19.14+kali-amd64-x86_64-with-glibc2.43",
+  "python": "3.13.12",
+  "ram_GB": 8.1,
+  "script": "fidelity.py",
+  "timeout_s": 600,
+  "tool_versions": {
+   "clp": "CLP 0.14.1",
+   "gzip-cli": "gzip 1.13",
+   "hcclog3": "HCCLog 3.1.0",
+   "logreducer": "LogReducer 4000541902 + LogReducer-missing-return.patch, 7-Zip 26.01, pandas 2.3.3",
+   "xz-cli": "xz (XZ Utils) 5.8.3",
+   "zstd-cli": "Zstandard CLI (64-bit) v1.5.7, by Yann Collet"
+  },
+  "virtual": true
+ },
+ "outcomes": [
+  {
+   "case": "unmodified",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "unmodified",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "unmodified",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "unmodified",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "case": "unmodified",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "unmodified",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "unmodified",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "unmodified",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "crlf",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "crlf",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "crlf",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "crlf",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "CR LF restored as LF"
+   ],
+   "case": "crlf",
+   "diff_classes": {
+    "\"-\" restored as \"0\" + CR LF restored as LF": 2,
+    "CR LF restored as LF": 1998
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\" + CR LF restored as LF": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "CR LF restored as LF": "line 1: ...me/32.0.1700.77 Safari/537.36\"\\r\\n restored as ...me/32.0.1700.77 Safari/537.36\"\\n"
+   },
+   "diff_lines": 2000,
+   "diff_note": "first difference in line 1 at byte 325 (CR LF restored as LF): line 1: ...me/32.0.1700.77 Safari/537.36\"\\r\\n restored as ...me/32.0.1700.77 Safari/537.36\"\\n",
+   "first_diff_line": 1,
+   "lines_added": 0,
+   "lines_changed": 2000,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "crlf",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "crlf",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "crlf",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "mixed-endings",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "mixed-endings",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "mixed-endings",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "mixed-endings",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "CR LF restored as LF"
+   ],
+   "case": "mixed-endings",
+   "diff_classes": {
+    "\"-\" restored as \"0\" + CR LF restored as LF": 2,
+    "CR LF restored as LF": 664
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\" + CR LF restored as LF": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "CR LF restored as LF": "line 3: ...me/32.0.1700.77 Safari/537.36\"\\r\\n restored as ...me/32.0.1700.77 Safari/537.36\"\\n"
+   },
+   "diff_lines": 666,
+   "diff_note": "first difference in line 3 at byte 329 (CR LF restored as LF): line 3: ...me/32.0.1700.77 Safari/537.36\"\\r\\n restored as ...me/32.0.1700.77 Safari/537.36\"\\n",
+   "first_diff_line": 3,
+   "lines_added": 0,
+   "lines_changed": 666,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "mixed-endings",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "mixed-endings",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "mixed-endings",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "cr-inside",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "cr-inside",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "cr-inside",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "cr-inside",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "blanks at the ends of the line removed",
+    "line broken at its carriage returns"
+   ],
+   "case": "cr-inside",
+   "diff_classes": {
+    "blanks at the ends of the line removed + line broken at its carriage returns": 5,
+    "line broken at its carriage returns": 45
+   },
+   "diff_examples": {
+    "blanks at the ends of the line removed + line broken at its carriage returns": "line 120: ... \"-\" \"Mozilla/5.0 (compatible; \\rEzooms/1.0; help@moz.com)\"\\n restored as ... \"-\" \"Mozilla/5.0 (compatible;\\n",
+    "line broken at its carriage returns": "line 40: ...10:05:46 +0000] \"GET /blog/tag\\rs/release HTTP/1.1\" 200 40693... restored as ...10:05:46 +0000] \"GET /blog/tag\\n"
+   },
+   "diff_lines": 50,
+   "diff_note": "first difference in line 40 at byte 62 (line broken at its carriage returns): line 40: ...10:05:46 +0000] \"GET /blog/tag\\rs/release HTTP/1.1\" 200 40693... restored as ...10:05:46 +0000] \"GET /blog/tag\\n",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 50,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2050,
+   "restored_size": 464711,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "cr-inside",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "cr-inside",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "cr-inside",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "cr-only",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "cr-only",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "cr-only",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "cr-only",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "line broken at its carriage returns"
+   ],
+   "case": "cr-only",
+   "diff_classes": {
+    "\"-\" restored as \"0\" + line broken at its carriage returns": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\" + line broken at its carriage returns": "line 1: ...me/32.0.1700.77 Safari/537.36\"\\r83.149.9.216 - - [17/May/2015... restored as ...me/32.0.1700.77 Safari/537.36\"\\n"
+   },
+   "diff_lines": 1,
+   "diff_note": "first difference in line 1 at byte 325 (\"-\" restored as \"0\" + line broken at its carriage returns): line 1: ...me/32.0.1700.77 Safari/537.36\"\\r83.149.9.216 - - [17/May/2015... restored as ...me/32.0.1700.77 Safari/537.36\"\\n",
+   "first_diff_line": 1,
+   "lines_added": 0,
+   "lines_changed": 1,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 1,
+   "tool": "logreducer"
+  },
+  {
+   "case": "cr-only",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "cr-only",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "cr-only",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "no-final-lf",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "no-final-lf",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "no-final-lf",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "no-final-lf",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "final line feed added"
+   ],
+   "case": "no-final-lf",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "final line feed added": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "final line feed added": "line 2000: ...4-svn +http://feedparser.org/\" restored as ...4-svn +http://feedparser.org/\"\\n"
+   },
+   "diff_lines": 3,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 3,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "no-final-lf",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "no-final-lf",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "no-final-lf",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "empty-lines",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "empty-lines",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "empty-lines",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "empty-lines",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "empty line added"
+   ],
+   "case": "empty-lines",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 4,
+    "empty line added": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 763: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "empty line added": "line 2102: restored line \\n"
+   },
+   "diff_lines": 4,
+   "diff_note": "first difference in line 763 at byte 115 (\"-\" restored as \"0\"): line 763: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 763,
+   "lines_added": 1,
+   "lines_changed": 4,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2103,
+   "restored_size": 464769,
+   "src_lines": 2102,
+   "tool": "logreducer"
+  },
+  {
+   "case": "empty-lines",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "empty-lines",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "empty-lines",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "bom",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "bom",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "bom",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "bom",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)"
+   ],
+   "case": "bom",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": "line 1: \\xef\\xbb\\xbf83.149.9.216 - - [17/May/20... restored as \\xc3\\xaf\\xc2\\xbb\\xc2\\xbf83.149.9.216 - - [17/May..."
+   },
+   "diff_lines": 3,
+   "diff_note": "first difference in line 1 at byte 1 (bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)): line 1: \\xef\\xbb\\xbf83.149.9.216 - - [17/May/20... restored as \\xc3\\xaf\\xc2\\xbb\\xc2\\xbf83.149.9.216 - - [17/May...",
+   "first_diff_line": 1,
+   "lines_added": 0,
+   "lines_changed": 3,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464672,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "bom",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "bom",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "bom",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "space-doubled",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "space-doubled",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "space-doubled",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "space-doubled",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "white space changed"
+   ],
+   "case": "space-doubled",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "white space changed": 8
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "white space changed": "line 40: 123.125.71.35  - - [17/May/2015:10:05:46 +00... restored as 123.125.71.35 - - [17/May/2015:10:05:46 +000..."
+   },
+   "diff_lines": 10,
+   "diff_note": "first difference in line 40 at byte 15 (white space changed): line 40: 123.125.71.35  - - [17/May/2015:10:05:46 +00... restored as 123.125.71.35 - - [17/May/2015:10:05:46 +000...",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 10,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464708,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "space-doubled",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "space-doubled",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "space-doubled",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "space-leading",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "space-leading",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "space-leading",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "space-leading",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "blanks at the ends of the line removed"
+   ],
+   "case": "space-leading",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "blanks at the ends of the line removed": 50
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "blanks at the ends of the line removed": "line 40:  123.125.71.35 - - [17/May/201... restored as 123.125.71.35 - - [17/May/2015..."
+   },
+   "diff_lines": 52,
+   "diff_note": "first difference in line 40 at byte 1 (blanks at the ends of the line removed): line 40:  123.125.71.35 - - [17/May/201... restored as 123.125.71.35 - - [17/May/2015...",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 52,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "space-leading",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "space-leading",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "space-leading",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "space-trailing",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "space-trailing",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "space-trailing",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "space-trailing",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "blanks at the ends of the line removed"
+   ],
+   "case": "space-trailing",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "blanks at the ends of the line removed": 50
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "blanks at the ends of the line removed": "line 40: ...baidu.com/search/spider.html)\" \\n restored as ...baidu.com/search/spider.html)\"\\n"
+   },
+   "diff_lines": 52,
+   "diff_note": "first difference in line 40 at byte 181 (blanks at the ends of the line removed): line 40: ...baidu.com/search/spider.html)\" \\n restored as ...baidu.com/search/spider.html)\"\\n",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 52,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "space-trailing",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "space-trailing",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "space-trailing",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "space-only-lines",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "space-only-lines",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "space-only-lines",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "space-only-lines",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "blanks at the ends of the line removed",
+    "empty line added",
+    "other change"
+   ],
+   "case": "space-only-lines",
+   "diff_classes": {
+    "blanks at the ends of the line removed": 49,
+    "empty line added": 1,
+    "other change": 1
+   },
+   "diff_examples": {
+    "blanks at the ends of the line removed": "line 41:   \\n restored as \\n",
+    "empty line added": "line 2050: restored line \\n",
+    "other change": "line 2050:  \\n restored as \\n"
+   },
+   "diff_lines": 50,
+   "diff_note": "first difference in line 41 at byte 1 (blanks at the ends of the line removed): line 41:   \\n restored as \\n",
+   "first_diff_line": 41,
+   "lines_added": 1,
+   "lines_changed": 50,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2051,
+   "restored_size": 464717,
+   "src_lines": 2050,
+   "tool": "logreducer"
+  },
+  {
+   "case": "space-only-lines",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "space-only-lines",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "space-only-lines",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "tab-separators",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "tab-separators",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "tab-separators",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "tab-separators",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "beginning of the line lost",
+    "white space changed"
+   ],
+   "case": "tab-separators",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "beginning of the line lost": 1,
+    "white space changed": 11
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "beginning of the line lost": "line 2000: 46.105.14.53\\t-\\t-\\t[18/May/2015:... restored as +0000]\\t\"GET /blog/tags/puppet?...",
+    "white space changed": "line 320: 111.199.235.239\\t-\\t-\\t[17/May/2015:13:05:55 +00... restored as 111.199.235.239 - - [17/May/2015:13:05:55 +00..."
+   },
+   "diff_lines": 14,
+   "diff_note": "first difference in line 320 at byte 16 (white space changed): line 320: 111.199.235.239\\t-\\t-\\t[17/May/2015:13:05:55 +00... restored as 111.199.235.239 - - [17/May/2015:13:05:55 +00...",
+   "first_diff_line": 320,
+   "lines_added": 0,
+   "lines_changed": 14,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464627,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "tab-separators",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "tab-separators",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "tab-separators",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "tab-inside",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "tab-inside",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "tab-inside",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "tab-inside",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "beginning of the line lost"
+   ],
+   "case": "tab-inside",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "beginning of the line lost": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "beginning of the line lost": "line 2000: 46.105.14.53 - - [18/May/2015:... restored as +0000] \"GET /blog/tags/puppet?..."
+   },
+   "diff_lines": 3,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 3,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464677,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "tab-inside",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "tab-inside",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "tab-inside",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "zeros-number",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "zeros-number",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "zeros-number",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "zeros-number",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "leading zeros lost"
+   ],
+   "case": "zeros-number",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "leading zeros lost": 39
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "leading zeros lost": "line 80: ...] \"GET /?flav=rss20 HTTP/1.1\" 0200 29941 \"-\" \"FeedBurner/1.0... restored as ...] \"GET /?flav=rss20 HTTP/1.1\" 200 29941 \"-\" \"FeedBurner/1.0 ..."
+   },
+   "diff_lines": 41,
+   "diff_note": "first difference in line 80 at byte 75 (leading zeros lost): line 80: ...] \"GET /?flav=rss20 HTTP/1.1\" 0200 29941 \"-\" \"FeedBurner/1.0... restored as ...] \"GET /?flav=rss20 HTTP/1.1\" 200 29941 \"-\" \"FeedBurner/1.0 ...",
+   "first_diff_line": 80,
+   "lines_added": 0,
+   "lines_changed": 41,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464631,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "zeros-number",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "zeros-number",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "zeros-number",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "zeros-host",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "zeros-host",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "zeros-host",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "zeros-host",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "other change within a token"
+   ],
+   "case": "zeros-host",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "other change within a token": 37
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "other change within a token": "line 40: 123.125.071.035 - - [17/May/2015:10:05... restored as 123.125.71.35 - - [17/May/2015:10:05:4..."
+   },
+   "diff_lines": 39,
+   "diff_note": "first difference in line 40 at byte 9 (other change within a token): line 40: 123.125.071.035 - - [17/May/2015:10:05... restored as 123.125.71.35 - - [17/May/2015:10:05:4...",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 39,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464678,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "zeros-host",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "zeros-host",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "zeros-host",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "num-beyond-32-bits",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "num-beyond-32-bits",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "num-beyond-32-bits",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "num-beyond-32-bits",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "number reduced modulo 2^32"
+   ],
+   "case": "num-beyond-32-bits",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "number reduced modulo 2^32": 5
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "number reduced modulo 2^32": "line 240: ...\"GET /reset.css HTTP/1.1\" 200 1099511627776 \"http://www.semi... restored as ...\"GET /reset.css HTTP/1.1\" 200 0 \"http://www.semicomplete.com..."
+   },
+   "diff_lines": 7,
+   "diff_note": "first difference in line 240 at byte 79 (number reduced modulo 2^32): line 240: ...\"GET /reset.css HTTP/1.1\" 200 1099511627776 \"http://www.semi... restored as ...\"GET /reset.css HTTP/1.1\" 200 0 \"http://www.semicomplete.com...",
+   "first_diff_line": 240,
+   "lines_added": 0,
+   "lines_changed": 7,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 465002,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "num-beyond-32-bits",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "num-beyond-32-bits",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "num-beyond-32-bits",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "num-beyond-64-bits",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "num-beyond-64-bits",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "num-beyond-64-bits",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "num-beyond-64-bits",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "number beyond 64 bits restored as -1"
+   ],
+   "case": "num-beyond-64-bits",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "number beyond 64 bits restored as -1": 5
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "number beyond 64 bits restored as -1": "line 240: ...\"GET /reset.css HTTP/1.1\" 200 100000000000000000000000000000... restored as ...\"GET /reset.css HTTP/1.1\" 200 -1 \"http://www.semicomplete.co..."
+   },
+   "diff_lines": 7,
+   "diff_note": "first difference in line 240 at byte 79 (number beyond 64 bits restored as -1): line 240: ...\"GET /reset.css HTTP/1.1\" 200 100000000000000000000000000000... restored as ...\"GET /reset.css HTTP/1.1\" 200 -1 \"http://www.semicomplete.co...",
+   "first_diff_line": 240,
+   "lines_added": 0,
+   "lines_changed": 7,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 465625,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "num-beyond-64-bits",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "num-beyond-64-bits",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "num-beyond-64-bits",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "date-impossible",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "date-impossible",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "date-impossible",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "date-impossible",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "date-impossible",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "date-impossible",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "date-impossible",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "date-impossible",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "time-impossible",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "time-impossible",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "time-impossible",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "time-impossible",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "time-impossible",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "time-impossible",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "time-impossible",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "time-impossible",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "time-leap-second",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "time-leap-second",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "time-leap-second",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "beyond_unmodified": [
+    "timestamp changed"
+   ],
+   "case": "time-leap-second",
+   "diff_classes": {
+    "timestamp changed": 50
+   },
+   "diff_examples": {
+    "timestamp changed": "line 40: 123.125.71.35 - - [30/Jun/2015:23:59:60 +0000] \"G... restored as 123.125.71.35 - - [01/Jul/2015:00:00:00 +0000] \"G..."
+   },
+   "diff_lines": 50,
+   "diff_note": "first difference in line 40 at byte 20 (timestamp changed): line 40: 123.125.71.35 - - [30/Jun/2015:23:59:60 +0000] \"G... restored as 123.125.71.35 - - [01/Jul/2015:00:00:00 +0000] \"G...",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 50,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "time-leap-second",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "time-leap-second",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "time-leap-second",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "time-leap-second",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "date-sentinel",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "date-sentinel",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "date-sentinel",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "beyond_unmodified": [
+    "timestamp changed"
+   ],
+   "case": "date-sentinel",
+   "diff_classes": {
+    "timestamp changed": 30
+   },
+   "diff_examples": {
+    "timestamp changed": "line 40: 123.125.71.35 - - [01/Jan/0001:00:00:00 +0000] \"G... restored as 123.125.71.35 - - [30/Aug/1754:22:43:41 +0000] \"G..."
+   },
+   "diff_lines": 30,
+   "diff_note": "first difference in line 40 at byte 20 (timestamp changed): line 40: 123.125.71.35 - - [01/Jan/0001:00:00:00 +0000] \"G... restored as 123.125.71.35 - - [30/Aug/1754:22:43:41 +0000] \"G...",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 30,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "date-sentinel",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "date-sentinel",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "date-sentinel",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "date-sentinel",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "tz-unusual",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "tz-unusual",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "tz-unusual",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "tz-unusual",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "tz-unusual",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "tz-unusual",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "tz-unusual",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "tz-unusual",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "order-reversed",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "order-reversed",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "order-reversed",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "order-reversed",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "order-reversed",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 858: ...GET /robots.txt HTTP/1.1\" 200 - \"-\" \"Mozilla/5.0 (compatible... restored as ...GET /robots.txt HTTP/1.1\" 200 0 \"-\" \"Mozilla/5.0 (compatible..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 858 at byte 80 (\"-\" restored as \"0\"): line 858: ...GET /robots.txt HTTP/1.1\" 200 - \"-\" \"Mozilla/5.0 (compatible... restored as ...GET /robots.txt HTTP/1.1\" 200 0 \"-\" \"Mozilla/5.0 (compatible...",
+   "first_diff_line": 858,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "order-reversed",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "order-reversed",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "order-reversed",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "order-shuffled",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "order-shuffled",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "order-shuffled",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "order-shuffled",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "order-shuffled",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 5
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 8: ...GET /robots.txt HTTP/1.1\" 200 - \"-\" \"Mozilla/5.0 (compatible... restored as ...GET /robots.txt HTTP/1.1\" 200 0 \"-\" \"Mozilla/5.0 (compatible..."
+   },
+   "diff_lines": 5,
+   "diff_note": "first difference in line 8 at byte 79 (\"-\" restored as \"0\"): line 8: ...GET /robots.txt HTTP/1.1\" 200 - \"-\" \"Mozilla/5.0 (compatible... restored as ...GET /robots.txt HTTP/1.1\" 200 0 \"-\" \"Mozilla/5.0 (compatible...",
+   "first_diff_line": 8,
+   "lines_added": 0,
+   "lines_changed": 5,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464666,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "order-shuffled",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "order-shuffled",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "order-shuffled",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "latin1",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "latin1",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "latin1",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "latin1",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)",
+    "other change"
+   ],
+   "case": "latin1",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": 49,
+    "other change": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": "line 40: ...2015:10:05:46 +0000] \"GET /caf\\xe9/blog/tags/release HTTP/1.1\" ... restored as ...2015:10:05:46 +0000] \"GET /caf\\xc3\\xa9/blog/tags/release HTTP/1.1\"...",
+    "other change": "line 2000: 46.105.14.53 - - [18/May/2015:... restored as +0000] \"GET /blog/tags/puppet?..."
+   },
+   "diff_lines": 52,
+   "diff_note": "first difference in line 40 at byte 57 (bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)): line 40: ...2015:10:05:46 +0000] \"GET /caf\\xe9/blog/tags/release HTTP/1.1\" ... restored as ...2015:10:05:46 +0000] \"GET /caf\\xc3\\xa9/blog/tags/release HTTP/1.1\"...",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 52,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 465216,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "latin1",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "latin1",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "latin1",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "latin1-first-line",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "latin1-first-line",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "latin1-first-line",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "archive_bytes_left": 57552,
+   "case": "latin1-first-line",
+   "exit_status": 255,
+   "message": "comp: exit status 255. 2026-12-27 17:27:22,634 [error] Cannot compress latin1-first-line - not an IR stream or UTF-8 encoded",
+   "outcome": "refused",
+   "phase": "comp",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)"
+   ],
+   "case": "latin1-first-line",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": "line 1: ...2015:10:05:03 +0000] \"GET /caf\\xe9/presentations/logstash-monit... restored as ...2015:10:05:03 +0000] \"GET /caf\\xc3\\xa9/presentations/logstash-moni..."
+   },
+   "diff_lines": 3,
+   "diff_note": "first difference in line 1 at byte 56 (bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)): line 1: ...2015:10:05:03 +0000] \"GET /caf\\xe9/presentations/logstash-monit... restored as ...2015:10:05:03 +0000] \"GET /caf\\xc3\\xa9/presentations/logstash-moni...",
+   "first_diff_line": 1,
+   "lines_added": 0,
+   "lines_changed": 3,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464672,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "latin1-first-line",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "latin1-first-line",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "latin1-first-line",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "utf8-text",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "utf8-text",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "utf8-text",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "utf8-text",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)",
+    "other change"
+   ],
+   "case": "utf8-text",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": 49,
+    "other change": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": "line 40: ...015:10:05:46 +0000] \"GET /caf\\xc3\\xa9/blog/tags/release HTTP/1.1\" ... restored as ...015:10:05:46 +0000] \"GET /caf\\xc3\\x83\\xc2\\xa9/blog/tags/release HTTP/1.1...",
+    "other change": "line 2000: 46.105.14.53 - - [18/May/2015:... restored as +0000] \"GET /blog/tags/puppet?..."
+   },
+   "diff_lines": 52,
+   "diff_note": "first difference in line 40 at byte 58 (bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)): line 40: ...015:10:05:46 +0000] \"GET /caf\\xc3\\xa9/blog/tags/release HTTP/1.1\" ... restored as ...015:10:05:46 +0000] \"GET /caf\\xc3\\x83\\xc2\\xa9/blog/tags/release HTTP/1.1...",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 52,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 465691,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "utf8-text",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "utf8-text",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "utf8-text",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "utf8-split-4096",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "utf8-split-4096",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "utf8-split-4096",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "archive_bytes_left": 57552,
+   "case": "utf8-split-4096",
+   "exit_status": 255,
+   "message": "comp: exit status 255. 2026-12-27 17:27:22,875 [error] Cannot compress utf8-split-4096 - not an IR stream or UTF-8 encoded",
+   "outcome": "refused",
+   "phase": "comp",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)"
+   ],
+   "case": "utf8-split-4096",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": "line 13: ....com/presentations/logstash-m\\xc3\\xa9onitorama-2013/\" \"Mozilla/5.0... restored as ....com/presentations/logstash-m\\xc3\\x83\\xc2\\xa9onitorama-2013/\" \"Mozilla/5..."
+   },
+   "diff_lines": 3,
+   "diff_note": "first difference in line 13 at byte 184 (bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)): line 13: ....com/presentations/logstash-m\\xc3\\xa9onitorama-2013/\" \"Mozilla/5.0... restored as ....com/presentations/logstash-m\\xc3\\x83\\xc2\\xa9onitorama-2013/\" \"Mozilla/5...",
+   "first_diff_line": 13,
+   "lines_added": 0,
+   "lines_changed": 3,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464670,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "utf8-split-4096",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "utf8-split-4096",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "utf8-split-4096",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "utf8-invalid",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "utf8-invalid",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "utf8-invalid",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "utf8-invalid",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)",
+    "other change"
+   ],
+   "case": "utf8-invalid",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": 49,
+    "other change": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": "line 40: ...015:10:05:46 +0000] \"GET /bad\\xc3end/blog/tags/release HTTP/1.1... restored as ...015:10:05:46 +0000] \"GET /bad\\xc3\\x83end/blog/tags/release HTTP/1....",
+    "other change": "line 2000: 46.105.14.53 - - [18/May/2015:... restored as +0000] \"GET /blog/tags/puppet?..."
+   },
+   "diff_lines": 52,
+   "diff_note": "first difference in line 40 at byte 58 (bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)): line 40: ...015:10:05:46 +0000] \"GET /bad\\xc3end/blog/tags/release HTTP/1.1... restored as ...015:10:05:46 +0000] \"GET /bad\\xc3\\x83end/blog/tags/release HTTP/1....",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 52,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 465336,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "utf8-invalid",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "utf8-invalid",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "utf8-invalid",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "nul",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "nul",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "nul",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "nul",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "empty line added"
+   ],
+   "case": "nul",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "empty line added": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "empty line added": "line 2000: restored line \\n"
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 1,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2001,
+   "restored_size": 464767,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "nul",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "nul",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "nul",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "binary-lines",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "binary-lines",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "binary-lines",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "binary-lines",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)",
+    "other change"
+   ],
+   "case": "binary-lines",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": 49,
+    "other change": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)": "line 40: ...17/May/2015:10:05:46 +0000] \"u\\xa9\\x02/9\\xd5\\xfc\\xf3\\x14\\xcayh@\\xb2P\\x07\\xe9;\\x99<a\\x9f,\\x05\" 200 4... restored as ...17/May/2015:10:05:46 +0000] \"u\\xc2\\xa9\\x02/9\\xc3\\x95\\xc3\\xbc\\xc3\\xb3\\x14\\xc3\\x8ayh@\\xc2\\xb2P\\x07\\xc3\\xa9;\\xc2\\x99<a\\xc2\\x9f...",
+    "other change": "line 2000: 46.105.14.53 - - [18/May/2015:... restored as +0000] \"\\xc2\\xb5\\xc2\\x80i,\\x7f\\xc2\\x94\\xc2\\x9d\\xc3\\x8e\\xc3\\xbb\\xc3\\x841{wC\\xc3..."
+   },
+   "diff_lines": 52,
+   "diff_note": "first difference in line 40 at byte 50 (bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)): line 40: ...17/May/2015:10:05:46 +0000] \"u\\xa9\\x02/9\\xd5\\xfc\\xf3\\x14\\xcayh@\\xb2P\\x07\\xe9;\\x99<a\\x9f,\\x05\" 200 4... restored as ...17/May/2015:10:05:46 +0000] \"u\\xc2\\xa9\\x02/9\\xc3\\x95\\xc3\\xbc\\xc3\\xb3\\x14\\xc3\\x8ayh@\\xc2\\xb2P\\x07\\xc3\\xa9;\\xc2\\x99<a\\xc2\\x9f...",
+   "first_diff_line": 40,
+   "lines_added": 0,
+   "lines_changed": 52,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 465688,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "binary-lines",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "binary-lines",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "binary-lines",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "binary-file",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "binary-file",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "binary-file",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "archive_bytes_left": 57552,
+   "case": "binary-file",
+   "exit_status": 255,
+   "message": "comp: exit status 255. 2026-12-27 17:27:23,402 [error] Cannot compress binary-file - not an IR stream or UTF-8 encoded",
+   "outcome": "refused",
+   "phase": "comp",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "line missing"
+   ],
+   "case": "binary-file",
+   "diff_classes": {
+    "line missing": 2000
+   },
+   "diff_examples": {
+    "line missing": "line 1: \\x16GQ\\x94F}E\\x88\\xab\\xc0l\\xbc\\xff\\x87k\\xc8~\\x82\\n"
+   },
+   "diff_lines": 2000,
+   "diff_note": "first difference in line 1 at byte 1 (line missing): line 1: \\x16GQ\\x94F}E\\x88\\xab\\xc0l\\xbc\\xff\\x87k\\xc8~\\x82\\n",
+   "first_diff_line": 1,
+   "lines_added": 0,
+   "lines_changed": 0,
+   "lines_missing": 2000,
+   "outcome": "differs",
+   "restored_lines": 0,
+   "restored_size": 0,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "binary-file",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "binary-file",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "binary-file",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "long-line",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "long-line",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "long-line",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "long-line",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "long-line",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 1513049,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "long-line",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "long-line",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "long-line",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "quote-unbalanced",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "quote-unbalanced",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "quote-unbalanced",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "quote-unbalanced",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "beginning of the line lost"
+   ],
+   "case": "quote-unbalanced",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "beginning of the line lost": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "beginning of the line lost": "line 2000: 46.105.14.53 - - [18/May/2015:... restored as +0000] \"GET /blog/tags/pup\"pet..."
+   },
+   "diff_lines": 3,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 3,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 464603,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "quote-unbalanced",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "quote-unbalanced",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "quote-unbalanced",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "quote-escaped",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "quote-escaped",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "quote-escaped",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "quote-escaped",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "beginning of the line lost"
+   ],
+   "case": "quote-escaped",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "beginning of the line lost": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "beginning of the line lost": "line 2000: 46.105.14.53 - - [18/May/2015:... restored as +0000] \"GET /blog/tags/puppet?..."
+   },
+   "diff_lines": 3,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 3,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 465542,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "quote-escaped",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "quote-escaped",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "quote-escaped",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "inject",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "inject",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "inject",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "inject",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "beginning of the line lost"
+   ],
+   "case": "inject",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2,
+    "beginning of the line lost": 1
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+    "beginning of the line lost": "line 2000: 46.105.14.53 - - [18/May/2015:... restored as +0000] \"GET /blog/tags/puppet?..."
+   },
+   "diff_lines": 3,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 3,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 466351,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "inject",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "inject",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "inject",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "traversal",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "traversal",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "traversal",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "traversal",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [],
+   "case": "traversal",
+   "diff_classes": {
+    "\"-\" restored as \"0\"": 2
+   },
+   "diff_examples": {
+    "\"-\" restored as \"0\"": "line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100..."
+   },
+   "diff_lines": 2,
+   "diff_note": "first difference in line 726 at byte 115 (\"-\" restored as \"0\"): line 726: ...-monolithic.jar HTTP/1.1\" 304 - \"-\" \"Mozilla/5.0 Gecko/20100... restored as ...-monolithic.jar HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0 Gecko/20100...",
+   "first_diff_line": 726,
+   "lines_added": 0,
+   "lines_changed": 2,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 465533,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "traversal",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "traversal",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "traversal",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "format-json",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "format-json",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "format-json",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "format-json",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "case": "format-json",
+   "outcome": "exact",
+   "tool": "logreducer"
+  },
+  {
+   "case": "format-json",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "format-json",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "format-json",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "format-squid",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "format-squid",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "format-squid",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "format-squid",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "white space changed"
+   ],
+   "case": "format-squid",
+   "diff_classes": {
+    "white space changed": 229
+   },
+   "diff_examples": {
+    "white space changed": "line 1: 1431857103.000      0 83.149.9.216 TCP_MISS/200 ... restored as 1431857103.000    0 83.149.9.216 TCP_MISS/200 20..."
+   },
+   "diff_lines": 229,
+   "diff_note": "first difference in line 1 at byte 19 (white space changed): line 1: 1431857103.000      0 83.149.9.216 TCP_MISS/200 ... restored as 1431857103.000    0 83.149.9.216 TCP_MISS/200 20...",
+   "first_diff_line": 1,
+   "lines_added": 0,
+   "lines_changed": 229,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 269393,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "format-squid",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "format-squid",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "format-squid",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "format-msec",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "format-msec",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "format-msec",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "beyond_unmodified": [
+    "number reduced modulo 2^32"
+   ],
+   "case": "format-msec",
+   "diff_classes": {
+    "number reduced modulo 2^32": 2000
+   },
+   "diff_examples": {
+    "number reduced modulo 2^32": "line 1: 1431857103000 83.149.9.216 200 ... restored as 1632993432 83.149.9.216 200 203..."
+   },
+   "diff_lines": 2000,
+   "diff_note": "first difference in line 1 at byte 2 (number reduced modulo 2^32): line 1: 1431857103000 83.149.9.216 200 ... restored as 1632993432 83.149.9.216 200 203...",
+   "first_diff_line": 1,
+   "lines_added": 0,
+   "lines_changed": 2000,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 162509,
+   "src_lines": 2000,
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "number reduced modulo 2^32"
+   ],
+   "case": "format-msec",
+   "diff_classes": {
+    "number reduced modulo 2^32": 1892
+   },
+   "diff_examples": {
+    "number reduced modulo 2^32": "line 1: 1431857103000 83.149.9.216 200... restored as 0001632993432 83.149.9.216 200..."
+   },
+   "diff_lines": 1892,
+   "diff_note": "first difference in line 1 at byte 1 (number reduced modulo 2^32): line 1: 1431857103000 83.149.9.216 200... restored as 0001632993432 83.149.9.216 200...",
+   "first_diff_line": 1,
+   "lines_added": 0,
+   "lines_changed": 1892,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 168509,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "format-msec",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "format-msec",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "format-msec",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "text-prose",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "text-prose",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "text-prose",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "text-prose",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "beyond_unmodified": [
+    "beginning of the line lost"
+   ],
+   "case": "text-prose",
+   "diff_classes": {
+    "beginning of the line lost": 1
+   },
+   "diff_examples": {
+    "beginning of the line lost": "line 2000: Media Mail MAXX Daumoa SonyEri... restored as SonyEricssonLT majestic iBOLK ..."
+   },
+   "diff_lines": 1,
+   "diff_note": "first difference in line 2000 at byte 1 (beginning of the line lost): line 2000: Media Mail MAXX Daumoa SonyEri... restored as SonyEricssonLT majestic iBOLK ...",
+   "first_diff_line": 2000,
+   "lines_added": 0,
+   "lines_changed": 1,
+   "lines_missing": 0,
+   "outcome": "differs",
+   "restored_lines": 2000,
+   "restored_size": 140740,
+   "src_lines": 2000,
+   "tool": "logreducer"
+  },
+  {
+   "case": "text-prose",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "text-prose",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "text-prose",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "only-empty-lines",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "only-empty-lines",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "only-empty-lines",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "only-empty-lines",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "archive_bytes_left": 0,
+   "case": "only-empty-lines",
+   "exit_status": 1,
+   "message": "train: exit status 1. 0, len(self.heads[i]))])\n                                                            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"TOOLS/LogReducer/header.py\", line 26, in genFormat\n    Hcount = max(Hpart_len, key=Hpart_len.count)\nValueError: max() iterable argument is empty",
+   "outcome": "refused",
+   "phase": "train",
+   "tool": "logreducer"
+  },
+  {
+   "case": "only-empty-lines",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "only-empty-lines",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "only-empty-lines",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "empty",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "empty",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "empty",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "empty",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "archive_bytes_left": 0,
+   "case": "empty",
+   "exit_status": 1,
+   "message": "train: exit status 1. m.sample(N,m))\n                    ~~~~~~~~~~~~~^^^^^\n  File \"/usr/lib/python3.13/random.py\", line 434, in sample\n    raise ValueError(\"Sample larger than population or is negative\")\nValueError: Sample larger than population or is negative\nSample for W/in/lr_input.log, tot size: 1, sample size: 1000",
+   "outcome": "refused",
+   "phase": "train",
+   "tool": "logreducer"
+  },
+  {
+   "case": "empty",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "empty",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "empty",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "one-lf",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "one-lf",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "one-lf",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "one-lf",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "archive_bytes_left": 0,
+   "case": "one-lf",
+   "exit_status": 1,
+   "message": "train: exit status 1. m.sample(N,m))\n                    ~~~~~~~~~~~~~^^^^^\n  File \"/usr/lib/python3.13/random.py\", line 434, in sample\n    raise ValueError(\"Sample larger than population or is negative\")\nValueError: Sample larger than population or is negative\nSample for W/in/lr_input.log, tot size: 2, sample size: 1000",
+   "outcome": "refused",
+   "phase": "train",
+   "tool": "logreducer"
+  },
+  {
+   "case": "one-lf",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "one-lf",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "one-lf",
+   "outcome": "exact",
+   "tool": "zstd"
+  },
+  {
+   "case": "one-line",
+   "outcome": "exact",
+   "tool": "hcclog"
+  },
+  {
+   "case": "one-line",
+   "outcome": "exact",
+   "tool": "hcclog-pieces"
+  },
+  {
+   "case": "one-line",
+   "outcome": "exact",
+   "tool": "hcclog-xz"
+  },
+  {
+   "case": "one-line",
+   "outcome": "exact",
+   "tool": "clp"
+  },
+  {
+   "archive_bytes_left": 0,
+   "case": "one-line",
+   "exit_status": 1,
+   "message": "train: exit status 1. m.sample(N,m))\n                    ~~~~~~~~~~~~~^^^^^\n  File \"/usr/lib/python3.13/random.py\", line 434, in sample\n    raise ValueError(\"Sample larger than population or is negative\")\nValueError: Sample larger than population or is negative\nSample for W/in/lr_input.log, tot size: 2, sample size: 1000",
+   "outcome": "refused",
+   "phase": "train",
+   "tool": "logreducer"
+  },
+  {
+   "case": "one-line",
+   "outcome": "exact",
+   "tool": "gzip"
+  },
+  {
+   "case": "one-line",
+   "outcome": "exact",
+   "tool": "xz"
+  },
+  {
+   "case": "one-line",
+   "outcome": "exact",
+   "tool": "zstd"
+  }
+ ],
+ "summary": {
+  "clp": {
+   "all": {
+    "differs": 3,
+    "exact": 40,
+    "files": 46,
+    "refused": 3
+   },
+   "all but control": {
+    "differs": 3,
+    "exact": 39,
+    "files": 45,
+    "refused": 3
+   },
+   "all but control and post hoc": {
+    "exact": 39,
+    "files": 40,
+    "refused": 1
+   },
+   "bytes": {
+    "exact": 6,
+    "files": 9,
+    "refused": 3
+   },
+   "content": {
+    "differs": 1,
+    "exact": 11,
+    "files": 12
+   },
+   "control": {
+    "exact": 1,
+    "files": 1
+   },
+   "line structure": {
+    "exact": 7,
+    "files": 7
+   },
+   "numbers and times": {
+    "differs": 2,
+    "exact": 9,
+    "files": 11
+   },
+   "spacing": {
+    "exact": 6,
+    "files": 6
+   }
+  },
+  "gzip": {
+   "all": {
+    "exact": 46,
+    "files": 46
+   },
+   "all but control": {
+    "exact": 45,
+    "files": 45
+   },
+   "all but control and post hoc": {
+    "exact": 40,
+    "files": 40
+   },
+   "bytes": {
+    "exact": 9,
+    "files": 9
+   },
+   "content": {
+    "exact": 12,
+    "files": 12
+   },
+   "control": {
+    "exact": 1,
+    "files": 1
+   },
+   "line structure": {
+    "exact": 7,
+    "files": 7
+   },
+   "numbers and times": {
+    "exact": 11,
+    "files": 11
+   },
+   "spacing": {
+    "exact": 6,
+    "files": 6
+   }
+  },
+  "hcclog": {
+   "all": {
+    "exact": 46,
+    "files": 46
+   },
+   "all but control": {
+    "exact": 45,
+    "files": 45
+   },
+   "all but control and post hoc": {
+    "exact": 40,
+    "files": 40
+   },
+   "bytes": {
+    "exact": 9,
+    "files": 9
+   },
+   "content": {
+    "exact": 12,
+    "files": 12
+   },
+   "control": {
+    "exact": 1,
+    "files": 1
+   },
+   "line structure": {
+    "exact": 7,
+    "files": 7
+   },
+   "numbers and times": {
+    "exact": 11,
+    "files": 11
+   },
+   "spacing": {
+    "exact": 6,
+    "files": 6
+   }
+  },
+  "hcclog-pieces": {
+   "all": {
+    "exact": 46,
+    "files": 46
+   },
+   "all but control": {
+    "exact": 45,
+    "files": 45
+   },
+   "all but control and post hoc": {
+    "exact": 40,
+    "files": 40
+   },
+   "bytes": {
+    "exact": 9,
+    "files": 9
+   },
+   "content": {
+    "exact": 12,
+    "files": 12
+   },
+   "control": {
+    "exact": 1,
+    "files": 1
+   },
+   "line structure": {
+    "exact": 7,
+    "files": 7
+   },
+   "numbers and times": {
+    "exact": 11,
+    "files": 11
+   },
+   "spacing": {
+    "exact": 6,
+    "files": 6
+   }
+  },
+  "hcclog-xz": {
+   "all": {
+    "exact": 46,
+    "files": 46
+   },
+   "all but control": {
+    "exact": 45,
+    "files": 45
+   },
+   "all but control and post hoc": {
+    "exact": 40,
+    "files": 40
+   },
+   "bytes": {
+    "exact": 9,
+    "files": 9
+   },
+   "content": {
+    "exact": 12,
+    "files": 12
+   },
+   "control": {
+    "exact": 1,
+    "files": 1
+   },
+   "line structure": {
+    "exact": 7,
+    "files": 7
+   },
+   "numbers and times": {
+    "exact": 11,
+    "files": 11
+   },
+   "spacing": {
+    "exact": 6,
+    "files": 6
+   }
+  },
+  "logreducer": {
+   "all": {
+    "differs": 41,
+    "exact": 1,
+    "files": 46,
+    "refused": 4
+   },
+   "all but control": {
+    "differs": 40,
+    "exact": 1,
+    "files": 45,
+    "refused": 4
+   },
+   "all but control and post hoc": {
+    "differs": 35,
+    "exact": 1,
+    "files": 40,
+    "refused": 4
+   },
+   "bytes": {
+    "differs": 9,
+    "files": 9
+   },
+   "content": {
+    "differs": 7,
+    "exact": 1,
+    "files": 12,
+    "refused": 4
+   },
+   "control": {
+    "differs": 1,
+    "files": 1
+   },
+   "line structure": {
+    "differs": 7,
+    "files": 7
+   },
+   "numbers and times": {
+    "differs": 11,
+    "files": 11
+   },
+   "spacing": {
+    "differs": 6,
+    "files": 6
+   }
+  },
+  "xz": {
+   "all": {
+    "exact": 46,
+    "files": 46
+   },
+   "all but control": {
+    "exact": 45,
+    "files": 45
+   },
+   "all but control and post hoc": {
+    "exact": 40,
+    "files": 40
+   },
+   "bytes": {
+    "exact": 9,
+    "files": 9
+   },
+   "content": {
+    "exact": 12,
+    "files": 12
+   },
+   "control": {
+    "exact": 1,
+    "files": 1
+   },
+   "line structure": {
+    "exact": 7,
+    "files": 7
+   },
+   "numbers and times": {
+    "exact": 11,
+    "files": 11
+   },
+   "spacing": {
+    "exact": 6,
+    "files": 6
+   }
+  },
+  "zstd": {
+   "all": {
+    "exact": 46,
+    "files": 46
+   },
+   "all but control": {
+    "exact": 45,
+    "files": 45
+   },
+   "all but control and post hoc": {
+    "exact": 40,
+    "files": 40
+   },
+   "bytes": {
+    "exact": 9,
+    "files": 9
+   },
+   "content": {
+    "exact": 12,
+    "files": 12
+   },
+   "control": {
+    "exact": 1,
+    "files": 1
+   },
+   "line structure": {
+    "exact": 7,
+    "files": 7
+   },
+   "numbers and times": {
+    "exact": 11,
+    "files": 11
+   },
+   "spacing": {
+    "exact": 6,
+    "files": 6
+   }
+  }
+ },
+ "tools": [
+  {
+   "column": "hcclog",
+   "job": "hcclog3=cli",
+   "what": "HCCLog, default settings"
+  },
+  {
+   "column": "hcclog-pieces",
+   "job": "hcclog3=cli/c0.0625/j2",
+   "what": "HCCLog, pieces of 64 KiB, two processes"
+  },
+  {
+   "column": "hcclog-xz",
+   "job": "hcclog3=xz:6",
+   "what": "HCCLog, xz back-end"
+  },
+  {
+   "column": "clp",
+   "job": "clp=default",
+   "what": "CLP, default level, built-in heuristics (no schema file)"
+  },
+  {
+   "column": "logreducer",
+   "job": "logreducer=default/seed1",
+   "what": "LogReducer, default settings, training sample drawn with seed 1"
+  },
+  {
+   "column": "gzip",
+   "job": "gzip-cli=6",
+   "what": "gzip -6 (control)"
+  },
+  {
+   "column": "xz",
+   "job": "xz-cli=6",
+   "what": "xz -6 (control)"
+  },
+  {
+   "column": "zstd",
+   "job": "zstd-cli=3",
+   "what": "zstd -3 (control)"
+  }
+ ]
+}

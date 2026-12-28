@@ -1,0 +1,79 @@
+{
+ "meta": {
+  "what": "peak resident memory of HCCLog 3.0.0 on DS-1, one process, one run for each setting; sizes of memory in MiB"
+ },
+ "runs": [
+  {
+   "in_size": 3502440823,
+   "out_size": 61186656,
+   "comp_s": 47.77,
+   "comp_cpu_s": 47.761,
+   "comp_rss_MB": 892.6,
+   "timing": "cli-wall",
+   "log": "[hcclog] lines=10365152 parsed=10365077 fallback=75 (s3=10365077 s2=0 s0=0) members=14 jobs=1",
+   "stages": {
+    "parse": 36.76,
+    "encode": 5.31,
+    "serialize": 0.13,
+    "zstd-10": 5.39,
+    "wall": 47.61
+   },
+   "ratio": 57.242,
+   "decomp_s": 15.866,
+   "decomp_cpu_s": 15.608,
+   "decomp_rss_MB": 277.7,
+   "ok": true,
+   "tool": "3.0.0",
+   "opts": "--chunk-mb 256",
+   "dataset": "ds1_kaggle"
+  },
+  {
+   "in_size": 3502440823,
+   "out_size": 69414806,
+   "comp_s": 47.165,
+   "comp_cpu_s": 47.155,
+   "comp_rss_MB": 517.5,
+   "timing": "cli-wall",
+   "log": "[hcclog] lines=10365152 parsed=10365077 fallback=75 (s3=10365077 s2=0 s0=0) members=53 jobs=1",
+   "stages": {
+    "parse": 35.49,
+    "encode": 5.42,
+    "serialize": 0.14,
+    "zstd-10": 5.97,
+    "wall": 47.06
+   },
+   "ratio": 50.457,
+   "decomp_s": 41.616,
+   "decomp_cpu_s": 15.581,
+   "decomp_rss_MB": 114.1,
+   "ok": true,
+   "tool": "3.0.0",
+   "opts": "--chunk-mb 64",
+   "dataset": "ds1_kaggle"
+  },
+  {
+   "in_size": 3502440823,
+   "out_size": 52241205,
+   "comp_s": 53.827,
+   "comp_cpu_s": 51.73,
+   "comp_rss_MB": 2243.6,
+   "timing": "cli-wall",
+   "log": "[hcclog] lines=10365152 parsed=10365077 fallback=75 (s3=10365077 s2=0 s0=0)",
+   "stages": {
+    "parse": 42.32,
+    "encode": 5.94,
+    "serialize": 0.26,
+    "zstd-10": 5.12,
+    "wall": 53.67
+   },
+   "ratio": 67.044,
+   "decomp_s": 19.276,
+   "decomp_cpu_s": 18.587,
+   "decomp_rss_MB": 2387.0,
+   "ok": true,
+   "tool": "3.0.0",
+   "opts": "whole file",
+   "dataset": "ds1_kaggle"
+  }
+ ]
+}

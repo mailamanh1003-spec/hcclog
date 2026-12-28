@@ -1,0 +1,107 @@
+{
+ "tool": "3.1.0",
+ "zstd_level": 10,
+ "logs": {
+  "ds1_access.log": {
+   "in_size": 3502440823,
+   "rows": [
+    {
+     "variant": "independent",
+     "payload": 844439962,
+     "bytes": 79617161,
+     "ratio": 43.991,
+     "checked_against_tool": false,
+     "vs_independent_pct": 0.0
+    },
+    {
+     "variant": "size: merged, strings",
+     "payload": 854577833,
+     "bytes": 69333127,
+     "ratio": 50.516,
+     "checked_against_tool": false,
+     "vs_independent_pct": -12.92
+    },
+    {
+     "variant": "size: merged, indices",
+     "payload": 805431262,
+     "bytes": 67810657,
+     "ratio": 51.65,
+     "checked_against_tool": false,
+     "vs_independent_pct": -14.83
+    },
+    {
+     "variant": "size: predicted, request only",
+     "payload": 814718292,
+     "bytes": 66885109,
+     "ratio": 52.365,
+     "checked_against_tool": false,
+     "vs_independent_pct": -15.99
+    },
+    {
+     "variant": "size: predicted",
+     "payload": 813615512,
+     "bytes": 66437953,
+     "ratio": 52.717,
+     "checked_against_tool": false,
+     "vs_independent_pct": -16.55
+    },
+    {
+     "variant": "agent: merged, strings",
+     "payload": 832302960,
+     "bytes": 72108843,
+     "ratio": 48.572,
+     "checked_against_tool": false,
+     "vs_independent_pct": -9.43
+    },
+    {
+     "variant": "agent: merged, indices",
+     "payload": 805470408,
+     "bytes": 71246415,
+     "ratio": 49.16,
+     "checked_against_tool": false,
+     "vs_independent_pct": -10.51
+    },
+    {
+     "variant": "agent: predicted",
+     "payload": 816511213,
+     "bytes": 71891099,
+     "ratio": 48.719,
+     "checked_against_tool": false,
+     "vs_independent_pct": -9.7
+    },
+    {
+     "variant": "both merged, strings",
+     "payload": 842440904,
+     "bytes": 61817894,
+     "ratio": 56.657,
+     "checked_against_tool": false,
+     "vs_independent_pct": -22.36
+    },
+    {
+     "variant": "both merged, indices",
+     "payload": 766461781,
+     "bytes": 59442863,
+     "ratio": 58.921,
+     "checked_against_tool": false,
+     "vs_independent_pct": -25.34
+    },
+    {
+     "variant": "both predicted",
+     "payload": 785686763,
+     "bytes": 58712168,
+     "ratio": 59.654,
+     "checked_against_tool": false,
+     "vs_independent_pct": -26.26
+    },
+    {
+     "variant": "default",
+     "payload": 761041998,
+     "bytes": 52243558,
+     "ratio": 67.041,
+     "checked_against_tool": false,
+     "vs_independent_pct": -34.38
+    }
+   ]
+  }
+ }
+}

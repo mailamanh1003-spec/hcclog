@@ -1,0 +1,86 @@
+{
+ "logs": {
+  "ds2_apache": {
+   "bytes_used": 2370789,
+   "input": "ds2_apache_logs.txt",
+   "sha256": "f15c31e905f86c7b4b6ab44aee74d0a2086dce89f010187d983edea7ef0364ef",
+   "variants": {
+    "all": {
+     "backend_alone": 147500,
+     "bytes": 2560789,
+     "hcclog": 147935,
+     "hcclog_vs_backend_pct": 0.295,
+     "lines": 10000,
+     "parsed": 0,
+     "verbatim": 10000
+    },
+    "half": {
+     "backend_alone": 152125,
+     "bytes": 2465789,
+     "hcclog": 146520,
+     "hcclog_vs_backend_pct": -3.684,
+     "lines": 10000,
+     "parsed": 4999,
+     "verbatim": 5001
+    }
+   }
+  },
+  "ds3_nasa_aug95": {
+   "bytes_used": 39999982,
+   "input": "ds3_nasa_aug95.log",
+   "sha256": "c656a5665fcf9c8442bc9e09762de1411f1b97e7bbee65803c6738cdde4cf302",
+   "variants": {
+    "all": {
+     "backend_alone": 3204508,
+     "bytes": 47090269,
+     "hcclog": 3205048,
+     "hcclog_vs_backend_pct": 0.017,
+     "lines": 373173,
+     "parsed": 0,
+     "verbatim": 373173
+    },
+    "half": {
+     "backend_alone": 3228818,
+     "bytes": 43545116,
+     "hcclog": 2709906,
+     "hcclog_vs_backend_pct": -16.071,
+     "lines": 373173,
+     "parsed": 186586,
+     "verbatim": 186587
+    }
+   }
+  },
+  "ds_fp": {
+   "bytes_used": 20617071,
+   "input": "fp.log",
+   "sha256": "c873696e4b72cc48c8413c05a9441b284556c69b856f263d6934019afc609b60",
+   "variants": {
+    "all": {
+     "backend_alone": 1017832,
+     "bytes": 22697210,
+     "hcclog": 1018240,
+     "hcclog_vs_backend_pct": 0.04,
+     "lines": 109481,
+     "parsed": 0,
+     "verbatim": 109481
+    },
+    "half": {
+     "backend_alone": 1067131,
+     "bytes": 21657131,
+     "hcclog": 846080,
+     "hcclog_vs_backend_pct": -20.715,
+     "lines": 109481,
+     "parsed": 54736,
+     "verbatim": 54745
+    }
+   }
+  }
+ },
+ "meta": {
+  "backend": "Zstandard level 10, checksum, one call",
+  "libzstd": "1.5.7",
+  "prefix": "www.example.org:80 ",
+  "tool": "HCCLog 3.1.0",
+  "zstandard": "0.25.0"
+ }
+}

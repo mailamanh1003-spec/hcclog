@@ -1,0 +1,24 @@
+{
+  "what": "FP.LOG as distributed by the Maximum Compression benchmark against the copy that was measured (dataset/fp.log of the Cowic repository)",
+  "original": {
+    "source": "log-test.rar, Internet Archive capture 20220308085907 of https://www.maximumcompression.com/data/files/log-test.rar",
+    "bytes": 20617071,
+    "lines": 109481,
+    "sha256": "8f2cb3c60d90a5401483074f73f4f67bec775fc793fd0587640459e41579fa3c"
+  },
+  "copy": {
+    "source": "https://github.com/linhao1990/cowic, dataset/fp.log",
+    "bytes": 20617071,
+    "lines": 109481,
+    "sha256": "c873696e4b72cc48c8413c05a9441b284556c69b856f263d6934019afc609b60"
+  },
+  "differing_bytes": 24,
+  "differing_lines": 7,
+  "difference": "every byte of 128 or more in the original is a question mark (0x3F) in the copy",
+  "hcclog": "3.1.0",
+  "archive_bytes": {
+    "default": {"original": 344623, "copy": 344575},
+    "xz preset 6": {"original": 291377, "copy": 291281}
+  },
+  "restored_exactly": true
+}

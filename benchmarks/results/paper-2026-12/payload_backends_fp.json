@@ -1,0 +1,75 @@
+{
+ "tool": "3.1.0",
+ "sevenzip": "/usr/bin/7z",
+ "logs": {
+  "fp.log": {
+   "in_size": 20617071,
+   "payload_size": 4136510,
+   "rows": [
+    {
+     "backend": "gzip -6",
+     "raw_bytes": 1449422,
+     "raw_bpc": 0.5624,
+     "payload_bytes": 384841,
+     "payload_bpc": 0.1493
+    },
+    {
+     "backend": "gzip -9",
+     "raw_bytes": 1333077,
+     "raw_bpc": 0.5173,
+     "payload_bytes": 362559,
+     "payload_bpc": 0.1407
+    },
+    {
+     "backend": "bzip2 -9",
+     "raw_bytes": 723481,
+     "raw_bpc": 0.2807,
+     "payload_bytes": 307310,
+     "payload_bpc": 0.1192
+    },
+    {
+     "backend": "xz -6",
+     "raw_bytes": 842028,
+     "raw_bpc": 0.3267,
+     "payload_bytes": 291268,
+     "payload_bpc": 0.113
+    },
+    {
+     "backend": "xz -9e",
+     "raw_bytes": 709056,
+     "raw_bpc": 0.2751,
+     "payload_bytes": 286324,
+     "payload_bpc": 0.1111
+    },
+    {
+     "backend": "zstd -10",
+     "raw_bytes": 1002968,
+     "raw_bpc": 0.3892,
+     "payload_bytes": 344558,
+     "payload_bpc": 0.1337
+    },
+    {
+     "backend": "zstd -19",
+     "raw_bytes": 802330,
+     "raw_bpc": 0.3113,
+     "payload_bytes": 314098,
+     "payload_bpc": 0.1219
+    },
+    {
+     "backend": "PPMd order 6",
+     "raw_bytes": 658738,
+     "raw_bpc": 0.2556,
+     "payload_bytes": 272706,
+     "payload_bpc": 0.1058
+    },
+    {
+     "backend": "PPMd order 16",
+     "raw_bytes": 584376,
+     "raw_bpc": 0.2268,
+     "payload_bytes": 271035,
+     "payload_bpc": 0.1052
+    }
+   ]
+  }
+ }
+}

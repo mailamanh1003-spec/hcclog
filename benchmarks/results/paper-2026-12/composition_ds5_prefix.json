@@ -1,0 +1,66 @@
+{
+ "backend": "Zstandard level 10",
+ "logs": {
+  "ds5_prefix": {
+   "body": 60908183,
+   "distinct_text": {
+    "extra": 18,
+    "host": 427177,
+    "ref": 6844135,
+    "req0": 18,
+    "ua": 79327,
+    "url": 19710498
+   },
+   "distinct_text_share_pct": 44.42,
+   "groups": {
+    "agent": 800828,
+    "host": 5880124,
+    "other": 3797,
+    "referrer": 10663747,
+    "request": 34885489,
+    "size": 6022337,
+    "status": 1932033,
+    "time": 732746
+   },
+   "in_size": 3500000025,
+   "input": "ds5_prefix.log",
+   "parts": {
+    "crc32": 18,
+    "enc": 80,
+    "eol": 369,
+    "extra": 45,
+    "fallback": 37,
+    "host": 5880124,
+    "ident": 1400,
+    "method": 511164,
+    "n_bytes": 18,
+    "n_lines": 18,
+    "proto": 27709,
+    "ref": 10663747,
+    "req0": 45,
+    "schema": 371,
+    "size": 6022337,
+    "status": 1932033,
+    "tool": 23,
+    "ts": 731342,
+    "tz": 1404,
+    "ua": 800828,
+    "url": 34346571,
+    "user": 1400,
+    "v": 18
+   },
+   "share_pct": {
+    "agent": 1.31,
+    "host": 9.65,
+    "other": 0.01,
+    "referrer": 17.5,
+    "request": 57.26,
+    "size": 9.89,
+    "status": 3.17,
+    "time": 1.2
+   },
+   "sum_of_parts": 60921101
+  }
+ },
+ "tool": "3.1.0"
+}

@@ -1,0 +1,180 @@
+{
+ "dataset": "ds1_kaggle",
+ "input": "ds1_access.log",
+ "in_size": 3502440823,
+ "opts": "--chunk-mb 256 --jobs 4",
+ "tool": {
+  "sha256": "6d6c55d078fc32f0950fded849f6587bc50c398f4457bd0553a7a6efedf31d78",
+  "version": "3.1.0"
+ },
+ "machine": {
+  "python": "3.13.12",
+  "platform": "Linux-6.19.14+kali-amd64-x86_64-with-glibc2.43",
+  "cpus": 4,
+  "zstandard": "0.25.0",
+  "libzstd": "1.5.7",
+  "brotli": "1.2.1",
+  "pyppmd": "1.3.1",
+  "zlib": "1.3.2",
+  "libbz2": "1.0.8",
+  "liblzma": "5.8.3",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX"
+ },
+ "started": "2026-12-27 21:08:45",
+ "timing": "cli-wall",
+ "rows": [
+  {
+   "fraction": 0.0625,
+   "bytes": 218902850,
+   "lines": 689372,
+   "sha256": "ebf58fb44ed80485945bd993947c01ef6e6ecd766575e45aee3bccd463f60852",
+   "out_size": 4027088,
+   "sizes_equal": true,
+   "ratio": 54.358,
+   "n": 1,
+   "comp_s": 3.435,
+   "comp_sd": null,
+   "decomp_s": 1.094,
+   "decomp_sd": null,
+   "comp_cpu_s": 3.432,
+   "decomp_cpu_s": 1.089,
+   "comp_rss_MB": 169.3,
+   "decomp_rss_MB": 154.8,
+   "stages": {
+    "parse": 2.66,
+    "encode": 0.36,
+    "serialize": 0.01,
+    "zstd-10": 0.36,
+    "wall": 3.39
+   }
+  },
+  {
+   "fraction": 0.125,
+   "bytes": 437805458,
+   "lines": 1333758,
+   "sha256": "7c45864940ca981aa03d961f19355eb040385b8382a9014be8a1e6671267e100",
+   "out_size": 7687625,
+   "sizes_equal": true,
+   "ratio": 56.949,
+   "n": 1,
+   "comp_s": 3.924,
+   "comp_sd": null,
+   "decomp_s": 1.989,
+   "decomp_sd": null,
+   "comp_cpu_s": 6.272,
+   "decomp_cpu_s": 1.987,
+   "comp_rss_MB": 182.5,
+   "decomp_rss_MB": 181.2,
+   "stages": {
+    "parse": 4.82,
+    "encode": 0.71,
+    "serialize": 0.02,
+    "zstd-10": 0.67,
+    "wall": 3.88
+   },
+   "stages_summed_over_processes": 2
+  },
+  {
+   "fraction": 0.25,
+   "bytes": 875610229,
+   "lines": 2653175,
+   "sha256": "d9da5d47deb8001b7515b8792de2d26f2b81ec9d75246005c5ac6ed73a469825",
+   "out_size": 15640335,
+   "sizes_equal": true,
+   "ratio": 55.984,
+   "n": 1,
+   "comp_s": 4.18,
+   "comp_sd": null,
+   "decomp_s": 4.216,
+   "decomp_sd": null,
+   "comp_cpu_s": 13.161,
+   "decomp_cpu_s": 4.192,
+   "comp_rss_MB": 199.0,
+   "decomp_rss_MB": 207.9,
+   "stages": {
+    "parse": 10.03,
+    "encode": 1.51,
+    "serialize": 0.08,
+    "zstd-10": 1.6,
+    "wall": 4.13
+   },
+   "stages_summed_over_processes": 4
+  },
+  {
+   "fraction": 0.5,
+   "bytes": 1751220521,
+   "lines": 5196751,
+   "sha256": "dda4124d18473a71c8c5f080a5bb3bcd92a5212d1be477a00d3d00c0f5cba1d9",
+   "out_size": 30527568,
+   "sizes_equal": true,
+   "ratio": 57.365,
+   "n": 1,
+   "comp_s": 8.188,
+   "comp_sd": null,
+   "decomp_s": 12.175,
+   "decomp_sd": null,
+   "comp_cpu_s": 26.345,
+   "decomp_cpu_s": 10.256,
+   "comp_rss_MB": 267.4,
+   "decomp_rss_MB": 229.4,
+   "stages": {
+    "parse": 21.02,
+    "encode": 3.03,
+    "serialize": 0.16,
+    "zstd-10": 3.2,
+    "wall": 8.14
+   },
+   "stages_summed_over_processes": 4
+  },
+  {
+   "fraction": 1.0,
+   "bytes": 3502440823,
+   "lines": 10365152,
+   "sha256": "552fedf1865952f600d72675d88000c63162d63f080e52f667282bb689d75112",
+   "out_size": 61185669,
+   "sizes_equal": true,
+   "ratio": 57.243,
+   "n": 1,
+   "comp_s": 15.963,
+   "comp_sd": null,
+   "decomp_s": 16.882,
+   "decomp_sd": null,
+   "comp_cpu_s": 51.717,
+   "decomp_cpu_s": 15.624,
+   "comp_rss_MB": 294.3,
+   "decomp_rss_MB": 254.9,
+   "stages": {
+    "parse": 40.31,
+    "encode": 6.02,
+    "serialize": 0.15,
+    "zstd-10": 6.38,
+    "wall": 15.91
+   },
+   "stages_summed_over_processes": 4
+  }
+ ],
+ "fit_per_GB": {
+  "comp_s": {
+   "a": 1.8197905228721956,
+   "b": 3.9185272947965903,
+   "r2": 0.9795034878937265
+  },
+  "decomp_s": {
+   "a": 0.4361652776869498,
+   "b": 5.03614425784727,
+   "r2": 0.9428295126403858
+  },
+  "comp_rss_MB": {
+   "a": 169.13332254749255,
+   "b": 39.32127591619325,
+   "r2": 0.9070887125548586
+  },
+  "decomp_rss_MB": {
+   "a": 168.65832650273555,
+   "b": 27.248587636406857,
+   "r2": 0.8568991017783781
+  }
+ },
+ "note": "fit: y = a + b * (bytes / 1e9), least squares over the rows; memory in MiB, time in seconds",
+ "stages_summed_over_processes": 4
+}

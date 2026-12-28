@@ -1,0 +1,66 @@
+{
+ "backend": "Zstandard level 10",
+ "logs": {
+  "ds1_kaggle": {
+   "body": 52243554,
+   "distinct_text": {
+    "extra": 8702,
+    "host": 1139006,
+    "ref": 1913302,
+    "req0": 18,
+    "ua": 287869,
+    "url": 10581086
+   },
+   "distinct_text_share_pct": 26.67,
+   "groups": {
+    "agent": 2078719,
+    "host": 8119842,
+    "other": 74367,
+    "referrer": 5558315,
+    "request": 29574285,
+    "size": 5285475,
+    "status": 1006988,
+    "time": 540213
+   },
+   "in_size": 3502440823,
+   "input": "ds1_access.log",
+   "parts": {
+    "crc32": 18,
+    "enc": 80,
+    "eol": 353,
+    "extra": 55998,
+    "fallback": 14791,
+    "host": 8119842,
+    "ident": 1336,
+    "method": 375499,
+    "n_bytes": 18,
+    "n_lines": 18,
+    "proto": 6013,
+    "ref": 5558315,
+    "req0": 45,
+    "schema": 355,
+    "size": 5285475,
+    "status": 1006988,
+    "tool": 23,
+    "ts": 538873,
+    "tz": 1340,
+    "ua": 2078719,
+    "url": 29192728,
+    "user": 1359,
+    "v": 18
+   },
+   "share_pct": {
+    "agent": 3.98,
+    "host": 15.54,
+    "other": 0.14,
+    "referrer": 10.64,
+    "request": 56.61,
+    "size": 10.12,
+    "status": 1.93,
+    "time": 1.03
+   },
+   "sum_of_parts": 52238204
+  }
+ },
+ "tool": "3.1.0"
+}

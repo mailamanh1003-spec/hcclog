@@ -1,0 +1,410 @@
+{
+ "tool": "3.1.0",
+ "zstd_level": 10,
+ "logs": {
+  "ds2_apache_logs.txt": {
+   "in_size": 2370789,
+   "rows": [
+    {
+     "variant": "independent",
+     "payload": 652944,
+     "bytes": 104557,
+     "ratio": 22.675,
+     "checked_against_tool": true,
+     "vs_independent_pct": 0.0
+    },
+    {
+     "variant": "size: merged, strings",
+     "payload": 618548,
+     "bytes": 97455,
+     "ratio": 24.327,
+     "checked_against_tool": false,
+     "vs_independent_pct": -6.79
+    },
+    {
+     "variant": "size: merged, indices",
+     "payload": 619249,
+     "bytes": 99518,
+     "ratio": 23.823,
+     "checked_against_tool": false,
+     "vs_independent_pct": -4.82
+    },
+    {
+     "variant": "size: predicted, request only",
+     "payload": 619766,
+     "bytes": 98265,
+     "ratio": 24.126,
+     "checked_against_tool": false,
+     "vs_independent_pct": -6.02
+    },
+    {
+     "variant": "size: predicted",
+     "payload": 618685,
+     "bytes": 97925,
+     "ratio": 24.21,
+     "checked_against_tool": true,
+     "vs_independent_pct": -6.34
+    },
+    {
+     "variant": "agent: merged, strings",
+     "payload": 724271,
+     "bytes": 104392,
+     "ratio": 22.71,
+     "checked_against_tool": false,
+     "vs_independent_pct": -0.16
+    },
+    {
+     "variant": "agent: merged, indices",
+     "payload": 628230,
+     "bytes": 101455,
+     "ratio": 23.368,
+     "checked_against_tool": false,
+     "vs_independent_pct": -2.97
+    },
+    {
+     "variant": "agent: predicted",
+     "payload": 632109,
+     "bytes": 102143,
+     "ratio": 23.21,
+     "checked_against_tool": true,
+     "vs_independent_pct": -2.31
+    },
+    {
+     "variant": "both merged, strings",
+     "payload": 689948,
+     "bytes": 97519,
+     "ratio": 24.311,
+     "checked_against_tool": false,
+     "vs_independent_pct": -6.73
+    },
+    {
+     "variant": "both merged, indices",
+     "payload": 594608,
+     "bytes": 96359,
+     "ratio": 24.604,
+     "checked_against_tool": false,
+     "vs_independent_pct": -7.84
+    },
+    {
+     "variant": "both predicted",
+     "payload": 597850,
+     "bytes": 95388,
+     "ratio": 24.854,
+     "checked_against_tool": true,
+     "vs_independent_pct": -8.77
+    },
+    {
+     "variant": "default",
+     "payload": 582803,
+     "bytes": 95917,
+     "ratio": 24.717,
+     "checked_against_tool": true,
+     "vs_independent_pct": -8.26
+    }
+   ]
+  },
+  "fp.log": {
+   "in_size": 20617071,
+   "rows": [
+    {
+     "variant": "independent",
+     "payload": 5032750,
+     "bytes": 488512,
+     "ratio": 42.204,
+     "checked_against_tool": true,
+     "vs_independent_pct": 0.0
+    },
+    {
+     "variant": "size: merged, strings",
+     "payload": 4534668,
+     "bytes": 399316,
+     "ratio": 51.631,
+     "checked_against_tool": false,
+     "vs_independent_pct": -18.26
+    },
+    {
+     "variant": "size: merged, indices",
+     "payload": 4533007,
+     "bytes": 399374,
+     "ratio": 51.623,
+     "checked_against_tool": false,
+     "vs_independent_pct": -18.25
+    },
+    {
+     "variant": "size: predicted, request only",
+     "payload": 4716519,
+     "bytes": 415852,
+     "ratio": 49.578,
+     "checked_against_tool": false,
+     "vs_independent_pct": -14.87
+    },
+    {
+     "variant": "size: predicted",
+     "payload": 4635032,
+     "bytes": 392784,
+     "ratio": 52.49,
+     "checked_against_tool": true,
+     "vs_independent_pct": -19.6
+    },
+    {
+     "variant": "agent: merged, strings",
+     "payload": 4902067,
+     "bytes": 458715,
+     "ratio": 44.945,
+     "checked_against_tool": false,
+     "vs_independent_pct": -6.1
+    },
+    {
+     "variant": "agent: merged, indices",
+     "payload": 4645728,
+     "bytes": 451443,
+     "ratio": 45.669,
+     "checked_against_tool": false,
+     "vs_independent_pct": -7.59
+    },
+    {
+     "variant": "agent: predicted",
+     "payload": 4731195,
+     "bytes": 453516,
+     "ratio": 45.461,
+     "checked_against_tool": true,
+     "vs_independent_pct": -7.16
+    },
+    {
+     "variant": "both merged, strings",
+     "payload": 4404058,
+     "bytes": 369539,
+     "ratio": 55.791,
+     "checked_against_tool": false,
+     "vs_independent_pct": -24.35
+    },
+    {
+     "variant": "both merged, indices",
+     "payload": 4146058,
+     "bytes": 362013,
+     "ratio": 56.951,
+     "checked_against_tool": false,
+     "vs_independent_pct": -25.89
+    },
+    {
+     "variant": "both predicted",
+     "payload": 4333477,
+     "bytes": 357860,
+     "ratio": 57.612,
+     "checked_against_tool": true,
+     "vs_independent_pct": -26.74
+    },
+    {
+     "variant": "default",
+     "payload": 4136510,
+     "bytes": 344562,
+     "ratio": 59.836,
+     "checked_against_tool": true,
+     "vs_independent_pct": -29.47
+    }
+   ]
+  },
+  "ds3_nasa_aug95.log": {
+   "in_size": 167813770,
+   "rows": [
+    {
+     "variant": "independent",
+     "payload": 43166439,
+     "bytes": 6462072,
+     "ratio": 25.969,
+     "checked_against_tool": true,
+     "vs_independent_pct": 0.0
+    },
+    {
+     "variant": "size: merged, strings",
+     "payload": 36423446,
+     "bytes": 4653359,
+     "ratio": 36.063,
+     "checked_against_tool": false,
+     "vs_independent_pct": -27.99
+    },
+    {
+     "variant": "size: merged, indices",
+     "payload": 36000204,
+     "bytes": 4675941,
+     "ratio": 35.889,
+     "checked_against_tool": false,
+     "vs_independent_pct": -27.64
+    },
+    {
+     "variant": "size: predicted, request only",
+     "payload": 38422252,
+     "bytes": 4912082,
+     "ratio": 34.163,
+     "checked_against_tool": false,
+     "vs_independent_pct": -23.99
+    },
+    {
+     "variant": "size: predicted",
+     "payload": 37677977,
+     "bytes": 4636743,
+     "ratio": 36.192,
+     "checked_against_tool": true,
+     "vs_independent_pct": -28.25
+    },
+    {
+     "variant": "agent: merged, strings",
+     "payload": 43166296,
+     "bytes": 6462199,
+     "ratio": 25.969,
+     "checked_against_tool": false,
+     "vs_independent_pct": 0.0
+    },
+    {
+     "variant": "agent: merged, indices",
+     "payload": 43766860,
+     "bytes": 6543161,
+     "ratio": 25.647,
+     "checked_against_tool": false,
+     "vs_independent_pct": 1.25
+    },
+    {
+     "variant": "agent: predicted",
+     "payload": 43166465,
+     "bytes": 6462181,
+     "ratio": 25.969,
+     "checked_against_tool": true,
+     "vs_independent_pct": 0.0
+    },
+    {
+     "variant": "both merged, strings",
+     "payload": 36423376,
+     "bytes": 4653360,
+     "ratio": 36.063,
+     "checked_against_tool": false,
+     "vs_independent_pct": -27.99
+    },
+    {
+     "variant": "both merged, indices",
+     "payload": 36600698,
+     "bytes": 4757043,
+     "ratio": 35.277,
+     "checked_against_tool": false,
+     "vs_independent_pct": -26.39
+    },
+    {
+     "variant": "both predicted",
+     "payload": 37678003,
+     "bytes": 4636791,
+     "ratio": 36.192,
+     "checked_against_tool": true,
+     "vs_independent_pct": -28.25
+    },
+    {
+     "variant": "default",
+     "payload": 37678029,
+     "bytes": 4637229,
+     "ratio": 36.188,
+     "checked_against_tool": true,
+     "vs_independent_pct": -28.24
+    }
+   ]
+  },
+  "ds4_nasa_jul95.log": {
+   "in_size": 205242368,
+   "rows": [
+    {
+     "variant": "independent",
+     "payload": 52178586,
+     "bytes": 8164550,
+     "ratio": 25.138,
+     "checked_against_tool": true,
+     "vs_independent_pct": 0.0
+    },
+    {
+     "variant": "size: merged, strings",
+     "payload": 44180637,
+     "bytes": 5852466,
+     "ratio": 35.069,
+     "checked_against_tool": false,
+     "vs_independent_pct": -28.32
+    },
+    {
+     "variant": "size: merged, indices",
+     "payload": 43453969,
+     "bytes": 5893911,
+     "ratio": 34.823,
+     "checked_against_tool": false,
+     "vs_independent_pct": -27.81
+    },
+    {
+     "variant": "size: predicted, request only",
+     "payload": 46248255,
+     "bytes": 6127487,
+     "ratio": 33.495,
+     "checked_against_tool": false,
+     "vs_independent_pct": -24.95
+    },
+    {
+     "variant": "size: predicted",
+     "payload": 45494168,
+     "bytes": 5834266,
+     "ratio": 35.179,
+     "checked_against_tool": true,
+     "vs_independent_pct": -28.54
+    },
+    {
+     "variant": "agent: merged, strings",
+     "payload": 52178443,
+     "bytes": 8162865,
+     "ratio": 25.143,
+     "checked_against_tool": false,
+     "vs_independent_pct": -0.02
+    },
+    {
+     "variant": "agent: merged, indices",
+     "payload": 52834391,
+     "bytes": 8259444,
+     "ratio": 24.849,
+     "checked_against_tool": false,
+     "vs_independent_pct": 1.16
+    },
+    {
+     "variant": "agent: predicted",
+     "payload": 52178612,
+     "bytes": 8163769,
+     "ratio": 25.141,
+     "checked_against_tool": true,
+     "vs_independent_pct": -0.01
+    },
+    {
+     "variant": "both merged, strings",
+     "payload": 44180567,
+     "bytes": 5852467,
+     "ratio": 35.069,
+     "checked_against_tool": false,
+     "vs_independent_pct": -28.32
+    },
+    {
+     "variant": "both merged, indices",
+     "payload": 44109847,
+     "bytes": 5991278,
+     "ratio": 34.257,
+     "checked_against_tool": false,
+     "vs_independent_pct": -26.62
+    },
+    {
+     "variant": "both predicted",
+     "payload": 45494194,
+     "bytes": 5833529,
+     "ratio": 35.183,
+     "checked_against_tool": true,
+     "vs_independent_pct": -28.55
+    },
+    {
+     "variant": "default",
+     "payload": 45494220,
+     "bytes": 5833595,
+     "ratio": 35.183,
+     "checked_against_tool": true,
+     "vs_independent_pct": -28.55
+    }
+   ]
+  }
+ }
+}
