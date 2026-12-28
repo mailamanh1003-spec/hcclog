@@ -1,80 +1,125 @@
 # Benchmarks
 
-The scripts that produced every number of the article, and the measurements themselves
-(`results/paper-2026-11/`).
+The scripts that measure everything the article reports, and the measurements themselves:
+`results/paper-2026-12/` (HCCLog 3.1.0). `results/paper-2026-11/` holds those of version 3.0.0, taken with an
+earlier protocol; it has a README of its own.
 
 ## One command
 
 ```bash
-bash benchmarks/run_all.sh
+bash benchmarks/run_all.sh setup            # a Python environment with the library versions of the article
+bash benchmarks/download_datasets.sh        # DS-1 to DS-4 and FP; with "all" also DS-5 (hours to extract)
+python3 benchmarks/logtools.py --install    # CLP and LogReducer, the two log compressors we compare with
+RES=benchmarks/run/my_results bash benchmarks/run_all.sh      # every measurement
 ```
 
-It creates a virtualenv with pinned library versions (zstandard 0.25.0, brotli 1.2.1, pyppmd 1.3.1), fetches
-the datasets if they are missing, runs the test suite, and then runs every measurement, one step at a time.
-It can be interrupted and started again; finished steps are skipped (`bash benchmarks/run_all.sh status`
-shows the progress). A full run takes five to six hours on the machine described in
-`results/paper-2026-11/env.txt` and needs about 14 GB of free RAM for the 3.5 GB log; steps that do not fit
-are skipped and reported. The 7-Zip rows need a `7z` program (`sudo apt install -y p7zip-full`).
+`run_all.sh` runs the test suite, compares every log with the published file, and then measures one job at a
+time. It can be interrupted and started again: what is finished is skipped, what failed is tried once more. What
+this machine lacks (a log, a program, a Python module, memory for a job) is left out and named at the end.
 
-Results are written to `benchmarks/run/results/`:
-
-| File | Content |
+| Command | What it does |
 |---|---|
-| `sweep_all.jsonl` | one line per measurement: sizes, times, memory, round-trip check |
-| `sweep_all.csv` | mean per dataset, compressor and setting; this is what `paper/` reads |
-| `ablation_<dataset>.json` | archive size for every encoder setting |
-| `summary_sweep.txt`, `summary_ablation.txt` | the same in readable form |
-| `check_sizes.txt` | compressed sizes compared with those of the article's run |
-| `env.txt` | machine, library versions, checksums of the tools |
+| `run_all.sh` | measures what the results directory does not hold yet |
+| `run_all.sh list` | prints the plan: logs, repetitions, jobs, result files |
+| `run_all.sh status` | what the results directory holds and what is still to do |
+| `run_all.sh summary` | only rebuilds the summaries |
+| `run_all.sh setup` | creates `benchmarks/run/venv` (needs pip and a network) |
 
-Then rebuild the article's tables and figures from them:
+The header of the script describes its variables. The most useful ones: `RES=dir` is the results directory
+(default: `benchmarks/results/paper-<year>-<month>/`; an existing one is continued, with the repetitions it was
+started with), `DATA=dir` the logs, `TMP=dir` the scratch directory, `SMOKE=1` tests the scripts on the two small
+logs in some minutes, and `EXTRA_JOBS=hcclog=cli` adds release 2.0.1 of HCCLog. Times and memory count
+as provisional, and the article's scripts mark every number that depends on them, unless the directory was
+started with `PROVISIONAL=0`; a directory that was provisional once stays so.
+
+**Requirements.** Linux, bash 4, Python 3.8 or later with `zstandard`; `brotli`, `pyppmd`, `numpy` and a 7-Zip
+program (`sudo apt install -y p7zip-full`) for the jobs that use them. On DS-1 the largest jobs are 7-Zip's
+LZMA2 with four threads (5.4 GB of memory) and its largest PPMd model (4.3 GB, for compression and again for
+restoration); HCCLog needs 1.9 GB there. Every block encoder of LogReducer takes 1.7 GB, and the tool runs up to
+four of them; if less memory is free, `logtools.py` runs one at a time. The scratch directory must be on a real
+disk and needs up to 3.2 times the size of the log (DS-1: 11 GB). On a virtual machine with four cores the four
+logs without DS-1 and DS-5 take about three hours, everything together about eleven.
+
+## The results directory
+
+| File | Content | Script |
+|---|---|---|
+| `env.json` | machine, versions, SHA-256 of the tools and scripts, repetitions, `provisional` | `bench.py --write-env` |
+| `datasets.json` | size and SHA-256 of every log | `run_all.sh` |
+| `sweep_<log>.jsonl`, `sweep_<log>_gp.jsonl` | one line per job and repetition: sizes, times, memory, restored exactly or not. For DS-1 and DS-5 the general-purpose compressors are in the `_gp` file | `bench.py` |
+| `ablation_<log>.json` | HCCLog with single encoders replaced; every row is a real archive | `ablation.py` |
+| `scaling_<log>.json`, `scaling_<log>_c256j<n>.json` | time and memory for prefixes of a large log, in one piece and in pieces of 256 MiB with n processes | `scaling.py` |
+| `logtools_<log>.jsonl` | CLP and LogReducer, and HCCLog once more under the same script | `logtools.py` |
+| `fidelity.json`, `fidelity.txt` | which tool restores which of 45 difficult files, and an unmodified one, byte for byte | `fidelity.py` |
+| `field_stats.json`, `field_stats.txt` | entropies, conditional entropies and predictor hits of the fields | `field_stats.py` |
+| `merge_probe*.json` | predicting a field against merging it with its key | `merge_probe.py` |
+| `payload_backends*.json` | the transform in front of gzip, bzip2, xz and PPMd | `payload_backends.py` |
+| `verbatim.json` | the cost of lines that the parser does not know | `verbatim_probe.py` |
+| `composition*.json` | what an archive consists of | `../paper/composition.py` |
+| `sweep_all.csv`, `summary_sweep.txt` | mean and standard deviation per log, compressor and setting | `summarize.py` |
+| `summary_ablation.txt` | the ablation as a table | `show_ablation.py` |
+| `check_sizes.txt` | the sizes compared with those of the published campaign | `check_sizes.py` |
+| `logs/` | console output of every step, with the paths of the machine; not needed afterwards | `run_all.sh` |
+
+The tables and figures of the article are made from such a directory:
 
 ```bash
-python3 paper/derive_numbers.py benchmarks/run/results paper/tables.json
-python3 paper/make_figures.py   benchmarks/run/results paper
+python3 paper/derive_numbers.py benchmarks/results/paper-2026-12 paper/tables.json --text paper/tables.txt
+python3 paper/make_figures.py   benchmarks/results/paper-2026-12 paper
 ```
 
-Settings (environment variables): `SKIP_DS1=1` leaves the 3.5 GB log out; `DATA=/dir` points to datasets that
-are already on disk; `SLOW=1` adds the slowest settings on the 3.5 GB log; `SMOKE=1` uses tiny job lists and
-finishes in a few minutes (it tests the scripts, not the compressors). The header of `run_all.sh` lists all
-of them.
+`results/paper-2026-12/` holds some results that `run_all.sh` does not produce:
+
+- `logtools_ds5_sis_jul18.jsonl` and the entry of DS-5 in `field_stats.json`. `run_all.sh` runs neither script on a
+  log of that size. The calls were `logtools.py --name ds5_sis_jul18 --input <log> --out <file> --jobs clp=3,clp=19`
+  and `field_stats.py --out <file> ds5_sis_jul18=<log>` (3 GB of memory).
+- `merge_probe_ds5_prefix.json` and `composition_ds5_prefix.json`: the first 3.5 GB of DS-5, cut at the end of a line
+  (3,500,000,025 bytes).
+- `fp_original.json`: how the copy of FP that everybody can download differs from the original file.
 
 ## Datasets
 
-`download_datasets.sh` fetches the four public logs into `benchmarks/data/` and checks their sizes.
+`download_datasets.sh` fetches the logs into `benchmarks/data/` and checks each against its size and SHA-256.
 
-| | File | Bytes | SHA-256 |
-|---|---|---:|---|
-| DS-1 | `ds1_access.log` (Kaggle `eliasdabbas/web-server-access-logs`) | 3,502,440,823 | `552fedf1865952f600d72675d88000c63162d63f080e52f667282bb689d75112` |
-| DS-2 | `ds2_apache_logs.txt` (Elastic `examples`, `apache_logs`) | 2,370,789 | `f15c31e905f86c7b4b6ab44aee74d0a2086dce89f010187d983edea7ef0364ef` |
-| DS-3 | `ds3_nasa_aug95.log` (NASA-HTTP, August 1995) | 167,813,770 | `c656a5665fcf9c8442bc9e09762de1411f1b97e7bbee65803c6738cdde4cf302` |
-| DS-4 | `ds4_nasa_jul95.log` (NASA-HTTP, July 1995) | 205,242,368 | `96551161b5bdcaacbc3c17fa108191c478fb35dfe87895c16e34a8f6552bf29a` |
+| | File | Source | Bytes | SHA-256 |
+|---|---|---|---:|---|
+| DS-1 | `ds1_access.log` | Kaggle `eliasdabbas/web-server-access-logs` | 3,502,440,823 | `552fedf1865952f600d72675d88000c63162d63f080e52f667282bb689d75112` |
+| DS-2 | `ds2_apache_logs.txt` | Elastic `examples`, `apache_logs` | 2,370,789 | `f15c31e905f86c7b4b6ab44aee74d0a2086dce89f010187d983edea7ef0364ef` |
+| DS-3 | `ds3_nasa_aug95.log` | NASA-HTTP, August 1995 | 167,813,770 | `c656a5665fcf9c8442bc9e09762de1411f1b97e7bbee65803c6738cdde4cf302` |
+| DS-4 | `ds4_nasa_jul95.log` | NASA-HTTP, July 1995 | 205,242,368 | `96551161b5bdcaacbc3c17fa108191c478fb35dfe87895c16e34a8f6552bf29a` |
+| DS-5 | `ds5_sis_jul18.log` | July 2018 of `sis-log.zpaq`, doi.org/10.5281/zenodo.3241445 | 12,305,443,955 | `e46ca8efeabeb92305c58494e1975bf60aab719f2a36bd0830c817ff2625b690` |
+| FP | `fp.log` | FP.LOG of the Maximum Compression benchmark, `linhao1990/cowic` | 20,617,071 | `c873696e4b72cc48c8413c05a9441b284556c69b856f263d6934019afc609b60` |
 
 If the Kaggle download fails (it may ask you to sign in), download `access.log` from the dataset page by
-hand and save it as `benchmarks/data/ds1_access.log`, then run `run_all.sh` again.
+hand and save it as `benchmarks/data/ds1_access.log`. The header of the script describes the extraction of DS-5.
 
 ## What is measured, and how
 
 | Label in the results | What | Script |
 |---|---|---|
-| `hcclog3` | HCCLog 3.0 (`../hcclog.py`) through its command line: default settings, other back-ends (`zstd:19`, `xz:6`), pieces and processes (`cli/c256/j8` = 256 MiB pieces, 8 processes) | `bench.py` |
-| `hcclog` | the previous release, HCCLog 2.0.1, through its command line (`baseline/hcclog_v2_0_1.py`, byte-identical to tag `v2.0.1`); `hcclog=19` runs the same code with Zstandard level 19 | `bench.py`, `hcc_level.py` |
-| `gzip`, `bzip2`, `xz`, `zstd`, `brotli`, `ppmd` | general-purpose compressors through their Python bindings, one thread | `codec.py` |
-| `7z` | the 7-Zip command line: PPMd (order 32, 1 GB) and LZMA2 "Ultra" | `sevenzip.py` |
-| (ablation) | HCCLog 3.0 with individual encoders replaced through `--enc`; every setting is a real archive that is restored and checked | `ablation.py` |
+| `hcclog3` | HCCLog 3.1.0 (`../hcclog.py`): default settings (`cli`), other back-ends (`zstd:19`, `xz:6`), pieces and processes (`cli/c256/j4` = pieces of 256 MiB, 4 processes) | `bench.py` |
+| `hcclog` | release 2.0.1 of HCCLog (`baseline/hcclog_v2_0_1.py`, byte-identical to tag `v2.0.1`); `hcclog=19` runs the same code with Zstandard level 19 | `bench.py`, `hcc_level.py` |
+| `gzip`, `bzip2`, `xz`, `zstd`, `brotli`, `ppmd` | general-purpose compressors through their libraries, file to file, one thread (`zstd=19T4`: four; `19L27`: long-distance matching with a window of 128 MiB) | `codec.py` |
+| `7z` | the 7-Zip program: PPMd (`ppmd:<order>:<MiB>`) and LZMA2 | `sevenzip.py` |
+| `clp`, `logreducer` | CLP 0.14.1 and LogReducer through their own command lines | `logtools.py` |
 
-- **Time.** HCCLog and 7-Zip: wall-clock time of the whole command, including start-up and file I/O. The
-  other compressors: in-process time on data held in memory, without I/O. The comparison therefore favors
-  the general-purpose compressors slightly.
-- **Memory.** Peak resident memory of the compressing process in MiB (`ru_maxrss`). For the in-process
-  compressors it includes the input and output buffers, so it is not comparable with the command-line tools.
-  The article converts to decimal MB/GB.
-- **Correctness.** Every archive is restored and compared with the input: SHA-256 for the command-line tools,
-  byte comparison for the in-process compressors (`ok` in every result line).
-- **Repetitions.** Five on DS-2, three on DS-3 and DS-4 for the fast settings, one for the slow settings and
-  for most rows of the 3.5 GB log (three for the default HCCLog 3.0 configuration). HCCLog 2.0.1 and
-  Zstandard level 10 are measured a second time in the same session as HCCLog 3.0.
+One protocol holds for all of them:
 
-`summarize.py` turns result lines into a table and the CSV; `show_ablation.py` prints an ablation file;
-`check_sizes.py` compares compressed sizes with those of the article's run (sizes are deterministic for the
-same inputs and library versions).
+- **Two processes.** One reads the log and writes the archive, another reads the archive and writes the restored
+  file.
+- **Time.** Wall-clock time of the whole process, with start-up and file I/O; the CPU time is recorded beside it.
+  The log is read once before the first run, so it comes from the page cache as far as the memory allows.
+  Output files are not synced to disk.
+- **Memory.** Peak resident memory of each process in MiB (`ru_maxrss`), of the largest one if a tool uses
+  several. `logtools.py` also samples the sum over all processes of a tool. The article converts to decimal MB
+  and GB.
+- **Correctness.** The SHA-256 of the restored file is compared with that of the log (`ok` in every line). Where
+  a tool does not restore a log exactly, `logtools.py` records how many lines differ and in which way.
+- **Repetitions.** Five on logs under 50 MB and three on the others; one for a setting whose first run took more
+  than `SLOW_S` seconds, for DS-5, for the ablation and for the scaling experiment. Every line of `bench.py` records
+  the number that was planned. CLP is run three times on every log. LogReducer trains on a random sample, so it is
+  run once with each of three samples.
+
+Sizes do not depend on the machine: the same log, library version and setting give the same bytes.
+`check_sizes.py` compares them with those of the published campaign. (LogReducer is the exception, by some tens
+of bytes: its archives store the time.) Every script explains its options and its output at the top.

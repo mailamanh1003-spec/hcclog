@@ -4,5 +4,6 @@ __pycache__/
 *.restored
 benchmarks/data/
 benchmarks/run/
+benchmarks/results/*/logs/
 paper/*.pdf
 paper/*.svg
