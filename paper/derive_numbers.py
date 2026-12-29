@@ -1168,6 +1168,7 @@ def main():
         behind = sum(x > 0 for x in one); every = behind == len(one)
         put('mg.one_cases', WORDS[len(one)]); put('mg.one_behind', WORDS[behind])
         put('mg.one_behind_of', 'all of them' if every else '%s of them' % WORDS[behind])
+        claim('for a single dependent field the column merged with references gives a smaller archive than prediction on every log', every)
         put('mg.one_behind_cases', 'all %s' % WORDS[len(one)] if every else '%s of %s' % (WORDS[behind], WORDS[len(one)]))
         put('mg.one_where', 'on every log' if every else 'on most logs')
         put('mg.one_behind_max', fmt(max(one), 1))
@@ -1436,6 +1437,8 @@ def main():
             c0 = next(T_[n]['decomp_cpu_s'] for n in bu if 'recency' in n); c1 = T_[default]['decomp_cpu_s']
             put('ab.ds1.pred_restore_cpu_pct', fmt(100.0 * (c1 - c0) / c0, 0), True)
             claim('the predictors cost processor time in restoration (DS-1)', c1 > c0)
+            claim('the predictors lower the peak memory of compression and of restoration (DS-1)', all(
+                T_[default][k] < next(T_[n][k] for n in bu if 'recency' in n) for k in ('comp_rss_MB', 'decomp_rss_MB')))
             rng('ab.sane_time_s', [T_[n]['comp_cpu_s'] for n in sane], 0, True)
             rng('ab.sane_decomp_s', [T_[n]['decomp_cpu_s'] for n in sane], 0, True)
             put('ab.sane_first', AB_LABEL[sane[0]].lstrip('+ ') if sane else '', True)
@@ -1932,9 +1935,9 @@ def main():
             put('fid.lr_paragraph', t)
             put('fid.lr_beyond_classes', '; '.join('%s (%d)' % kv for kv in sorted(cls.items(), key=lambda kv: -kv[1])))
             put('abs.fidelity_sentence', 'HCCLog restores all %d irregular test files, CLP %d of the %d fixed in advance.' % (n, cp_, np_))
-            put('fid.conclusion_sentence', 'In the fidelity test HCCLog restored all %d files exactly. CLP restored %d of the %d files that were '
+            put('fid.conclusion_sentence', 'In the fidelity test HCCLog restored all %d files exactly. CLP, which restored all %s logs exactly, restored %d of the %d files that were '
                                            'fixed in advance and none of the %s that were added to isolate its failures; LogReducer restored %s of '
-                                           'the %d.' % (n, cp_, np_, WORDS[n - np_], 'none' if le == 0 else str(le), n))
+                                           'the %d.' % (n, N['n_datasets'], cp_, np_, WORDS[n - np_], 'none' if le == 0 else str(le), n))
             claim('CLP restores none of the files that were added later', count('clp', post) == 0)
         else:
             put('fid.logreducer_exact', '—'); put('fid.logreducer_cell', 'no (logs of @tab:ratio)')
