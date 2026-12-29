@@ -4,19 +4,21 @@
 usage: make_figures.py RESULTS_DIR OUT_DIR
        e.g.  python3 paper/make_figures.py benchmarks/results/paper-2026-12 paper
 
-fig2_tradeoff   compression ratio against compression time, the levels of every tool with one thread, without
-                the settings for long windows, on DS-1 and DS-3
+fig2_tradeoff   compression ratio against compression time on DS-1 and DS-3: the levels of the general-purpose
+                compressors, with one thread and without the settings for long windows, of CLP, and of HCCLog, and
+                one setting each of LogReducer, LogShrink, LogLite, and Denum
 fig3_restore    compression ratio against the processor time of restoration on DS-1
 fig4_scaling    compression time and peak memory of HCCLog on prefixes of DS-1, as one piece and in pieces
 Each figure is written as .png (600 dpi) and .pdf. A figure whose measurements are not in RESULTS_DIR is skipped.
 
-How to read them. Colour is used for the three log compressors only (HCCLog blue, CLP orange, LogReducer
-green); the general-purpose compressors are grey and are told apart by the shape of the marker and by a
-label on the curve, so the figures remain readable in black and white. The settings of one compressor are
+How to read them. Colour is used for the log compressors only (HCCLog blue, CLP orange, LogReducer and the three
+newer ones, which were run on DS-3 but not on DS-1, green); the general-purpose compressors are grey. Tools of one
+colour are told apart by the shape of the marker and by a label, so the figures remain readable in black and white. The settings of one compressor are
 joined by a line in the order of its levels. A hollow marker means that the archive does not restore the log
-byte for byte. Figure 2 and Figure 4 show wall-clock times of whole processes. Figure 3 shows processor time
-(user and system time of the restoring process): the wall-clock time of a fast decoder is the time the disk
-needs to take the restored file, which says nothing about the decoder.
+byte for byte. Figure 2 and Figure 4 show wall-clock times of whole processes; only zpaq, which was run on DS-1 with
+several threads, is drawn there at its processor time, close to the time it would take with one thread. Figure 3
+shows processor time (user and system time of the restoring process): the wall-clock time of a fast decoder is the
+time the disk needs to take the restored file, which says nothing about the decoder.
 """
 import json, glob, math, os, re, sys
 import matplotlib
@@ -26,7 +28,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, FuncFormatter, MultipleLocator, NullLocator
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from derive_numbers import load, Agg, MIB
+from derive_numbers import load, newer_runs, Agg, MIB, NEWER
 
 INK, INK2, GRID, AXIS = '#191919', '#666666', '#e7e7e7', '#c2c2c2'
 BLUE, ORANGE, AQUA, GREY = '#257de0', '#f47230', '#00b894', '#8c8c8c'
@@ -50,7 +52,12 @@ FAMILIES = [  # label, marker, test(codec, param), sort key
     ('Zstandard', '^', lambda c, p: c == 'zstd' and LEVEL.match(p), order),
     ('PPMd', 'o', lambda c, p: c == 'ppmd' or (c == '7z' and p.startswith('ppmd')),
      lambda p: tuple(int(x) for x in re.findall(r'\d+', p))),
+    ('zpaq', '*', lambda c, p: c == 'zpaq' and re.match(r'(\d|5\d:f\d+)$', p),       # its methods; 5x: larger blocks
+     lambda p: tuple(int(x) for x in re.match(r'(\d)(\d*)', p).groups('') if x)),
 ]
+SIZES = {'zpaq': 8.0}                     # a star needs more room than the other markers
+NEWER_MARK = {'logshrink': '^', 'loglite': 's', 'denum': 'D'}
+NEWER_LOOK = {'logshrink': dict(ms=9.0, z=4, face='none')}      # LogShrink and Denum lie close together on DS-3: both stay visible
 
 
 def series(A, d, test, key, x):
@@ -60,7 +67,7 @@ def series(A, d, test, key, x):
     return [r[1:] for r in sorted(rows)]
 
 
-def draw(ax, pts, color, marker, lw=1.1, ms=5.0, z=2):
+def draw(ax, pts, color, marker, lw=1.1, ms=5.0, z=2, face='white'):
     if not pts:
         return
     ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color, linewidth=lw, zorder=z)
@@ -68,7 +75,7 @@ def draw(ax, pts, color, marker, lw=1.1, ms=5.0, z=2):
         if exact:
             ax.plot(x, y, color=color, marker=marker, markersize=ms, linestyle='none', zorder=z + 1, **RING)
         else:
-            ax.plot(x, y, marker=marker, markersize=ms, linestyle='none', zorder=z + 1, markerfacecolor='white',
+            ax.plot(x, y, marker=marker, markersize=ms, linestyle='none', zorder=z + 1, markerfacecolor=face,
                     markeredgecolor=color, markeredgewidth=1.2)
 
 
@@ -104,7 +111,10 @@ def panel(ax, A, raw, d, x, lab, title):
     """One ratio-against-time panel. lab: series name -> (index of the point to label, dx, dy, ha)."""
     for name, marker, test, key in FAMILIES:
         pts = series(A, d, test, key, x)
-        draw(ax, pts, GREY, marker)
+        if name == 'zpaq':                      # with several threads (a large log): drawn at its processor time
+            pts = sorted(pts + series(A, d, lambda c, p: c == 'zpaq' and ':mt' in p, key, {'comp_s': 'comp_cpu_s', 'decomp_s': 'decomp_cpu_s'}.get(x, x)),
+                         key=lambda p: p[1])
+        draw(ax, pts, GREY, marker, ms=SIZES.get(name, 5.0))
         if pts and name in lab:
             i, dx, dy, ha = lab[name]
             note(ax, pts[i][:2], name, dx, dy, ha)
@@ -118,10 +128,17 @@ def panel(ax, A, raw, d, x, lab, title):
         a = Agg(runs)
         if a.n and getattr(a, x, None):
             pts = [(getattr(a, x), a.ratio, a.ok)]
-            draw(ax, pts, AQUA, 'o', ms=5.5, z=3)
+            draw(ax, pts, AQUA, 'o', ms=9.0, z=4, face='none')       # around the marker of xz -6, which lies at the same place on DS-1
             if 'LogReducer' in lab:
                 i, dx, dy, ha = lab['LogReducer']
                 note(ax, pts[0][:2], 'LogReducer', dx, dy, ha, color=INK)
+    for tool, name in NEWER:                    # one point each: the setting with the smallest archive (median over the seeds)
+        a = min((a for a in map(Agg, newer_runs(raw, d, tool).values()) if a.n and getattr(a, x, None)), key=lambda a: a.size, default=None)
+        if a:
+            draw(ax, [(getattr(a, x), a.ratio, a.ok)], AQUA, NEWER_MARK[tool], **dict(dict(ms=5.5, z=3), **NEWER_LOOK.get(tool, {})))
+            if name in lab:
+                i, dx, dy, ha = lab[name]
+                note(ax, (getattr(a, x), a.ratio), name, dx, dy, ha, color=INK)
     hz = [(a.__dict__[x], a.ratio, a.ok) for p in ('zstd:3', 'cli', 'zstd:19')
           for a in [A.get((d, 'hcclog3', p))] if a and a.n and a.__dict__.get(x)]
     draw(ax, hz, BLUE, 'o', lw=1.8, ms=6.0, z=4)
@@ -138,12 +155,13 @@ def panel(ax, A, raw, d, x, lab, title):
     ax.set_title(title, loc='left', fontsize=8, color=INK, pad=5)
 
 
-def legend(fig, y, ncol):
+def legend(fig, y, ncol, newer=()):
     h = [Line2D([], [], color=BLUE, marker='o', linewidth=1.8, markersize=5.5, label='HCCLog (this work)'),
          Line2D([], [], color=ORANGE, marker='o', linewidth=1.5, markersize=5.5, label='CLP'),
          Line2D([], [], color=AQUA, marker='o', linestyle='none', markersize=5.5, markerfacecolor='white',
                 markeredgewidth=1.2, label='LogReducer')]
-    h += [Line2D([], [], color=GREY, marker=m, linewidth=1.1, markersize=5, label=n) for n, m, _, _ in FAMILIES]
+    h += [Line2D([], [], color=AQUA, marker=NEWER_MARK[t], linestyle='none', markersize=5.5, label=n) for t, n in newer]
+    h += [Line2D([], [], color=GREY, marker=m, linewidth=1.1, markersize=SIZES.get(n, 5.0), label=n) for n, m, _, _ in FAMILIES]
     h.append(Line2D([], [], color=INK2, marker='o', linestyle='none', markersize=5.5, markerfacecolor='white',
                     markeredgewidth=1.2, label='hollow: restored log differs'))
     fig.legend(handles=h, loc='upper center', ncol=ncol, frameon=False, fontsize=7, labelcolor=INK2,
@@ -172,13 +190,16 @@ def main():
     # ---- Figure 2: ratio against compression time
     todo = [(d, t, lab) for d, t, lab in (
         ('ds1_kaggle', 'DS-1 (online shop, %s)',
-         {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, 6, 0, 'left'), 'Brotli': (-1, -11, -8, 'center'), 'xz': (-1, 0, 9, 'center'),
+         {'gzip': (0, 0, -9, 'center'), 'bzip2': (0, 6, 0, 'left'), 'Brotli': (0, 1, -8, 'center'), 'xz': (-1, 0, 9, 'center'),
           'Zstandard': (-1, 6, 0, 'left'), 'PPMd': (-1, 6, 0, 'left'), 'CLP': (-1, 6, -2, 'left'),
-          'LogReducer': (0, -4, 9, 'right'), 'HCCLog': (0, -7, 6, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}),
+          'LogReducer': (0, -4, 9, 'right'), 'HCCLog': (0, -7, 6, 'right'), 'HCCLog xz': (-1, 7, 0, 'left'),
+          'zpaq': (-1, 0, 9, 'center')}),
         ('ds3_nasa_aug95', 'DS-3 (NASA, August 1995, %s)',
          {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, -5, 5, 'right'), 'Brotli': (-1, 6, 0, 'left'), 'xz': (-1, 6, 3, 'left'),
-          'Zstandard': (-1, 0, -10, 'center'), 'PPMd': (-1, 6, 2, 'left'), 'CLP': (-1, 5, -6, 'left'),
-          'LogReducer': (0, 3, 9, 'left'), 'HCCLog': (0, -7, 6, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}),
+          'Zstandard': (-1, 0, -10, 'center'), 'PPMd': (0, 0, 9, 'center'), 'CLP': (0, 6, -2, 'left'),
+          'LogReducer': (0, 3, 9, 'left'), 'HCCLog': (0, -7, 6, 'right'), 'HCCLog xz': (-1, 7, 0, 'left'),
+          'zpaq': (-1, 0, 9, 'center'), 'LogShrink': (0, 7, 0, 'left'), 'LogLite': (0, 0, -10, 'center'),
+          'Denum': (0, -6, 0, 'right')}),
     ) if has(A, d)]
     if not todo:
         print('Figure 2 is skipped: no measurements of DS-1 or DS-3')
@@ -188,10 +209,11 @@ def main():
         fig, axes = plt.subplots(1, len(todo), figsize=(7.16, 3.5), squeeze=False)
         for ax, (d, title, lab), part in zip(axes[0], todo, 'ab'):
             panel(ax, A, raw, d, 'comp_s', lab, title % gb(d))
-            style(ax, 'Compression time (s)' + ('\n(%s)' % part if len(todo) > 1 else ''))
+            style(ax, 'Compression time (s)' + ('\n(%s)' % part if len(todo) > 1 else ''), right=0.08)
             ax.set_ylim(bottom=0)
         axes[0][0].set_ylabel('Compression ratio')
-        legend(fig, 1.10, 5)
+        shown = [(t, n) for t, n in NEWER if any(k[0] in [d for d, _, _ in todo] and k[1] == t for k in raw)]
+        legend(fig, 1.15 if shown else 1.10, 5 if shown else 6, shown)
         fig.tight_layout(w_pad=1.5)
         save(fig, out, 'fig2_tradeoff')
 
@@ -203,9 +225,10 @@ def main():
         fig, ax = plt.subplots(figsize=(3.5, 3.0))
         lab = {'gzip': (0, 0, -9, 'center'), 'bzip2': (-1, 6, 0, 'left'), 'Brotli': (0, -6, -2, 'right'), 'xz': (-1, 6, 4, 'left'),
                'Zstandard': (-1, -5, 9, 'left'), 'PPMd': (-1, -7, 2, 'right'), 'CLP': (-1, 6, 0, 'left'),
-               'LogReducer': (0, 7, 0, 'left'), 'HCCLog': (0, -7, 0, 'right'), 'HCCLog xz': (-1, 7, 0, 'left')}
+               'LogReducer': (0, 7, 0, 'left'), 'HCCLog': (0, -7, 0, 'right'), 'HCCLog xz': (-1, 7, 0, 'left'),
+               'zpaq': (-1, 0, 9, 'center')}
         panel(ax, A, raw, d, 'decomp_cpu_s', lab, 'DS-1 (%s)' % gb(d))
-        style(ax, 'Processor time of restoration (s)', right=0.12)
+        style(ax, 'Processor time of restoration (s)', right=0.08)
         ax.set_ylim(bottom=0); ax.set_ylabel('Compression ratio')
         fig.tight_layout()
         save(fig, out, 'fig3_restore')

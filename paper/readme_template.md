@@ -10,8 +10,9 @@ xz pass follows. Restoring an archive gives back the input **byte for byte**, in
 invalid UTF-8, mixed line endings, and a truncated last line.
 
 On a {{ds.ds1.gb}} GB production log, version 3.1 reaches a compression ratio of {{r.ds1.hcc}} with its default
-settings. PPMd, the strongest of the general-purpose compressors we tested, reaches {{r.ds1.ppmd}}, and Zstandard and
-LZMA2 (the method of xz and 7-Zip) at the strongest settings that we ran on this log reach {{r.ds1.zstd}} and {{r.ds1.xz}}.
+settings. The strongest settings of other compressors that we ran on this log reach {{r.ds1.zpaq}} (zpaq, in
+{{t.ds1.zpaq_comp_cpu_h}} hours of processor time), {{r.ds1.ppmd}} (PPMd), {{r.ds1.zstd}} (Zstandard), and {{r.ds1.xz}}
+(LZMA2, the method of xz and 7-Zip).
 
 ![Compression ratio against compression time on DS-1 and DS-3](paper/fig2_tradeoff.png)
 
@@ -98,11 +99,15 @@ hcclog.decompress_file("access.hcc", "restored.log")
 
 Compression ratio (input size / archive size) on six public logs. For each general-purpose compressor and for
 CLP the strongest setting that was run on the log is shown, and LogReducer with its default settings and with the
-smallest archive that we obtained from it; a dash means that the compressor was not run on the log. A dagger marks archives that
-do not restore the log byte for byte; a double dagger marks HCCLog archives written in 256 MiB pieces,
-{{r.chunk_reason}}. Compressors
-that mix the predictions of many context models, such as zpaq, were not measured; they can give smaller archives,
-at a much lower speed.
+smallest archive that we obtained from it; a dash means that the compressor was not run on the log. A dagger marks
+archives that do not restore the log byte for byte; a double dagger marks HCCLog archives written in 256 MiB pieces,
+{{r.chunk_reason}}.
+LogShrink, LogLite, and Denum were run on the four logs up to 205 MB and are shown with the setting that gives the
+smallest archive (for LogShrink the median of three training samples). zpaq is shown with its predefined methods. It was
+run on every log except DS-5, for which its result (section sign) is read from the archive in which this log is
+published. To compress DS-1, zpaq needs about {{t.ds1.zpaq_comp_cpu_over_hcc}} times the processor time of HCCLog, and to restore it about
+{{t.ds1.zpaq_decomp_cpu_over_hcc}} times. LogShrink trains on a random sample of the log, and whether its archive is exact depends on the sample: of {{nw.ls.samples}} samples, {{nw.ls.fp_exact}} gave an exact archive of FP
+and {{nw.ls.ds2_exact}} of DS-2.
 
 | Compressor | DS-1 | DS-2 | DS-3 | DS-4 | DS-5 | FP |
 |---|---:|---:|---:|---:|---:|---:|
@@ -123,10 +128,15 @@ the figures are in [`paper/`](paper/).
 
 - HCCLog is pure Python. With the default settings parsing takes most of the compression time, and restoration
   needs several times the processor time of LZ-based formats.
-- The advantage needs enough data. On the 2.4 MB sample PPMd is better than the default configuration; only
-  the xz back-end exceeds it.
-- Without `--chunk-mb` the memory needed grows with the input: it is about half the size of the {{ds.ds1.gb}} GB log
-  and nearly the size of the log for the two NASA logs of about 200 MB. With it, memory is bounded and the archive
+- zpaq is better than the default configuration on DS-2 and DS-5, where its archives are {{r.ds2.zpaq_vs_hcc}}% and {{r.ds5.zpaq_vs_hcc}}%
+  smaller{{zq.readme}}. On DS-2, a sample of 2.4 MB, it is better than HCCLog with every
+  back-end, and with a context model composed for logs it is better than the default configuration on each of the four
+  logs up to 205 MB. It needs many times the processor time of HCCLog (about {{t.ds2.zpaq_comp_cpu_over_hcc}} times on DS-2 and {{t.ds1.zpaq_comp_cpu_over_hcc}} times on DS-1). PPMd is better than the default configuration on DS-2.
+- Predicting one field from others is simple but not always the strongest way to use what they have in common: on
+  {{mg.strong_larger_n}} of the six logs (of DS-5, on the first 3.5 GB) the archives are {{mg.strong_larger_min}}% to {{mg.strong_larger_max}}% larger than with the dependent fields stored together in merged
+  columns, in the best form for each log.
+- Without `--chunk-mb` the memory needed grows with the input: it is about half the size of the {{ds.ds1.gb}} GB log and,
+  for restoration, nearly the size of the two NASA logs of about 200 MB. With it, memory is bounded and the archive
   is larger, because every piece starts with empty dictionaries and prediction tables.
 - Only the three shapes above are parsed. Other formats are stored correctly but gain nothing over the final
   compressor alone.
@@ -151,8 +161,9 @@ RES=benchmarks/run/my_results bash benchmarks/run_all.sh     # the measurements,
 ```
 
 Sizes, ratios and fidelity outcomes do not depend on the machine; `env.json` in the results directory says on
-which machine the times and the memory were measured and whether they are final. Sizes do depend on the versions
-of the compression libraries. The numbers above were obtained with zstandard 0.25.0 (libzstd {{env.libzstd}}); with
+which machine the times and the memory were measured and whether they are final. (The sizes of three tools differ a
+little from run to run: LogReducer and LogShrink train on random samples of the log, and the archives of Denum contain
+the times of its files.) Sizes do depend on the versions of the compression libraries. The numbers above were obtained with zstandard 0.25.0 (libzstd {{env.libzstd}}); with
 zstandard 0.23.0 (libzstd 1.5.6) the default archives of DS-2, DS-3 and FP are 0.2% to 2.4% larger. Either
 version restores the archives of the other.
 

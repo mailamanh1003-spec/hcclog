@@ -7,11 +7,13 @@ usage: derive_numbers.py RESULTS_DIR OUT.json [--final] [--text OUT.txt] [--read
 RESULTS_DIR is what benchmarks/run_all.sh leaves behind. Files are recognised by what they contain, not by an exact
 name:
   env.json                   the machine, the versions and the protocol of the campaign, and "provisional"
-  *.jsonl                    rows of bench.py, sevenzip.py and logtools.py: one line per job and repetition
+  *.jsonl                    rows of bench.py, sevenzip.py, zpaqcli.py, logtools.py and newer_tools.py: one line per
+                             job and repetition
   ablation_<dataset>.json    ablation.py
   field_stats*.json          field_stats.py
   fidelity*.json             fidelity.py
   merge_probe*.json          merge_probe.py
+  similar_lines.json         similar_lines.py
   payload_backends*.json     payload_backends.py
   scaling*.json              scaling.py
   verbatim*.json             verbatim_probe.py
@@ -48,8 +50,24 @@ DATASETS = [  # name in the result files, label in the article, short key, origi
 # The deposit of DS-5 is one zpaq archive of seven monthly files: the size of the archive as given in the Zenodo record,
 # the size of the files as given in the index of the archive ("zpaq list").
 DS5_DEPOSIT = {'archive': 2995604801, 'files': 207187586686}
+# Share of the lines that resemble one of the last eight lines of their length, in percent, for the 21 logs with which
+# LogLite was evaluated: PSL for a window of 8 in Table 1 of its article (PVLDB 18(11), 2025), from Apache to PostgreSQL.
+LOGLITE_PSL8 = [95.1, 88.3, 99.6, 94.8, 96.8, 76.9, 95.7, 98.2, 88.6, 74.8, 84.2, 83.0, 97.5, 92.7, 96.5, 52.2,
+                99.9, 91.4, 99.6, 93.1, 97.7]
 FULL_SIZE = {'ds1_kaggle': 3502440823, 'ds2_apache': 2370789, 'ds3_nasa_aug95': 167813770, 'ds4_nasa_jul95': 205242368,
              'ds5_sis_jul18': 12305443955, 'ds_fp': 20617071}
+FILE_OF = {'ds1_kaggle': 'ds1_access.log', 'ds2_apache': 'ds2_apache_logs.txt', 'ds3_nasa_aug95': 'ds3_nasa_aug95.log',
+           'ds4_nasa_jul95': 'ds4_nasa_jul95.log', 'ds5_sis_jul18': 'ds5_sis_jul18.log', 'ds_fp': 'fp.log'}
+NEWER = [('logshrink', 'LogShrink'), ('loglite', 'LogLite'), ('denum', 'Denum')]        # newer_tools.py: job name, tool
+NEWER_TEXT = {          # their rows in the table of compressors: implementation, settings
+    'logshrink': ('commit 59ce494 of its repository [@logshrinkrepo], with corrections',
+                  'the values of its README; header length 11 for the Combined and 5 for the Common Log Format; three training samples'),
+    'loglite': ('commit 68f851e of its repository [@logliterepo], with corrections',
+                'LogLite-B and then xz: window of 8 lines, threshold of 0.85, preset 6 (default); 256 lines and 0.9, and '
+                '1,024 lines and 0.75, both at preset 9 with the extreme flag'),
+    'denum': ('commit a3a6975 of its repository [@denumrepo], with corrections and our entry for access logs',
+              'blocks of 100,000 lines, the value of its README; the whole log in one block, xz at preset 9 with the extreme flag'),
+}
 LABEL = {d[0]: d[1] for d in DATASETS}
 SHORT = {d[0]: d[2] for d in DATASETS}
 class Words(list):
@@ -90,6 +108,31 @@ def signed(v, d=1):
     """+1.2 / −1.2 with a real minus sign; a change that rounds to zero is written without a sign."""
     t = '%+.*f' % (d, v)
     return t[1:] if float(t) == 0 else t.replace('-', '\u2212')
+
+
+def larger(p):
+    """The difference of two nearly equal sizes in words; p: by how many per cent the first is larger."""
+    return 'equal to it to within 0.1%' if abs(p) < 0.05 else '%s%% %s' % (fmt(abs(p), 1), 'larger' if p > 0 else 'smaller')
+
+
+def zpaq_in_words(level, gap):
+    """The statements on zpaq and the default configuration whose wording depends on DS-1, where zpaq's archive is larger
+    by gap per cent. Below one per cent (level) the two are called level."""
+    n = N['r.zpaq_ahead_n']; logs = N['r.zpaq_ahead_logs']; xz = '%s%% to %s%%' % (N['r.xz_vs_zpaq_other_min'], N['r.xz_vs_zpaq_other_max'])
+    reached = ', except that zpaq with blocks of 256 MiB reaches the ratio of the default setting on DS-1; on DS-3 no other tool reaches this ratio'
+    for key, yes, no in (
+            ('abstract', ' and about equal on one; on %s,' % n, '; on the other %s,' % n),
+            ('abstract_xz', 'with an xz back-end %s on these four' % xz, '%s with an xz back-end' % xz),
+            ('intro', ' and of about the same size on the log of an online shop, where that of zpaq is %s' % larger(gap), ''),
+            ('first', logs + '. On DS-1 zpaq is level with it, on DS-2 and DS-5 zpaq is ahead,', logs + '. On DS-2 and DS-5 zpaq is ahead,'),
+            ('rank', 'it is ahead of HCCLog on two logs, level with it on one, and close to it on the others',
+             'it comes close to HCCLog on %s logs and is ahead on two' % n),
+            ('conclusion', 'on the log of an online shop the two are level, and on the %s others' % n, 'on the %s others' % n),
+            ('conclusion_xz', 'is %s smaller than zpaq on these four logs, about level with it on the largest, and behind on the smallest' % xz,
+             'extends this lead to %s, is about level with zpaq on the largest log, and stays behind on the smallest' % xz),
+            ('limits', ' and level with it on DS-1', ''), ('readme', '; on DS-1 the two are level', '')):
+        put('zq.' + key, yes if level else no)
+    put('zq.plane', reached if gap < 0 else ': on neither log does another tool reach the ratio of the default setting')
 
 
 def listing(items):
@@ -143,7 +186,7 @@ def load(res):
                 d = e.get('dataset', dataset)
                 if d is None or 'codec' not in e:
                     continue
-                if os.path.basename(path).startswith('logtools_') and e['codec'] not in ('clp', 'logreducer'):
+                if os.path.basename(path).startswith('logtools_') and e['codec'] not in ('clp', 'logreducer') + tuple(t for t, _ in NEWER):
                     continue            # HCCLog and the controls, run once more by logtools.py as a cross-check
                 rows.setdefault((d, e['codec'], str(e.get('param'))), []).append(e)
     return rows, metas
@@ -151,6 +194,17 @@ def load(res):
 
 def js(res, pattern):
     return [(p, json.load(open(p))) for p in sorted(glob.glob(os.path.join(res, pattern)))]
+
+
+def newer_runs(raw, d, tool):
+    """The runs of one of the newer log compressors on log d: setting without the training sample -> rows. Of LogShrink
+    only those with the corrected decompressor count; the others wrote the same archives and show what the published one
+    makes of them."""
+    out = {}
+    for k, v in raw.items():
+        if k[0] == d and k[1] == tool and (tool != 'logshrink' or 'fixed' in k[2].split('/')):
+            out.setdefault(re.sub(r'/seed\d+', '', k[2]), []).extend(v)
+    return out
 
 
 class Agg:
@@ -224,7 +278,10 @@ def main():
         ('Zstandard', 'zstd', lambda c, p: c == 'zstd'),
         ('Brotli', 'brotli', lambda c, p: c == 'brotli'),
         ('PPMd', 'ppmd', lambda c, p: c == 'ppmd' or (c == '7z' and p.startswith('ppmd'))),
+        ('zpaq', 'zpaq', lambda c, p: c == 'zpaq'),
     ]
+    GP = [f[1] for f in FAM]
+    put('gp.n', WORDS[len(FAM)])
 
     def hcc(d, param='cli'):
         """HCCLog with the given back-end setting; on a log too large for one piece, the chunked run."""
@@ -244,6 +301,12 @@ def main():
         """The smallest archive that LogReducer wrote of log d in any run, whatever the setting and the training sample."""
         cand = [Agg([r]) for rows in (raw, explored) for k, v in rows.items() if k[0] == d and k[1] == 'logreducer' for r in v]
         return min((x for x in cand if x.n), key=lambda x: x.size, default=None)
+
+    def newer_best(d, tool):
+        """One of the newer log compressors on log d: the setting with the smallest archive (median size over the training
+        samples if it draws one), and its name. Runs that do not restore the log exactly count as well."""
+        cand = [(Agg(v), p) for p, v in newer_runs(raw, d, tool).items()]
+        return min((c for c in cand if c[0].n), key=lambda c: c[0].size, default=(None, None))
 
     def clp_best(d):
         return family(d, lambda c, p: c == 'clp')
@@ -315,7 +378,7 @@ def main():
         for d in names:
             counts = {}
             for k, x in A.items():
-                if k[0] != d or not x.n or k[1] in ('clp', 'logreducer'):
+                if k[0] != d or not x.n or k[1] in ('clp', 'logreducer') + tuple(t for t, _ in NEWER):
                     continue
                 first = x.runs[0]
                 slow = first.get('comp_s', 0) + first.get('decomp_s', 0) > SL
@@ -329,9 +392,9 @@ def main():
                 odd.append('%s: %d configurations with another number of runs than the rule asks for' % (LABEL[d], counts[False]))
         for m in odd[:12]:
             claim('repetitions follow the rule: ' + m, False)
-        t = 'Every configuration is run %s times on each log' % WORDS[R]
+        t = 'Every configuration of HCCLog and of the general-purpose compressors is run %s times on each log' % WORDS[R]
         if small and RS != R:
-            t += ', %s times on %s, whose runs last seconds or less,' % (WORDS[RS], ' and '.join(LABEL[d] for d in small))
+            t += ', %s times on %s, whose runs are short,' % (WORDS[RS], ' and '.join(LABEL[d] for d in small))
         if RL < R:
             t += ' and %s if its first run, compression and restoration together, takes longer than %s' % (
                 'once' if RL == 1 else WORDS[RL] + ' times', minutes(SL))
@@ -443,8 +506,11 @@ def main():
             put('fs.%s.unbounded_escape' % d[2], pc(h['escape_share_by_window']['unbounded'], 0))
             put('fs.%s.time_escape' % d[2], pc(e, 2))
             put('fs.%s.span_days' % d[2], fmt(t['span_days'], 1))
+            put('fs.%s.lines_per_host' % d[2], fmt(fs[d[0]]['lines']['parsed'] / h['hosts'], 1))
             put('ds.%s.mb_per_day' % d[2], fmt(fs[d[0]]['lines']['bytes'] / 1e6 / t['span_days'], 0))
         T['recency'] = rows
+        claim('DS-2 has fewer than six lines per client, fewer than any other log', 5 < fs['ds2_apache']['lines']['parsed'] / fs['ds2_apache']['host_recency']['hosts'] < 6 and
+              min(order, key=lambda d: fs[d[0]]['lines']['parsed'] / fs[d[0]]['host_recency']['hosts'])[0] == 'ds2_apache')
         rng('fs.rank0', r0, 0); rng('fs.host_escape', esc, 0); rng('fs.t01', t01, 0); rng('fs.time_escape', tesc, 2)
         ordered = [d for d in order if fs[d[0]]['timestamps']['negative_share'] < 0.01]
         put('fs.t01_min_ordered', fmt(min(100 * (fs[d[0]]['timestamps']['zero_share'] + fs[d[0]]['timestamps']['one_share']) for d in ordered), 0))
@@ -461,6 +527,7 @@ def main():
     def ratio():
         rows = []; best = {}
         table = {}
+        dep = next((j for _, j in js(res, 'zpaq_deposit*.json')), None)       # zpaq on DS-5, read from the archive DS-5 was published in
         for d, label, short, *_ in present:
             col = {}
             for flabel, fkey, test in FAM:
@@ -468,9 +535,23 @@ def main():
                 col[fkey] = x
                 if x:
                     put('r.%s.%s' % (short, fkey), fmt(x.ratio, 2)); put('r.%s.%s_setting' % (short, fkey), '%s %s' % (k[1], k[2]))
+            if not col['zpaq'] and dep and dep['log'] == FILE_OF[d]:
+                col['zpaq'] = x = Agg([{'in_size': dep['in_size'], 'out_size': dep['size'], 'ok': True}]); col['zpaq_read'] = True
+                put('r.%s.zpaq' % short, fmt(x.ratio, 2)); put('r.%s.zpaq_mb' % short, fmt(x.size / 1e6, 1))
+                put('r.%s.zpaq_blocks' % short, dep['blocks'][1] - dep['blocks'][0] + 1)
+                lists = col['zpaq_lists'] = dep['fragment_tables'] + dep['share_of_index']       # hash and size of each fragment, and which make up the file
+                put('r.%s.zpaq_lists_mb' % short, fmt(lists / 1e6, 1)); put('r.%s.zpaq_lists_pct' % short, fmt(100 * lists / dep['size'], 1))
+                put('r.%s.zpaq_data_mb' % short, fmt(dep['data_blocks'] / 1e6, 1))
+                claim('the blocks of the deposit that hold %s hold nothing else, every fragment in them has the hash of the log, and all of them were '
+                      'written with the 25 components of method 5' % label, dep['fragments_compared'] == dep['fragments_equal'] == dep['fragments'] and
+                      len(dep['models']) == 1 and dep['models'][0]['components'] == 25 and 6.6e7 < dep['largest_block'] <= 2 ** 26)
             x, k = clp_best(d); col['clp'] = x
             if x:
                 put('r.%s.clp' % short, fmt(x.ratio, 2)); put('r.%s.clp_level' % short, k[2])
+            for tool, _ in NEWER:
+                col[tool] = newer_best(d, tool)[0]
+                if col[tool]:
+                    put('r.%s.%s' % (short, tool), fmt(col[tool].ratio, 2))
             col['lr'] = lr(d); col['lrb'] = lr_best(d)
             if col['lr']:
                 put('r.%s.lr' % short, fmt(col['lr'].ratio, 2)); put('r.%s.lr_best' % short, fmt(col['lrb'].ratio, 2))
@@ -483,10 +564,11 @@ def main():
                 col[key + '_chunked'] = chunked
                 if col[key]:
                     put('r.%s.%s' % (short, key), fmt(col[key].ratio, 2)); put('sz.%s.%s' % (short, key), fmt(col[key].size, 0))
-            exact = [x.ratio for k, x in col.items() if not k.endswith('_chunked') and x and x.ok]
+            exact = [x.ratio for x in col.values() if isinstance(x, Agg) and x.ok]
             best[d] = max(exact) if exact else None
             table[d] = col
-        order = [(f[0], f[1]) for f in FAM] + [('CLP', 'clp'), ('LogReducer, default', 'lr'), ('LogReducer, smallest archive obtained', 'lrb'),
+        order = [(f[0], f[1]) for f in FAM] + [('CLP', 'clp'), ('LogReducer, default', 'lr'), ('LogReducer, smallest archive obtained', 'lrb')] + [
+                                               (name, tool) for tool, name in NEWER] + [
                                                ('HCCLog, default (Zstandard level 10)', 'hcc'),
                                                ('HCCLog, Zstandard level 19', 'hcc19'), ('HCCLog, xz preset 6', 'hccxz')]
         for label, key in order:
@@ -504,6 +586,8 @@ def main():
                     t = '**%s**' % t
                 if table[d].get(key + '_chunked'):
                     t += '‡'
+                if table[d].get(key + '_read'):
+                    t += '§'
                 r.append(t)
             rows.append(r)
         T['ratio'] = rows
@@ -514,6 +598,8 @@ def main():
         put('r.chunk_note', ' A double dagger marks archives of HCCLog that were written in pieces of 256 MiB (@sec:scaling), %s.'
             % N['r.chunk_reason'] if chunked else '')
         put('r.chunked_logs', ', '.join(chunked))
+        put('r.read_note', ' A section sign marks a result that was not measured but read from the deposit of %s, which is a zpaq archive.'
+            % listing(LABEL[d] for d in table if table[d].get('zpaq_read')) if any(c.get('zpaq_read') for c in table.values()) else '')
 
         big = [d for d in names if next(x.in_size for k, x in A.items() if k[0] == d and x.n) > 100e6]
         def cmp(key, other, logs):
@@ -525,6 +611,70 @@ def main():
                     put('r.%s.%s_vs_%s' % (SHORT[d], key, other), fmt(v, 1))
             return out
         rng('r.vs_ppmd', cmp('hcc', 'ppmd', big)); cmp('hcc', 'ppmd', [d for d in names if d not in big])
+        rng('r.vs_ppmd_but', cmp('hcc', 'ppmd', [d for d in names if d != 'ds2_apache']))
+        claim('PPMd is ahead of the default configuration on DS-2, the smallest log, and on no other',
+              [d for d in names if table[d]['ppmd'].size < table[d]['hcc'].size] == ['ds2_apache'])
+        cmp('hcc', 'zpaq', names); cmp('hcc19', 'zpaq', names); cmp('hccxz', 'zpaq', names)
+        zsize = {d: table[d]['zpaq'].size for d in names if table[d].get('zpaq')}
+        gap = {d: 100.0 * (v / table[d]['hcc'].size - 1) for d, v in zsize.items()}                 # by how much zpaq's archive is larger
+        ahead = {d: red(table[d]['hcc'].size, v) for d, v in zsize.items() if gap[d] >= 1}           # HCCLog, default, is smaller
+        behind_z = {d: red(v, table[d]['hcc'].size) for d, v in zsize.items() if gap[d] <= -1}       # zpaq is smaller
+        even = [d for d in zsize if -1 < gap[d] < 1]                                                 # a difference below one per cent
+        rng('r.vs_zpaq_ahead', list(ahead.values())); put('r.zpaq_ahead_n', WORDS[len(ahead)]); put('r.zpaq_ahead_logs', listing(LABEL[d] for d in ahead))
+        rng('r.zpaq_wins', list(behind_z.values())); put('r.zpaq_wins_n', WORDS[len(behind_z)]); put('r.zpaq_wins_logs', listing(LABEL[d] for d in behind_z))
+        for d, v in behind_z.items():
+            put('r.%s.zpaq_vs_hcc' % SHORT[d], fmt(v, 1))
+        claim('zpaq is ahead of the default configuration on two logs, the largest and the smallest, and its lead is greater on the smallest',
+              [d for d, _ in sorted(behind_z.items(), key=lambda x: x[1])] == ['ds5_sis_jul18', 'ds2_apache'])
+        claim('zpaq is level with the default configuration on DS-1 or on no log', even in ([], ['ds1_kaggle']))
+        put('r.ds2.ppmd_vs_hcc', fmt(red(table['ds2_apache']['ppmd'].size, table['ds2_apache']['hcc'].size), 1))
+        weak = {d: get(d, 'hcclog3', 'zstd:3') for d in ('ds1_kaggle', 'ds3_nasa_aug95')}                # the logs of Figure 2
+        for d, x in weak.items():
+            put('r.%s.hcc3' % SHORT[d], fmt(x.ratio, 2))
+        claim('with Zstandard at level 3 HCCLog is behind the best setting of zpaq on both logs of Figure 2', all(zsize[d] < x.size for d, x in weak.items()))
+        other = [d for d in zsize if d != 'ds2_apache']
+        ran_ = [d for d in other if not table[d].get('zpaq_read')]                                  # with fragments of 1 MiB
+        rng('r.xz_vs_zpaq_other', [red(table[d]['hccxz'].size, zsize[d]) for d in ran_]); put('r.xz_vs_zpaq_logs', listing(LABEL[d] for d in ran_))
+        zpaq_in_words(bool(even), gap['ds1_kaggle'])
+        claim('the logs on which HCCLog is ahead of zpaq with its default back-end, or level with it, are those on which zpaq was run, without DS-2', set(ran_) == set(ahead) | set(even))
+        claim('without the lists of the fragments the result of zpaq on DS-5 is within one per cent of that of HCCLog with xz',
+              all(abs(red(zsize[d] - table[d]['zpaq_lists'], table[d]['hccxz'].size)) < 1 for d in other if d not in ran_))
+        for d in other:
+            if d not in ran_:
+                put('r.%s.hccxz_mb' % SHORT[d], fmt(table[d]['hccxz'].size / 1e6, 1))
+        claim('with its xz back-end HCCLog is ahead of zpaq on every log except DS-2', bool(other) and 'ds2_apache' in zsize and
+              all(table[d]['hccxz'].size < zsize[d] for d in other) and table['ds2_apache']['hccxz'].size > zsize['ds2_apache'])
+        put('r.zpaq_run_n', WORDS[len([d for d in zsize if not table[d].get('zpaq_read')])])
+        rng('r.zpaq_vs_ppmd', cmp('zpaq', 'ppmd', names))
+        frag_ = [(get(d, 'zpaq', '5:f10'), get(d, 'zpaq', '5')) for d in names]                 # fragments of 1 MiB against those of 64 KiB
+        rng('zf.gain', [red(x.size, y.size) for x, y in frag_ if x and y])
+        either = lambda d, b: next((x for k, x in A.items() if k[:2] == (d, 'zpaq') and x.n and re.match(b + r':f10(:mt\d+)?$', k[2])), None)     # with any number of threads
+        block_ = {d: red(either(d, '58').size, either(d, '5').size) for d in names if either(d, '58') and either(d, '5')}      # blocks of 256 MiB against 64 MiB
+        rng('zb.gain', list(block_.values()))
+        if block_:
+            put('zb.n', WORDS[len(block_)])
+            claim('blocks of 256 MiB make the archive of zpaq smaller than blocks of 64 MiB do wherever both were run', min(block_.values()) > 0)
+        claim('without the lists of its fragments the archive of zpaq on DS-5 is slightly smaller than that of HCCLog with xz',
+              all(0 < red(zsize[d] - table[d]['zpaq_lists'], table[d]['hccxz'].size) < 1 for d in other if d not in ran_))
+        # zpaq behind the transform: the serialized columns of HCCLog compressed with it, against the raw log compressed with it
+        zrows = {n: r for _, x in js(res, 'payload_backends*.json') for n, e in x['logs'].items() for r in e['rows'] if r['backend'].startswith('zpaq')}
+        behind = {n: r['payload_bytes'] for n, r in zrows.items()}
+        behind = {d: next((v for n, v in behind.items() if n == FILE_OF[d]), None) for d in names}
+        behind = {d: v for d, v in behind.items() if v}
+        put('r.zpaq_behind_logs', listing(LABEL[d] for d in behind)); put('r.zpaq_behind_n', WORDS[len(behind)])
+        rng('r.zpaq_behind', [red(v, table[d]['zpaq'].size) for d, v in behind.items()])
+        rng('r.zpaq_behind_other', [red(v, table[d]['zpaq'].size) for d, v in behind.items() if d != 'ds2_apache'])
+        for d, v in behind.items():
+            put('r.%s.zpaq_behind' % SHORT[d], fmt(red(v, table[d]['zpaq'].size), 1)); put('r.%s.zpaq_behind_ratio' % SHORT[d], fmt(FULL_SIZE[d] / v, 1))
+        rng('zp.cpu_over_hcc', [zrows[FILE_OF[d]]['payload_cpu_s'] / hcc(d)[0].comp_cpu_s for d in behind], 0, True)       # zpaq alone against all of HCCLog
+        rng('zp.vs_hcc', [red(v, table[d]['hcc'].size) for d, v in behind.items()], 0); rng('zp.vs_xz', [red(v, table[d]['hccxz'].size) for d, v in behind.items()], 0)
+        if not behind:
+            raise KeyError('payload_backends: no result with zpaq')
+        rng('zp.transform', [red(table[d]['hcc'].size, table[d]['z10'].size) for d in behind], 0)
+        claim('zpaq in place of Zstandard behind the transform saves less than the transform does before Zstandard, on each of these logs',
+              all(red(v, table[d]['hcc'].size) < red(table[d]['hcc'].size, table[d]['z10'].size) for d, v in behind.items()))
+        claim('zpaq gives a smaller file behind the transform of HCCLog than on the raw log, on each of the four logs up to 205 MB',
+              set(behind) == {'ds2_apache', 'ds_fp', 'ds3_nasa_aug95', 'ds4_nasa_jul95'} and all(v < table[d]['zpaq'].size for d, v in behind.items()))
         rng('r.vs_zstd10', cmp('hcc', 'z10', big)); cmp('hcc', 'z10', [d for d in names if d not in big])
         rng('r.vs_zstd10_all', cmp('hcc', 'z10', names))
         rng('r.vs_clp', cmp('hcc', 'clp', big)); rng('r.vs_clp_all', cmp('hcc', 'clp', names))
@@ -537,27 +687,64 @@ def main():
         cmp('hccxz', 'ppmd', names)
         put('r.big_logs', ', '.join(LABEL[d] for d in big))
         # statements of the paragraph on the ratio
-        beaten = []; ppmd_not_best = []
+        beaten = []; order_wrong = []
         for d in names:
             c = table[d]
-            others = [c[k] for k in ('gzip', 'bzip2', 'xz', 'zstd', 'brotli', 'ppmd', 'clp', 'lr') if c.get(k) and c[k].ok]
+            others = [c[k] for k in GP + ['clp', 'lr'] + [t for t, _ in NEWER] if c.get(k) and c[k].ok]
             if c.get('hcc') and any(x.size < c['hcc'].size for x in others):
                 beaten.append(d)
-            gp = {k: c[k].size for k in ('gzip', 'bzip2', 'xz', 'zstd', 'brotli', 'ppmd') if c.get(k) and c[k].ok}
-            if gp and min(gp, key=gp.get) != 'ppmd':
-                ppmd_not_best.append('%s (%s)' % (LABEL[d], min(gp, key=gp.get)))
+            gp = sorted((c[k].size, k) for k in GP if c.get(k) and c[k].ok)
+            if [k for _, k in gp][:2 if c.get('zpaq') else 1] != (['zpaq'] if c.get('zpaq') else []) + ['ppmd']:
+                order_wrong.append('%s (%s)' % (LABEL[d], ', '.join(k for _, k in gp[:2])))
         put('r.beaten_logs', listing(LABEL[d] for d in beaten))
-        claim('HCCLog with default settings gives the smallest exact archive on every log except DS-2 (other logs where a '
-              'tool that is not HCCLog is ahead: %s)' % listing(LABEL[d] for d in beaten if d != 'ds2_apache'), beaten == ['ds2_apache'])
-        claim('PPMd is the strongest general-purpose compressor on every log (exceptions: %s)' % ', '.join(ppmd_not_best), not ppmd_not_best)
-        gaps = ['%s on %s' % (k, LABEL[d]) for d in names for k in ('gzip', 'bzip2', 'xz', 'zstd', 'brotli', 'ppmd') if not table[d].get(k)]
-        claim('each of the six general-purpose compressors was run on every log (not: %s)' % ', '.join(gaps), not gaps)
+        claim('HCCLog with default settings gives the smallest exact archive on every log except DS-2 and DS-5 (logs where a '
+              'tool that is not HCCLog is ahead: %s)' % listing(LABEL[d] for d in beaten), [d for d in beaten if d not in even] == ['ds2_apache', 'ds5_sis_jul18'])
+        claim('no tool but zpaq reaches the default setting of HCCLog on DS-1',
+              all(x.size > table[d]['hcc'].size for d in even for k, x in table[d].items() if k in GP + ['clp', 'lr'] and k != 'zpaq' and x and x.ok))
+        claim('on DS-5 zpaq is the only tool that is ahead of HCCLog with default settings, and it is behind HCCLog with Zstandard at level 19',
+              'ds5_sis_jul18' in table and [k for k in GP + ['clp'] if table['ds5_sis_jul18'][k].size < table['ds5_sis_jul18']['hcc'].size] == ['zpaq'] and
+              table['ds5_sis_jul18']['hcc19'].size < table['ds5_sis_jul18']['zpaq'].size)
+        claim('among the general-purpose compressors zpaq is the strongest on every log, and PPMd is the '
+              'strongest of the others on every log (exceptions: %s)' % ', '.join(order_wrong), not order_wrong)
+        gaps = ['%s on %s' % (k, LABEL[d]) for d in names for k in GP if not table[d].get(k) or table[d].get(k + '_read')]
+        claim('each of the general-purpose compressors was run on every log, except zpaq on DS-5 (not: %s)' % ', '.join(gaps),
+              gaps == ['zpaq on DS-5'])
+        claim('zpaq is ahead of HCCLog in all three settings on DS-2 and behind its default setting, or level with it, on the logs other than DS-2 and DS-5',
+              all((c_['zpaq'].size < min(c_[k].size for k in ('hcc', 'hcc19', 'hccxz'))) if d == 'ds2_apache' else c_['zpaq'].size > c_['hcc'].size or d in even
+                  for d, c_ in table.items() if c_.get('zpaq') and d != 'ds5_sis_jul18'))
+        # a model for zpaq composed by hand; an exploration, not a setting of the tables
+        tok = {}
+        for p in sorted(glob.glob(os.path.join(res, 'exploration', 'zpaq_tokens*.jsonl'))):
+            for l in open(p):
+                e = json.loads(l)
+                if str(e.get('param', '')).startswith('tok') and 'out_size' in e:
+                    tok[e['dataset']] = e['out_size']
+                    claim('zpaq with the composed model restores %s' % LABEL[e['dataset']], bool(e.get('ok')))
+        if set(tok) != {'ds2_apache', 'ds_fp', 'ds3_nasa_aug95', 'ds4_nasa_jul95'}:
+            raise KeyError('zpaq with the composed model: results on %s only' % sorted(tok))
+        tok = {d: tok[d] for d in names if d in tok}
+        rng('zt.smaller', [red(v, zsize[d]) for d, v in tok.items()], 0)
+        for key, k in (('hcc', 'hcc'), ('xz', 'hccxz')):
+            win = {d: red(v, table[d][k].size) for d, v in tok.items() if v < table[d][k].size}
+            lose = {d: 100.0 * (v / table[d][k].size - 1) for d, v in tok.items() if v >= table[d][k].size}
+            put('zt.%s_smaller_logs' % key, listing(LABEL[d] for d in win) or 'none'); put('zt.%s_larger_logs' % key, listing(LABEL[d] for d in lose) or 'none')
+            if win:
+                rng('zt.%s_smaller' % key, list(win.values()), 0)
+            if lose:
+                rng('zt.%s_larger' % key, list(lose.values()), 0)
+        for d, v in tok.items():
+            put('zt.%s.smaller' % SHORT[d], fmt(red(v, zsize[d]), 0)); put('zt.%s.vs_hcc' % SHORT[d], signed(100.0 * (v / table[d]['hcc'].size - 1), 1))
+            put('zt.%s.vs_xz' % SHORT[d], signed(100.0 * (v / table[d]['hccxz'].size - 1), 1)); put('zt.%s.ratio' % SHORT[d], fmt(FULL_SIZE[d] / v, 2))
+        claim('with the composed model zpaq is ahead of HCCLog with its default settings on each of the four logs', N['zt.hcc_larger_logs'] == 'none')
+        claim('with the composed model zpaq is still behind HCCLog with the xz back-end on every log but DS-2',
+              all((v > table[d]['hccxz'].size) == (d != 'ds2_apache') for d, v in tok.items()))
         c = table.get('ds2_apache')
         if c:
             claim('on DS-2 PPMd is ahead of HCCLog with Zstandard at levels 10 and 19, and behind HCCLog with xz',
                   c['hcc'].size > c['ppmd'].size and c['hcc19'].size > c['ppmd'].size and c['hccxz'].size < c['ppmd'].size)
-        bad = sorted({'%s %s=%s' % (LABEL[k[0]], k[1], k[2]) for k, x in A.items() if x.n and not x.ok and k[1] != 'logreducer'})
-        claim('every tool except LogReducer restores every log byte for byte in every run (not: %s)' % bad[:6], not bad)
+        bad = sorted({'%s %s=%s' % (LABEL[k[0]], k[1], k[2]) for k, x in A.items() if x.n and not x.ok
+                      and k[1] not in ('logreducer',) + tuple(t for t, _ in NEWER)})
+        claim('HCCLog, CLP and the general-purpose compressors restore every log byte for byte in every run (not: %s)' % bad[:6], not bad)
         claim('the archive of DS-5 was written in pieces and those of the other logs in one piece',
               chunked == (['DS-5'] if 'ds5_sis_jul18' in table else []))
 
@@ -577,7 +764,8 @@ def main():
         """One row of a table of times: ratio, time and speed in both directions, memory in both directions."""
         sd = lambda m, s: fmt(m, 1) + (' ± ' + fmt(s, 1) if s is not None else '')
         return [label, fmt(x.ratio, 2) + ('' if x.ok else '†'), cell(sd(x.comp_s, x.comp_s_sd), True), cell(fmt(x.comp_mbps, 1), True),
-                cell(sd(x.decomp_s, x.decomp_s_sd), True) if x.decomp_s else '—', cell(fmt(x.decomp_mbps, 0), True) if x.decomp_s else '—',
+                cell(sd(x.decomp_s, x.decomp_s_sd), True) if x.decomp_s else '—',
+                cell(fmt(x.decomp_mbps, 1 if x.decomp_mbps < 10 else 0), True) if x.decomp_s else '—',
                 cell(fmt(x.comp_rss_MB, 0), True) if x.comp_rss_MB else '—', cell(fmt(x.decomp_rss_MB, 0), True) if x.decomp_rss_MB else '—']
 
     def ds5time():
@@ -621,6 +809,10 @@ def main():
                 ('PPMd order 8, 256 MiB', '7z', ['ppmd:8:256']),
                 ('PPMd order 32, 1 GiB', '7z', ['ppmd:32:1024']),
                 ('PPMd order 32, %s' % mem_name(BIG), '7z', [PPMD]),
+                ] + [
+                ('zpaq method 5, blocks of %d MiB%s' % (1 << int(m.group(1) or 6), ', %s threads' % m.group(2) if m.group(2) else ''),
+                 'zpaq', [q]) for m, q in sorted(((re.match(r'5(\d*):f10(?::mt(\d+))?$', k[2]), k[2]) for k in A if k[0] == d and k[1] == 'zpaq'),
+                                                 key=lambda t: (int(t[0].group(1) or 6), int(t[0].group(2) or 1)) if t[0] else (0, 0)) if m] + [
                 ('CLP, level 3 (default)', 'clp', ['3', 'default']), ('CLP, level 19', 'clp', ['19'])]
         rows = []
         for label, codec, params in want:
@@ -641,12 +833,16 @@ def main():
         put('t.ds1_mbps', fmt(h.comp_mbps, 0), True); put('t.ds1_decomp_mbps', fmt(h.decomp_mbps, 0), True)
         put('m.ds1_gb', fmt(max(h.comp_rss_MB, h.decomp_rss_MB or 0) / 1000, 1), True)
         put('m.ds1_comp_gb', fmt(h.comp_rss_MB / 1000, 1), True); put('m.ds1_decomp_gb', fmt(h.decomp_rss_MB / 1000, 1), True)
-        put('m.ds1_share', fmt(100 * h.comp_rss_MB * 1e6 / h.in_size, 0), True)
+        put('m.ds1_share', fmt(100 * h.comp_rss_MB * 1e6 / h.in_size, 0), True); put('m.ds1_decomp_share', fmt(100 * h.decomp_rss_MB * 1e6 / h.in_size, 0), True)
         if h.stages:
-            tot = sum(v for k, v in h.stages.items() if k != 'wall')
-            put('t.parse_share_pct', fmt(100 * h.stages['parse'] / tot, 0), True)
+            put('t.parse_share_pct', fmt(100 * h.stages['parse'] / h.comp_s, 0), True)
             back = next(v for k, v in h.stages.items() if k.startswith('zstd') or k.startswith('xz'))
-            put('t.backend_share_pct', fmt(100 * back / tot, 0), True)
+            put('t.backend_share_pct', fmt(100 * back / h.comp_s, 0), True)
+        zt_, ht_ = get(d, 'zstd', '10T%d' % env.get('cpus', 4)), get(d, 'hcclog3', 'cli/c256/j%d' % env.get('cpus', 4))
+        if zt_ and ht_:
+            n_ = env.get('cpus', 4); put('t.ds1.z10mt_threads', WORDS[n_] if n_ < 11 else n_, True); put('t.ds1.z10mt_mbps', fmt(zt_.comp_mbps, 0), True)
+            claim('on DS-1 Zstandard at level 10 with as many threads is faster than HCCLog in pieces with several processes, and its archive is '
+                  'more than twice as large', zt_.comp_mbps > ht_.comp_mbps and zt_.size > 2 * ht_.size)
         if z:
             put('t.zstd10_mbps', fmt(z.comp_mbps, 0), True); put('t.zstd10_over_hcc', fmt(z.comp_mbps / h.comp_mbps, 1), True)
             put('r.ds1.z10_size_over_hcc', fmt(z.size / h.size, 1))
@@ -654,13 +850,17 @@ def main():
         faster = [(k, x) for k, x in others if x.comp_s < h.comp_s]
         put('t.faster_max_ratio', fmt(math.ceil(max(x.ratio for k, x in faster)), 0) if faster else '?', True)
         put('t.faster_list', ', '.join(sorted({k[1] for k, x in faster})))
-        claim('on DS-1 no configuration of another tool reaches the ratio of HCCLog with default settings',
-              all(x.ratio < h.ratio for k, x in others))
+        claim('on DS-1 no configuration of another tool reaches the ratio of HCCLog with default settings, or only zpaq with blocks of 256 MiB does',
+              all(x.ratio < h.ratio or k[1] == 'zpaq' and k[2].startswith('58') for k, x in others))
         claim('on DS-1 every configuration faster than HCCLog has less than half its ratio... or at least a lower one',
               all(x.ratio < h.ratio for k, x in faster))
         nasa = [hcc(q)[0] for q in ('ds3_nasa_aug95', 'ds4_nasa_jul95') if hcc(q)[0]]
         if nasa:
             rng('t.nasa_mbps', [x.comp_mbps for x in nasa], 0, True)
+            rng('m.nasa_comp_share', [100 * x.comp_rss_MB * 1e6 / x.in_size for x in nasa], 0, True)
+            rng('m.nasa_decomp_share', [100 * x.decomp_rss_MB * 1e6 / x.in_size for x in nasa], 0, True)
+            claim('in relation to the size of the log HCCLog needs more memory on the NASA logs than on DS-1, in both directions',
+                  all(x.comp_rss_MB / x.in_size > h.comp_rss_MB / h.in_size and x.decomp_rss_MB / x.in_size > h.decomp_rss_MB / h.in_size for x in nasa))
             claim('HCCLog compresses the NASA logs, whose lines are short, more slowly than DS-1', all(x.comp_mbps < h.comp_mbps for x in nasa))
         d3 = 'ds3_nasa_aug95'; h3 = get(d3, 'hcclog3', 'cli')
         if h3:
@@ -672,6 +872,32 @@ def main():
         x = get(d, 'hcclog3', 'zstd:19')
         if x:
             put('t.z19_slowdown', fmt(x.comp_s / h.comp_s, 1), True)
+        zq = [k for k, x in A.items() if k[0] == d and k[1] == 'zpaq' and x.n]
+        if zq:
+            k = max(zq, key=lambda k: A[k].ratio); x = A[k]                 # the strongest setting that was run
+            mem = {}                                                                 # (MiB of a block, threads) -> peak memory
+            for q in zq:
+                c_ = 1 << int(re.match(r'5(\d*)', q[2]).group(1) or 6), int((re.search(r':mt(\d+)', q[2]) or [0, 1])[1])
+                mem[c_] = max(mem.get(c_, 0), A[q].comp_rss_MB, A[q].decomp_rss_MB)
+            conf = sorted(mem); several = [(b_, n_) for b_, n_ in conf if n_ > 1]
+            put('t.ds1.zpaq_conf', listing('with %s thread%s on blocks of %d MiB, which takes %s GB%s' % (
+                WORDS[n_], '' if n_ == 1 else 's', b_, ('{?%s?}' if PROV else '%s') % fmt(mem[b_, n_] / 1000, 1),
+                '' if n_ == 1 else ' because version 7.15 then compresses up to %s blocks at the same time' % WORDS[2 * n_ - 1])
+                for b_, n_ in conf).replace(' and with', ', and with'))
+            put('t.ds1.zpaq_mt_note', '; '.join('zpaq with blocks of %d MiB ran on DS-1 with %s threads and is drawn there at its processor time' % (b_, WORDS[n_])
+                                                for b_, n_ in several) or 'every point is a run with one thread')
+            put('t.ds1.zpaq_comp_cpu_h', fmt(x.comp_cpu_s / 3600, 1), True); put('t.ds1.zpaq_decomp_cpu_h', fmt(x.decomp_cpu_s / 3600, 1), True)
+            put('t.ds1.zpaq_cpu_mbps', fmt(x.in_size / 1e6 / x.comp_cpu_s, 1), True)
+            put('t.ds1.zpaq_block_mib', 1 << int(re.match(r'5(\d*)', k[2]).group(1) or 6))
+            about = lambda v: fmt(round(v / 10) * 10, 0)                             # one long run each: no exact factors
+            put('t.ds1.zpaq_comp_cpu_over_hcc', about(x.comp_cpu_s / h.comp_cpu_s), True)
+            put('t.ds1.zpaq_decomp_cpu_over_hcc', about(x.decomp_cpu_s / h.decomp_cpu_s), True)
+            z2, h2 = min((x_ for k_, x_ in A.items() if k_[0] == 'ds2_apache' and k_[1] == 'zpaq' and x_.n), key=lambda x_: x_.size), hcc('ds2_apache')[0]
+            put('t.ds2.zpaq_comp_cpu_over_hcc', about(z2.comp_cpu_s / h2.comp_cpu_s), True)       # its smallest archive of DS-2
+            claim('zpaq needs more processor time than any other compressor on DS-1, in both directions, and more than twenty '
+                  'times that of HCCLog', x.comp_cpu_s > 20 * h.comp_cpu_s and x.decomp_cpu_s > 20 * h.decomp_cpu_s and
+                  all(x.comp_cpu_s > y.comp_cpu_s and x.decomp_cpu_s > y.decomp_cpu_s for q, y in A.items()
+                      if q[0] == d and q[1] != 'zpaq' and y.n and y.comp_cpu_s and y.decomp_cpu_s))
         for key, codec, params in (('ppmd', '7z', [PPMD]), ('clp', 'clp', ['3', 'default']), ('z19', 'zstd', ['19']),
                                    ('z10', 'zstd', ['10']), ('xz6', 'xz', ['6'])):
             x = next((get(d, codec, p) for p in params if get(d, codec, p)), None)
@@ -683,7 +909,7 @@ def main():
                 put('t.ds1.hcc_decomp_over_%s' % key, fmt(h.decomp_s / x.decomp_s, 1), True)
                 put('m.ds1.%s_mb' % key, fmt(x.comp_rss_MB, 0), True)
                 if x.decomp_cpu_s is not None:
-                    put('t.ds1.%s_decomp_cpu_s' % key, fmt(x.decomp_cpu_s, 1), True)
+                    put('t.ds1.%s_decomp_cpu_s' % key, fmt(x.decomp_cpu_s, 1), True); put('t.ds1.%s_comp_cpu_s' % key, fmt(x.comp_cpu_s, 1), True)
         x = lr(d)
         if x:
             put('t.ds1.lr_comp_s', fmt(x.comp_s, 0), True); put('t.ds1.lr_comp_over_hcc', fmt(x.comp_s / h.comp_s, 1), True)
@@ -693,7 +919,7 @@ def main():
         put('t.ds1_decomp_cpu_s', fmt(h.decomp_cpu_s, 1), True)
         pp_ = get(d, '7z', PPMD)
         claim('the restoration of DS-1 by PPMd takes at least half as long as its compression, and more processor time than '
-              'that of any other general-purpose compressor',
+              'that of any other general-purpose compressor except zpaq',
               pp_ is not None and pp_.decomp_s > 0.5 * pp_.comp_s and
               all(pp_.decomp_cpu_s >= x.decomp_cpu_s for k, x in A.items()
                   if k[0] == d and x.n and x.decomp_cpu_s and k[1] in ('gzip', 'bzip2', 'xz', 'zstd', 'brotli', '7z')))
@@ -708,7 +934,7 @@ def main():
                                                'because writing the restored file of %s GB to its disk takes longer than decoding it; PPMd needs %s s.' % (
                                                    fmt(z_.decomp_s, 1), fmt(x_.decomp_s, 1), fmt(h_.decomp_s, 1), fmt(h_.in_size / 1e9, 1), fmt(p_.decomp_s, 1)), True)
             else:
-                put('t.restore_wall_sentence', ' In wall-clock time the four need %s s, %s s, %s s, and %s s.' % (
+                put('t.restore_wall_sentence', ' In wall-clock time Zstandard, xz, HCCLog, and PPMd need %s s, %s s, %s s, and %s s.' % (
                     fmt(z_.decomp_s, 1), fmt(x_.decomp_s, 1), fmt(h_.decomp_s, 1), fmt(p_.decomp_s, 1)), True)
 
     def slow_settings():
@@ -730,6 +956,9 @@ def main():
         put('t.slow_ref_log', LABEL[ref])
         rng('t.slow_mbps', mbps[ref], 1, True)
         rng('t.slow_h', [size_of('ds1_kaggle') / 1e6 / v / 3600 for v in mbps[ref]], 1, True)
+        big_ = {d: ([x.ratio for k, x in A.items() if k[0] == d and k[1] in ('zstd', 'xz', 'brotli') and x.n], get(d, '7z', PPMD)) for d in ('ds1_kaggle', 'ds5_sis_jul18')}
+        claim('a gain as large as the largest of the three slowest settings would leave Zstandard, xz, and Brotli behind PPMd on DS-1 and DS-5',
+              all(max(v) / (1 - max(gains) / 100) < p_.ratio for v, p_ in big_.values()))
         claim('the three slowest settings were run on DS-2, DS-3, DS-4 and FP only',
               ran == {'ds2_apache', 'ds3_nasa_aug95', 'ds4_nasa_jul95', 'ds_fp'})
 
@@ -742,10 +971,13 @@ def main():
         # Deorowicz and Grabowski 2008, rows "current + ...": Table 2 of the conference paper and of the journal version
         'dg2008': {'gzip': 0.162, 'bzip2': 0.150, 'lzma': 0.154, 'ppmd6': 0.149, 'ppmd16': 0.150},
         'dg2008ijc': {'gzip': 0.157, 'bzip2': 0.147, 'lzma': 0.150, 'ppmd6': 0.146, 'ppmd16': 0.146},
+        # the transform of Skibinski and Swacha as measured there, rows "LP5 + ..."
+        'lp5': {'gzip': 0.333, 'bzip2': 0.244, 'lzma': 0.252, 'ppmd6': 0.210, 'ppmd16': 0.204},
     }
 
     def fp():
-        j = next(e for _, x in js(res, 'payload_backends*.json') for n, e in x['logs'].items() if 'fp' in n.lower())
+        j = next(e for _, x in js(res, 'payload_backends*.json') for n, e in x['logs'].items()
+                 if 'fp' in n.lower() and any(r['backend'] == 'gzip -6' for r in e['rows']))
         b = {r['backend']: r for r in j['rows']}
         ours = [('gzip', 'gzip', 'gzip -6'), ('bzip2', 'bzip2', 'bzip2 -9'), ('LZMA', 'lzma', 'xz -6'),
                 ('PPMd, order 6', 'ppmd6', 'PPMd order 6'), ('PPMd, order 16', 'ppmd16', 'PPMd order 16')]
@@ -763,6 +995,8 @@ def main():
                 put('fp.vs_merged_%s' % key, fmt(abs(red(r['payload_bpc'], P['merged'][key])), 1))
                 put('fp.vs_merged_%s_sign' % key, 'smaller' if r['payload_bpc'] < P['merged'][key] else 'larger')
         T['fp'] = rows
+        put('fp.lp5_values', listing('%.3f' % P['lp5'][key] for _, key, _ in ours))
+        rng('fp.lp5_over_hcc', [P['lp5'][key] / b[name]['payload_bpc'] for _, key, name in ours], 1)
         rng('fp.vs_sep', vs_sep, 0)
         claim('the HCCLog payload of FP is smaller than the transform with separate fields and than both versions of its successor '
               'under every back-end', min(vs_sep) > 0 and len(vs_sep) == 15)
@@ -783,6 +1017,17 @@ def main():
         for k, v in P['raw'].items():
             put('fp.pub_raw_%s' % k, '%.3f' % v)
         put('fp.pub_best', '%.3f' % min(P['merged'].values()))
+        z = next((r for _, x in js(res, 'payload_backends*.json') for n, e in x['logs'].items() if n == FILE_OF['ds_fp'] for r in e['rows'] if r['backend'].startswith('zpaq')), None)
+        alone = [8.0 / x.ratio for k, x in A.items() if k[0] == 'ds_fp' and k[1] == 'zpaq' and x.n]
+        if z and alone:
+            put('fp.hcc_zpaq', f3(z['payload_bpc']))
+            claim('on FP zpaq is stronger than every back-end used in the cited articles, on the unmodified log and behind the transform', min(alone) < min(P['raw'].values())
+                  and z['payload_bpc'] < min(r['payload_bpc'] for r in j['rows']))
+            claim('under zpaq the payload of FP is smaller than the output of PAQ8PX for the unmodified log (257,193 bytes, 0.100 bpc, in the list of the '
+                  'Maximum Compression benchmark, [@ds_fp])', z['payload_bpc'] < 0.0995)
+        claim('no archive that HCCLog itself writes for FP is as small as the best published result of a web-log transform on it, but its payload under PPMd is',
+              all(8.0 / x.ratio > min(P['merged'].values()) for k, x in A.items() if k[0] == 'ds_fp' and k[1] == 'hcclog3' and x.n) and
+              max(b['PPMd order 6']['payload_bpc'], b['PPMd order 16']['payload_bpc']) < min(P['merged'].values()))
         put('fp.hcc_zstd10', f3(b['zstd -10']['payload_bpc'])); put('fp.hcc_zstd19', f3(b['zstd -19']['payload_bpc'])); put('fp.hcc_xz', f3(b['xz -6']['payload_bpc']))
         h, _ = hcc('ds_fp')
         if h:
@@ -803,95 +1048,230 @@ def main():
                       o['archive_bytes']['default']['copy'] == h.size)
 
     # ---- prediction against field merging
+    MERGE_ROWS = [  # fields, how they are stored, variant of merge_probe.py, its name on a log without a user agent
+        ('Request, size', 'merged pair, strings', 'size: merged, strings', 'size: merged, strings'),
+        ('Request, size', 'merged pair, references', 'size: merged, references', 'size: merged, references'),
+        ('Request, size', 'size predicted from the request', 'size: predicted, request only', 'size: predicted, request only'),
+        ('Request, status, size', 'merged, strings', 'size: merged with the status, strings', 'size: merged with the status, strings'),
+        ('Request, status, size', 'merged, references', 'size: merged with the status, references', 'size: merged with the status, references'),
+        ('Request, status, size', 'size predicted from both', 'size: predicted', 'size: predicted'),
+        ('Host, user agent', 'merged pair, strings', 'agent: merged, strings', None),
+        ('Host, user agent', 'merged pair, references', 'agent: merged, references', None),
+        ('Host, user agent', 'agent predicted from the host', 'agent: predicted', None),
+        ('Host, user agent, referrer', 'merged, strings', 'agent and referrer: merged, strings', None),
+        ('Host, user agent, referrer', 'merged, references', 'agent and referrer: merged, references', None),
+        ('Host, user agent, referrer', 'both predicted from the host', 'agent and referrer: predicted', None),
+        ('All', 'the two pairs merged, strings', 'both merged, strings', 'size: merged, strings'),
+        ('All', 'the two pairs merged, references', 'both merged, references', 'size: merged, references'),
+        ('All', 'strongest merging', 'best merging', 'best merging'),
+        ('All', '**predicted (HCCLog)**', 'default', 'default'),
+        ('All', 'predicted, implied flags left out', 'default, implied flags left out', 'default, implied flags left out'),
+        ('All', 'size merged, others predicted', 'default, size merged', 'default, size merged'),
+    ]
+
     def merge():
         logs = {}
         for _, j in js(res, 'merge_probe*.json'):
             for n, e in j['logs'].items():
                 logs[n] = e
-        byfile = {'ds1_access.log': 'ds1_kaggle', 'ds2_apache_logs.txt': 'ds2_apache', 'ds3_nasa_aug95.log': 'ds3_nasa_aug95',
-                  'ds4_nasa_jul95.log': 'ds4_nasa_jul95', 'fp.log': 'ds_fp', 'ds5_sis_jul18.log': 'ds5_sis_jul18',
-                  'ds5_prefix.log': 'ds5_sis_jul18'}
-        rows = []; m_str = []; m_idx = []; merged = []; pred = []; refgain = {}; skey = []; d_best = {}
-        parts = []; samekey = {}; agentkey = {}
+        byfile = {n: d for d, n in FILE_OF.items()}
+        V = {}; made_of = {}; shuffled = {}
         put('mg.prefix_note', '')
-        for d, label, short, _, _, schema in DATASETS:
-            e = next((v for n, v in logs.items() if byfile.get(n) == d or n == d), None)
+        for d, label, *_ in DATASETS:
+            e = next((v for n, v in logs.items() if byfile.get(n) == d), None)
             if not e:
-                continue
-            if e['in_size'] < FULL_SIZE.get(d, 0):                 # the experiment was made on the beginning of the log
-                label += '*'
+                raise KeyError('merge_probe: no result for ' + label)
+            if e['in_size'] < FULL_SIZE[d]:                        # the experiment was made on the beginning of the log
                 put('mg.prefix_note', ' For %s the first %.1f GB of the log were used (asterisk), because the experiment '
-                                      'keeps the whole input in memory.' % (label[:-1], e['in_size'] / 1e9))
-            v = {r['variant']: r['bytes'] for r in e['rows']}
-            both = schema != 'S0'                     # the Common Log Format has no user agent: only the size pair can be merged
-            pair = 'both' if both else 'size:'
-            ind = v['independent']; s, i, p, dflt = v[pair + ' merged, strings'], v[pair + ' merged, indices'], v[pair + ' predicted'], v['default']
-            ch = lambda x: signed(100.0 * (x - ind) / ind)
-            rows.append([label, fmt(ind, 0), ch(s), ch(i), ch(p), ch(dflt) if both else '—'])
-            size = {k: v['size: ' + k] for k in ('merged, strings', 'merged, indices', 'predicted, request only', 'predicted')}
-            parts.append([label] + [ch(x) for x in size.values()] + (
-                [ch(v['agent: ' + k]) for k in ('merged, strings', 'merged, indices', 'predicted')] if both else ['—'] * 3))
-            best = min(size['merged, strings'], size['merged, indices'])
-            samekey[d] = 100.0 * (size['predicted, request only'] - best) / best        # same information: the request alone
-            if both:
-                best = min(v['agent: merged, strings'], v['agent: merged, indices'])
-                agentkey[d] = 100.0 * (v['agent: predicted'] - best) / best
-            m_str.append(red(p, s)); m_idx.append(red(p, i)); merged.append(red(s, ind)); pred.append(red(p, ind))
-            put('mg.%s.vs_str' % short, fmt(red(p, s), 1)); put('mg.%s.vs_idx' % short, fmt(red(p, i), 1))
-            put('mg.%s.default_vs_str' % short, fmt(red(dflt, s), 1)); put('mg.%s.default_vs_idx' % short, fmt(red(dflt, i), 1))
-            put('mg.%s.ref_gain' % short, fmt(red(dflt, p), 2)); refgain[d] = red(dflt, p)
-            d_best[d] = red(dflt, min(s, i))
-            put('mg.%s.default_vs_best_merge' % short, fmt(d_best[d], 1))
-            for name in ('size', 'agent'):
-                a, bq, c = v['%s: predicted' % name], v['%s: merged, strings' % name], v['%s: merged, indices' % name]
-                put('mg.%s.%s_vs_str' % (short, name), '%+.2f' % (100.0 * (a - bq) / bq)); put('mg.%s.%s_vs_idx' % (short, name), '%+.2f' % (100.0 * (a - c) / c))
-            put('mg.%s.size_key_status' % short, fmt(red(v['size: predicted'], v['size: predicted, request only']), 2))
-            skey.append(red(v['size: predicted'], v['size: predicted, request only']))
-        T['merge'] = rows
-        T['mergeparts'] = parts
-        put('mg.samekey_smaller_logs', listing(LABEL[d] for d, x in samekey.items() if x < 0))
-        put('mg.samekey_smaller_max', '%.1f' % max([-x for x in samekey.values() if x < 0] or [0]))
-        rng('mg.samekey_larger', [x for x in samekey.values() if x > 0])
-        put('mg.samekey_top_log', LABEL[max(samekey, key=samekey.get)])
-        rng('mg.agentkey_larger', [x for x in agentkey.values()])
-        same = list(samekey.values()) + list(agentkey.values())            # all comparisons in which both have the same key
-        put('mg.same_cases', WORDS[len(same)]); put('mg.same_behind', WORDS[sum(x > 0 for x in same)])
-        put('mg.same_behind_max', '%.1f' % max(100.0 * x / (100.0 + x) for x in same))   # base: the archive with prediction
-        claim('with the request alone as the key, prediction of the size is smaller than merging on DS-1 only',
-              [d for d, x in samekey.items() if x < 0] == ['ds1_kaggle'])
-        claim('on every log that records it, predicting the user agent gives a slightly larger archive than the better form of merging',
-              min(agentkey.values()) > 0 and max(agentkey.values()) < 1)
-        rng('mg.margin_str', m_str); rng('mg.margin_idx', m_idx); rng('mg.merged', merged); rng('mg.pred', pred)
-        rng('mg.status_key', skey)
-        rng('mg.default_vs_best_merge', list(d_best.values()))
-        claim('the default configuration gives a smaller archive than either way of merging on every log', min(d_best.values()) > 0)
-        claim('the status in the key of the size reduces the archive on every log', min(skey) > 0)
-        claim('with its own keys, prediction gives a smaller archive than merging on every log', min(m_str) > 0 and min(m_idx) > 0)
-        claim('the lower end of the distance to merging is reached on a log without a referrer',
-              min(d_best, key=d_best.get) in ('ds3_nasa_aug95', 'ds4_nasa_jul95'))
-        gain = {d: v for d, v in refgain.items() if v > 0.05}; loss = {d: v for d, v in refgain.items() if v < -0.05}
-        put('mg.ref_gain_logs', listing([LABEL[d] for d in gain])); rng('mg.ref_gain', list(gain.values()))
-        put('mg.ref_loss_logs', listing([LABEL[d] for d in loss])); rng('mg.ref_loss', [-v for v in loss.values()])
+                                      'keeps the columns of the whole input in memory.' % (label, e['in_size'] / 1e9))
+            V[d] = {r['variant']: r['bytes'] for r in e['rows']}
+            made_of[d] = {r['variant']: r['made_of'] for r in e['rows'] if 'made_of' in r}
+            if e.get('orders'):
+                shuffled[d] = e['orders']['bytes']; put('mg.orders_n', e['orders']['n'])
+        order = [d[0] for d in DATASETS]
+        clf = [d[0] for d in DATASETS if d[5] == 'S0']            # the Common Log Format has no user agent and no referrer
+        comb = [d for d in order if d not in clf]
+        three = [d for d in comb if d != 'ds2_apache']            # the three larger logs that record a referrer
+        name = lambda row, d: row[3] if d in clf else row[2]
+        larger = lambda x, y: 100.0 * (x - y) / y                  # by how many per cent x is larger than y
+        T['merge'] = [['None', 'independent columns (bytes)'] + [fmt(V[d]['independent'], 0) for d in order]] + [
+            [r[0], r[1]] + [signed(larger(V[d][name(r, d)], V[d]['independent'])) if name(r, d) else '—' for d in order] for r in MERGE_ROWS]
+        best = lambda d, *names: min(V[d][n] for n in names)
+        TWO = ('merged, strings', 'merged, references')
+        KEY = ('merged with the status, strings', 'merged with the status, references')
+        pairs = {d: best(d, *[('size: ' if d in clf else 'both ') + w for w in TWO]) for d in order}           # the pairs of 2007
+        dflt = {d: V[d]['default'] for d in order}; strong = {d: V[d]['best merging'] for d in order}
+        ind = {d: V[d]['independent'] for d in order}; hybrid = {d: V[d]['default, size merged'] for d in order}
+        implied = {d: V[d]['default, implied flags left out'] for d in order}
+        rng('mg.pairs_gain', [red(pairs[d], ind[d]) for d in order], 0)
+        rng('mg.strong_gain', [red(strong[d], ind[d]) for d in order], 0)
+        rng('mg.default_gain', [red(dflt[d], ind[d]) for d in order], 0)
+
+        def two_sides(key, a_, b_, over):
+            """Where a_ (prediction) is larger than b_ (merging) and by how much, and where it is smaller."""
+            x = {d: larger(a_[d], b_[d]) for d in over}
+            up = [d for d in over if x[d] > 0]; down = [d for d in over if x[d] <= 0]
+            put(key + '_larger_logs', listing(LABEL[d] for d in up)); put(key + '_smaller_logs', listing(LABEL[d] for d in down))
+            put(key + '_larger_n', WORDS[len(up)]); put(key + '_smaller_n', WORDS[len(down)])
+            put(key + '_larger_where', listing(LABEL[d] for d in up) if down else 'every log')
+            put(key + '_smaller_where', listing(LABEL[d] for d in down) if up else 'every log')
+            for word, some in (('larger', up), ('smaller', down)):
+                v = [abs(red(a_[d], b_[d])) if word == 'smaller' else x[d] for d in some]
+                lo, hi = (fmt(min(v), 1), fmt(max(v), 1)) if v else ('?', '?')
+                put('%s_%s_min' % (key, word), lo); put('%s_%s_max' % (key, word), hi)
+                put('%s_%s_span' % (key, word), '%s%%' % lo if lo == hi else '%s%% to %s%%' % (lo, hi))
+            return x
+
+        def span(key):
+            """Both sides of a comparison in one phrase: 'between 0.4% smaller and 3.4% larger', '1.0% to 1.5% larger'."""
+            side = {w: [N['%s_%s_%s' % (key, w, k)] for k in ('min', 'max')] for w in ('smaller', 'larger')}
+            has_ = {w: N['%s_%s_logs' % (key, w)] != '' for w in side}
+            put(key + '_span', 'between %s%% smaller and %s%% larger' % (side['smaller'][1], side['larger'][1]) if all(has_.values()) else
+                next('%s%% %s' % (lo if lo == hi else '%s%% to %s' % (lo, hi), w) for w, (lo, hi) in side.items() if has_[w]))
+
+        def exception(key, side):
+            """The logs on the other side, as the end of a sentence: nothing, or ' and 1.4% smaller on DS-1'."""
+            lo, hi, on = (N['%s_%s_%s' % (key, side, k)] for k in ('min', 'max', 'logs'))
+            put(key + '_exception', ' and %s%% %s on %s' % (lo if lo == hi else '%s%% to %s' % (lo, hi), side, on) if on else '')
+
+        two_sides('mg.pairs', dflt, pairs, order)
+        claim('on the three larger logs that record a referrer the default configuration gives a smaller archive than merging the two '
+              'pairs, in either form', all(dflt[d] < pairs[d] for d in three))
+        claim('on DS-2 and the two NASA logs it does not', all(dflt[d] > pairs[d] for d in order if d not in three))
+        put('mg.pairs_nasa_max', fmt(max(larger(dflt[d], pairs[d]) for d in clf), 1)); put('mg.pairs_ds2', fmt(larger(dflt['ds2_apache'], pairs['ds2_apache']), 1))
+        two_sides('mg.noref', {d: V[d]['both predicted'] for d in three}, pairs, three); span('mg.noref')
+        claim('the lead over the merged pairs on the three larger logs with a referrer comes from the referrer predictor: without it less '
+              'than one per cent of it is left', all(red(V[d]['both predicted'], pairs[d]) < 1 for d in three))
+        size = lambda how: {d: V[d]['size: ' + how] for d in order}
+        same = {}
+        same['request'] = two_sides('mg.req', size('predicted, request only'), {d: best(d, *['size: ' + w for w in TWO]) for d in order}, order)
+        same['with status'] = two_sides('mg.full', size('predicted'), {d: best(d, *['size: ' + w for w in KEY]) for d in order}, order)
+        exception('mg.req', 'smaller'); exception('mg.full', 'smaller')
+        host = lambda how: {d: V[d][how] for d in comb}
+        same['agent'] = two_sides('mg.agent', host('agent: predicted'), {d: best(d, *['agent: ' + w for w in TWO]) for d in comb}, comb)
+        text = ([larger(V[d]['size: predicted, request only'], V[d]['size: merged, strings']) for d in order] +             # against the
+                [larger(V[d]['size: predicted'], V[d]['size: merged with the status, strings']) for d in order] +      # published form
+                [larger(V[d]['agent: predicted'], V[d]['agent: merged, strings']) for d in comb])
+        put('mg.str_behind', WORDS[sum(x > 0 for x in text)]); put('mg.str_cases', WORDS[len(text)])
+        put('mg.str_ahead_n', WORDS[sum(x <= 0 for x in text)])
+        cases = [('size', d) for d in order] + [('size', d) for d in order] + [('agent', d) for d in comb]
+        claim('against merged strings prediction is ahead in all three comparisons on DS-1 and for the user agent on DS-2 and FP',
+              sorted(c for c, x in zip(cases, text) if x <= 0) == sorted([('size', 'ds1_kaggle')] * 2 + [('agent', d) for d in three + ['ds2_apache'] if d != 'ds5_sis_jul18']))
+        rng('mg.str_ahead', [-x for x in text if x <= 0]); rng('mg.str_behind_pct', [x for x in text if x > 0])
+        triple = {d: best(d, *['agent and referrer: ' + w for w in TWO]) for d in comb}
+        same['agent and referrer'] = two_sides('mg.aref', host('agent and referrer: predicted'), triple, comb)
+        two_sides('mg.strong', dflt, strong, order)
+        claim('the strongest merging gives the smaller archive on most logs', sum(dflt[d] > strong[d] for d in order) >= 4)
+        put('mg.strong_save_max', fmt(max(red(strong[d], dflt[d]) for d in order), 1))
+        rng('mg.strong_save', [red(strong[d], dflt[d]) for d in order if strong[d] < dflt[d]]); put('mg.strong_save_n', WORDS[sum(strong[d] < dflt[d] for d in order)])
+        one = [x for k in ('request', 'with status', 'agent') for x in same[k].values()]          # one dependent field, same information
+        behind = sum(x > 0 for x in one); every = behind == len(one)
+        put('mg.one_cases', WORDS[len(one)]); put('mg.one_behind', WORDS[behind])
+        put('mg.one_behind_of', 'all of them' if every else '%s of them' % WORDS[behind])
+        put('mg.one_behind_cases', 'all %s' % WORDS[len(one)] if every else '%s of %s' % (WORDS[behind], WORDS[len(one)]))
+        put('mg.one_where', 'on every log' if every else 'on most logs')
+        put('mg.one_behind_max', fmt(max(one), 1))
+        used = [x for k in ('with status', 'agent') for x in same[k].values()]                    # with the keys that HCCLog uses
+        put('mg.used_cases', WORDS[len(used)]); put('mg.used_behind', WORDS[sum(x > 0 for x in used)])
+        rng('mg.used_behind', [x for x in used if x > 0]); rng('mg.one_behind_pct', [x for x in one if x > 0])
+        claim('for one dependent field merging gives the smaller archive in most of the comparisons', sum(x > 0 for x in one) > 0.75 * len(one))
+        # the referrer: merging it as well, against merging the host and the agent only and against independent columns
+        agent2 = {d: best(d, *['agent: ' + w for w in TWO]) for d in comb}
+        two_sides('mg.refmerge', triple, agent2, comb)
+        two_sides('mg.refmerge_ind', triple, {d: ind[d] for d in comb}, comb)
+        two_sides('mg.hostbest', host('agent and referrer: predicted'), {d: min(triple[d], agent2[d]) for d in comb}, comb)
+        lossy = [d for d in comb if triple[d] > ind[d]]; close = [d for d in comb if triple[d] < agent2[d]]
+        claim('merging the user agent and the referrer with the host makes the archive larger than independent columns do on DS-2 and FP, '
+              'and there prediction gives a much smaller archive; on the two large logs merging the referrer pays off and both mechanisms '
+              'are within 1.5% of each other', lossy == ['ds2_apache', 'ds_fp'] and close == ['ds1_kaggle', 'ds5_sis_jul18'] and
+              all(same['agent and referrer'][d] < -3 for d in lossy) and all(abs(same['agent and referrer'][d]) < 1.5 for d in close))
+        rng('mg.aref_lost', [-same['agent and referrer'][d] for d in lossy])
+        put('mg.aref_lost_each', ' and '.join('%s%% (%s)' % (fmt(-same['agent and referrer'][d], 1), LABEL[d]) for d in lossy))
+        v = [same['agent and referrer'][d] for d in close]
+        if len({x > 0 for x in v}) == 1:                                        # the same direction on both logs
+            lo, hi = (fmt(f(abs(x) for x in v), 1) for f in (min, max))
+            put('mg.aref_close_span', '%s%% %s on both' % (lo if lo == hi else '%s%% to %s' % (lo, hi), 'larger' if v[0] > 0 else 'smaller'))
+        else:
+            put('mg.aref_close_span', listing('%s%% %s on %s' % (fmt(abs(x), 1), 'larger' if x > 0 else 'smaller', LABEL[d]) for x, d in zip(v, close)))
+        claim('the predicted user agent is behind the merged one on every log that records it', all(x > 0 for x in same['agent'].values()))
+        claim('where merging the referrer does not pay off it is best to merge the host with the user agent only', not N['mg.refmerge_larger_logs'] or
+              set(N['mg.refmerge_ind_larger_logs'].replace(' and', ',').split(', ')) <= set(N['mg.refmerge_larger_logs'].replace(' and', ',').split(', ')))
+        claim('the predicted user agent and referrer never make the archive larger than independent columns do',
+              all(V[d]['agent and referrer: predicted'] < ind[d] for d in comb))
+        withref = [d for d in comb if any('referrer' in m for m in made_of[d]['best merging'])]
+        put('mg.strong_with_ref', listing(LABEL[d] for d in withref))
+        claim('the strongest merging includes the referrer exactly where merging it helps', withref == [d for d in comb if triple[d] < agent2[d]])
+        claim('the references are the smaller form of the merged size and of the merged host on every log',
+              all('references' in m for d in order for m in made_of[d]['best merging']))
+        # what the status in the key and the referrer as a third target bring
+        rng('mg.status_key', [red(V[d]['size: predicted'], V[d]['size: predicted, request only']) for d in order])
+        claim('the status in the key of the size reduces the archive on every log',
+              all(V[d]['size: predicted'] < V[d]['size: predicted, request only'] for d in order))
+        ref = {d: red(dflt[d], V[d]['both predicted']) for d in comb}
+        gain = {d: v for d, v in ref.items() if v > 0.05}; loss = {d: v for d, v in ref.items() if v < -0.05}
+        put('mg.ref_gain_logs', listing(LABEL[d] for d in gain)); rng('mg.ref_gain', list(gain.values()))
+        put('mg.ref_loss_logs', listing(LABEL[d] for d in loss)); rng('mg.ref_loss', [-v for v in loss.values()])
         claim('the referrer predictor helps on the three larger logs that record the field and costs a little on DS-2 only',
-              len(gain) >= 2 and 'ds2_apache' not in gain and set(loss) == {'ds2_apache'})
-        put('mg.default_top_log', LABEL[max(d_best, key=d_best.get)])
-        e5 = next((v for n, v in logs.items() if byfile.get(n) == 'ds5_sis_jul18' or n == 'ds5_sis_jul18'), None)
-        if e5:
-            put('mg.ds5_prefix_gb', fmt(e5['in_size'] / 1e9, 1))
-        ahead = lambda name, kind: {d: float(N['mg.%s.%s_vs_%s' % (SHORT[d], name, kind)]) for d in refgain
-                                    if float(N['mg.%s.%s_vs_%s' % (SHORT[d], name, kind)]) > 0.05}
-        a = ahead('agent', 'idx')
-        put('mg.agent_idx_ahead_logs', listing([LABEL[d] for d in a])); rng('mg.agent_idx_ahead', list(a.values()), 1)
-        put('mg.agent_idx_ahead_n', WORDS[len(a)])
-        b = ahead('size', 'str')
-        put('mg.size_str_ahead_logs', listing([LABEL[d] for d in b])); rng('mg.size_str_ahead', list(b.values()), 1)
-        claim('merged index pairs beat prediction for the user agent on some logs; merged strings beat prediction for the size on DS-2 only',
-              len(a) >= 1 and set(b) == {'ds2_apache'})
+              set(gain) == set(three) and set(loss) == {'ds2_apache'})
+        # the flags that carry no information
+        rng('mg.implied', [red(implied[d], dflt[d]) for d in order])
+        two_sides('mg.implied_pairs', implied, pairs, order); two_sides('mg.implied_strong', implied, strong, order)
+        # the mixture of both mechanisms
+        two_sides('mg.hybrid', hybrid, dflt, order); exception('mg.hybrid', 'larger')
+        claim('the smallest merged form of the size is the same on every log, with the status and by reference, and with it the archive is smaller than '
+              'that of the default configuration on every log', all(hybrid[d] < dflt[d] for d in order) and
+              {made_of[d]['default, size merged'][0] for d in order} == {'size: merged with the status, references'})
+        # the same experiment with xz in place of Zstandard
+        x_ = {byfile[n]: {r['variant']: r['bytes'] for r in e['rows']} for _, j in js(res, 'exploration/merge_probe_xz*.json') for n, e in j['logs'].items()}
+        if not x_:
+            raise KeyError('merge_backends: no result with xz')
+        xs = [d for d in order if d in x_]; XZ = lambda name: {d: x_[d][name] for d in xs}
+        put('mx.n', WORDS[len(xs)]); put('mx.logs', listing(LABEL[d] for d in xs))
+        claim('merging was compared with prediction under xz on the four logs up to 205 MB', set(xs) == {'ds2_apache', 'ds_fp', 'ds3_nasa_aug95', 'ds4_nasa_jul95'})
+        two_sides('mx.strong', XZ('default'), XZ('best merging'), xs); two_sides('mx.hybrid', XZ('default, size merged'), XZ('default'), xs)
+        claim('with xz the default configuration is ahead of the strongest merging on FP and behind it on the three others, as with Zstandard',
+              N['mx.strong_smaller_logs'] == 'FP' == N['mg.strong_smaller_logs'] and all(x_[d]['default, size merged'] < x_[d]['default'] for d in xs))
+        cx = [d for d in xs if d in comb]
+        claim('with xz, too, adding the referrer to the merged column of the host and the user agent makes the archive larger on DS-2 and FP',
+              set(cx) == {'ds2_apache', 'ds_fp'} and all(min(x_[d]['agent and referrer: ' + w] for w in TWO) > min(x_[d]['agent: ' + w] for w in TWO) for d in cx))
+        all3 = {d: min(x_[d]['agent and referrer: ' + w] for w in TWO) for d in cx}; pred2 = {d: x_[d]['agent and referrer: predicted'] for d in cx}
+        put('mx.ref3_vs_ind', listing('%s%%' % fmt(red(all3[d], x_[d]['independent']), 1) for d in cx))
+        put('mx.aref_lost', listing('%s%%' % fmt(red(pred2[d], all3[d]), 1) for d in cx))
+        put('mx.aref_lost_each', ' and '.join('%s%% (%s)' % (fmt(red(pred2[d], all3[d]), 1), LABEL[d]) for d in cx))
+        put('mg.aref_lost_pair', listing('%s%%' % fmt(-same['agent and referrer'][d], 1) for d in cx))
+        shift = [abs(larger(x_[d][p], min(x_[d][m + w] for w in W)) - same[k][d]) for k, p, m, W, on in (
+            ('request', 'size: predicted, request only', 'size: ', TWO, xs), ('with status', 'size: predicted', 'size: ', KEY, xs), ('agent', 'agent: predicted', 'agent: ', TWO, cx)) for d in on]
+        claim('with xz no difference between prediction and merging for one dependent field moves by one percentage point or more', max(shift) < 1)
+        claim('with xz merging all three fields gives a smaller archive than independent columns on DS-2 and FP, and predicting the two fields a still smaller one, '
+              'but with a shorter lead than with Zstandard', cx == ['ds2_apache', 'ds_fp'] and all(pred2[d] < all3[d] < x_[d]['independent'] and
+              red(pred2[d], all3[d]) < -same['agent and referrer'][d] for d in cx))
+        # how much the order of the columns matters on the two smallest logs
+        if set(shuffled) != {'ds2_apache', 'ds_fp'}:
+            raise KeyError('merge_probe: no sizes under other orders of the columns for DS-2 and FP')
+        for d, z in shuffled.items():
+            k = 'mg.%s.' % SHORT[d]
+            put(k + 'order_sd', fmt(100 * st.stdev(z['default']) / st.mean(z['default']), 1))
+            against = lambda x, y: [larger(a_, b_) for a_, b_ in zip(z[x], z[y])]
+            for word, x, y in (('ref', 'default', 'both predicted'), ('pairs', 'default', 'both merged, references'), ('hybrid', 'default, size merged', 'default')):
+                v = against(x, y); put(k + 'order_%s_mean' % word, '%+.2f' % st.mean(v)); put(k + 'order_%s_smaller' % word, sum(q < 0 for q in v))
+        claim('on DS-2 the effect of the referrer predictor is smaller than that of the order of the columns',
+              abs(red(dflt['ds2_apache'], V['ds2_apache']['both predicted'])) < 100 * st.stdev(shuffled['ds2_apache']['default']) / st.mean(shuffled['ds2_apache']['default'])
+              and abs(float(N['mg.ds2.order_ref_mean'])) < 0.3)
+        for d in order:
+            put('mg.%s.made_of' % SHORT[d], ' + '.join(made_of[d]['best merging']))
+            for k, x, y in (('default_vs_pairs', dflt, pairs), ('default_vs_strong', dflt, strong), ('hybrid_vs_default', hybrid, dflt),
+                            ('implied_vs_default', implied, dflt), ('implied_vs_pairs', implied, pairs), ('implied_vs_strong', implied, strong)):
+                put('mg.%s.%s' % (SHORT[d], k), '%+.2f' % larger(x[d], y[d]))
+            put('mg.%s.full_vs_merged' % SHORT[d], '%+.2f' % same['with status'][d]); put('mg.%s.req_vs_merged' % SHORT[d], '%+.2f' % same['request'][d])
+        for d in comb:
+            put('mg.%s.agent_vs_merged' % SHORT[d], '%+.2f' % same['agent'][d]); put('mg.%s.aref_vs_merged' % SHORT[d], '%+.2f' % same['agent and referrer'][d])
+        claim('on the logs without a user agent the strongest merging is the default with the merged size',
+              all(abs(larger(hybrid[d], strong[d])) < 0.01 for d in clf))
 
     # ---- ablation
     AB_LABEL = {
         'columns only (every field as text)': 'Columns only (every field as text)',
-        '+ dictionaries: ident, user, method, protocol': '+ dictionaries for identity, user, method, and protocol',
+        '+ dictionaries: ident, user, method, protocol': '+ dictionaries for time zone, identity, user, method, and protocol',
         '+ dictionaries: request or URL, referrer, user-agent': '+ dictionaries for URL, referrer, and user agent',
         '+ dictionary: client host': '+ dictionary for the client host',
         '+ status as one byte': '+ status in one byte',
@@ -911,7 +1291,7 @@ def main():
         'status: text': 'Status: text',
         'request or URL, referrer, user-agent: plain dictionary': 'URL, referrer, user agent: plain dictionary',
         'request or URL, referrer, user-agent: text': 'URL, referrer, user agent: text',
-        'ident, user, method, protocol: text': 'Identity, user, method, protocol: text',
+        'ident, user, method, protocol: text': 'Time zone, identity, user, method, protocol: text',
         'user-agent: not predicted (v2.0)': 'User agent: not predicted',
         'referrer: not predicted (v2.0)': 'Referrer: not predicted',
         'user-agent and referrer: not predicted': 'User agent and referrer: not predicted',
@@ -984,6 +1364,7 @@ def main():
         two = [d for d, *_ in order if change['uaref'][d] > 0.05]              # logs that record user agent and referrer
         put('ab.loo_uaref_logs', listing(LABEL[d] for d in two if d != 'ds2_apache'))
         rng('ab.loo_uaref_big', [change['uaref'][d] for d in two if d != 'ds2_apache'])
+        put('ab.loo_uaref_each', listing('%s%%' % fmt(change['uaref'][d], 1) for d in two if d != 'ds2_apache'))
         put('ab.ds2.loo_uaref', '%.1f' % change['uaref'].get('ds2_apache', 0))
         nasa = [d for d in ('ds3_nasa_aug95', 'ds4_nasa_jul95') if d in change['ts_text']]
         rng('ab.loo_ts_text_nasa', [change['ts_text'][d] for d in nasa]); rng('ab.loo_host_text_nasa', [change['host_text'][d] for d in nasa])
@@ -1148,6 +1529,11 @@ def main():
             put('clp.ds1.speedup', fmt(h.comp_s / c3.comp_s, 1), True)
             put('clp.ds1.ratio3', fmt(c3.ratio, 2))
             claim('CLP at its default level compresses DS-1 faster than HCCLog', c3.comp_s < h.comp_s)
+        c5, h5 = get('ds5_sis_jul18', 'clp', '3'), hcc('ds5_sis_jul18')[0]
+        if c3 and h and c5 and h5:
+            put('clp.ds1.decomp_cpu_s', fmt(c3.decomp_cpu_s, 1), True); put('clp.ds5.decomp_cpu_s', fmt(c5.decomp_cpu_s, 1), True)
+            put('sc.ds5.hcc_decomp_cpu_s', fmt(h5.decomp_cpu_s, 1), True)
+            claim('CLP at its default level restores DS-1 and DS-5 with less processor time than HCCLog', c3.decomp_cpu_s < h.decomp_cpu_s and c5.decomp_cpu_s < h5.decomp_cpu_s)
         cs = [(k, x) for k, x in A.items() if k[1] == 'clp' and x.n]
         multi = sorted({x.n for k, x in cs if x.n > 1})
         once = [d for d in cl if all(x.n == 1 for k, x in cs if k[0] == d)]
@@ -1257,6 +1643,182 @@ def main():
             x = lr(d3); h, _ = hcc(d3)
             put('lr.ds3.comp_s', fmt(x.comp_s, 0), True); put('lr.ds3.decomp_s', fmt(x.decomp_s, 0), True)
             put('lr.ds3.hcc_comp_s', fmt(h.comp_s, 1), True)
+
+    def newer():
+        """LogShrink, LogLite, and Denum on the logs on which they were run: size against HCCLog, exactness, time."""
+        on = {t: [d for d in names if newer_best(d, t)[0]] for t, _ in NEWER}
+        logs = [d for d in names if any(d in v for v in on.values())]
+        if not logs:
+            raise KeyError('no results of the newer log compressors')
+        put('nw.n', WORDS[len(NEWER)]); put('nw.names', listing(n for _, n in NEWER))
+        put('nw.n_logs', WORDS[len(logs)]); put('nw.logs', listing(LABEL[d] for d in logs))
+        put('nw.not_run', listing(LABEL[d] for d in names if d not in logs))
+        put('nw.largest_mb', fmt(max(size_of(d) for d in logs) / 1e6, 0))
+        claim('each of the newer log compressors was run on the four logs up to 205 MB and on no other',
+              all(set(v) == {'ds2_apache', 'ds_fp', 'ds3_nasa_aug95', 'ds4_nasa_jul95'} for v in on.values()))
+        every = []; order = {}; above = []; lost = {}
+        for t, name in NEWER:
+            over = []; ratio = []; exact = {}; vs_lz = []
+            for d in on[t]:
+                x, setting = newer_best(d, t); h = hcc(d)[0]; q = 'nw.%s.%s.' % (t, SHORT[d])
+                over.append(x.size / h.size); ratio.append(x.ratio); every.append(x.size / h.size)
+                order.setdefault(d, []).append((x.size, name))
+                put(q + 'over_hcc', fmt(x.size / h.size, 1)); put(q + 'setting', setting); put(q + 'bytes', fmt(x.size, 0))
+                put(q + 'smaller_pct', fmt(red(h.size, x.size), 0))
+                exact[d] = x.ok
+                lz = family(d, lambda c, p: c == 'xz' or (c == '7z' and p.startswith('lzma')))[0]
+                vs_lz.append(red(x.size, lz.size)); put(q + 'vs_lzma', signed(-vs_lz[-1], 0))
+                if x.size > lz.size:
+                    above.append((name, LABEL[d]))
+                lines = [r['diff_lines'] for r in x.runs if r.get('diff_lines') is not None]
+                if lines:
+                    put(q + 'diff_lines_min', fmt(min(lines), 0)); put(q + 'diff_lines_max', fmt(max(lines), 0))
+                    lo, hi = min(lines), max(lines)
+                    put(q + 'diff_lines_span', WORDS[lo] if lo == hi else '%s %s %s' % (WORDS[lo], 'or' if hi == lo + 1 else 'to', WORDS[hi]))
+                    kinds = {}
+                    for r in x.runs:
+                        for c, n in (r.get('diff_classes') or {}).items():
+                            kinds[c] = max(kinds.get(c, 0), n)
+                    put(q + 'kinds', '; '.join('%s: %d' % kv for kv in sorted(kinds.items(), key=lambda kv: -kv[1])))
+                put(q + 'comp_s', fmt(x.comp_s, 0 if x.comp_s >= 10 else 1), True)
+                put(q + 'decomp_s', fmt(x.decomp_s, 0 if x.decomp_s >= 10 else 1) if x.decomp_s else '?', True)
+                put(q + 'mem_mb', fmt(max(x.comp_rss_MB, x.decomp_rss_MB or 0), 0), True)
+                put(q + 'comp_over_hcc', fmt(x.comp_s / h.comp_s, 0), True); put(q + 'decomp_over_hcc', fmt(x.decomp_s / h.decomp_s, 1) if x.decomp_s else '?', True)
+            rng('nw.%s.over_hcc' % t, over, 1); rng('nw.%s.ratio' % t, ratio, 1)
+            put('nw.%s.exact_logs' % t, listing(LABEL[d] for d in on[t] if exact[d]) or 'none')
+            put('nw.%s.inexact_logs' % t, listing(LABEL[d] for d in on[t] if not exact[d]) or 'none')
+            lost[t] = [d for d in on[t] if any('unrestorable' in r for r in newer_best(d, t)[0].runs)]     # no file comes back
+            put('nw.%s.lost_logs' % t, listing(LABEL[d] for d in lost[t]) or 'none')
+        claim('each of the newer log compressors fails to restore at least one log exactly', all(N['nw.%s.inexact_logs' % t] != 'none' for t, _ in NEWER))
+        rng('nw.over_hcc', every, 1); rng('nw.smaller', [red(1, v) for v in every], 0)
+        claim('the archives of the newer log compressors are larger than those of HCCLog with default settings on every log', min(every) > 1)
+        put('nw.above_lzma', '; '.join('%s on %s' % x for x in above) or 'none')
+        pair = {d: [newer_best(d, t)[0].size for t in ('logshrink', 'denum')] for d in logs}
+        rng('nw.best', [red(hcc(d)[0].size, min(v)) for d, v in pair.items()], 0)
+        rest = {d: [x.size for x in (clp_best(d)[0], lr(d), lr_best(d), newer_best(d, 'loglite')[0]) if x] for d in logs}
+        claim('of the five other compressors built for logs, Denum gives the smallest archives on each of the four logs and LogShrink the second smallest',
+              all(pair[d][1] < pair[d][0] < min(rest[d]) for d in logs))
+        gp = lambda d, without: min(x.size for k, x in A.items() if k[0] == d and x.n and x.ok and k[1] not in
+                                    ('hcclog3', 'hcclog', 'clp', 'logreducer', 'logshrink', 'loglite', 'denum') and not any(w(k) for w in without))
+        lzma2 = family('ds2_apache', lambda c, p: c == 'xz' or (c == '7z' and p.startswith('lzma')))[0].size
+        is_zpaq = lambda k: k[1] == 'zpaq'; is_ppmd = lambda k: k[1] == 'ppmd' or k[1] == '7z' and k[2].startswith('ppmd')
+        claim('the archives of Denum are smaller than those of every general-purpose compressor except zpaq and, on DS-2, PPMd',
+              all(gp(d, []) < pair[d][1] < gp(d, [is_zpaq]) for d in logs if d != 'ds2_apache') and
+              gp('ds2_apache', [is_zpaq]) < pair['ds2_apache'][1] < gp('ds2_apache', [is_zpaq, is_ppmd]))
+        claim('the archives of LogShrink are smaller than those of every general-purpose compressor except zpaq on the two NASA logs and except zpaq and '
+              'PPMd on FP; on DS-2 they are within two per cent of those of LZMA',
+              all(gp(d, []) < pair[d][0] < gp(d, [is_zpaq]) for d in ('ds3_nasa_aug95', 'ds4_nasa_jul95')) and
+              gp('ds_fp', [is_zpaq]) < pair['ds_fp'][0] < gp('ds_fp', [is_zpaq, is_ppmd]) and abs(pair['ds2_apache'][0] / lzma2 - 1) < 0.02)
+        times = {len(v) for t in ('loglite', 'denum') for d in on[t] for v in newer_runs(raw, d, t).values()}
+        need = [Agg(v).comp_rss_MB * 1e6 / size_of(d) for t in ('loglite', 'denum') for d in ('ds3_nasa_aug95', 'ds4_nasa_jul95') for v in newer_runs(raw, d, t).values()]
+        rng('nw.mem_over_log', need, 0, True)
+        claim('LogLite and Denum would need more memory for DS-1 than the measurement machine has', min(need) * size_of('ds1_kaggle') / 1e9 > 2 * env.get('ram_GB', 8))
+        put('nw.reps', WORDS[max(times)]); claim('every setting of LogLite and Denum ran equally often on every log', len(times) == 1)
+        d = 'ds3_nasa_aug95'; h = hcc(d)[0]; there = [newer_best(d, t)[0] for t in on if d in on[t]]
+        best, setting = newer_best(d, 'loglite'); alone = {}                                            # LogLite without the compressor behind it
+        for e in (json.loads(l) for p in sorted(glob.glob(os.path.join(res, 'exploration', 'loglite_alone*.jsonl'))) for l in open(p)):
+            if e.get('dataset') == d and 'out_size' in e:
+                alone.setdefault(e['param'], []).append(e['comp_cpu_s'])
+        same = 'B/' + '/'.join(setting.split('/')[1:-1])                                                # with the window and the threshold of that setting
+        if 'B' not in alone or same not in alone:
+            raise KeyError('LogLite-B alone on DS-3 as %s' % same)
+        mean = {k: sum(v) / len(v) for k, v in alone.items()}
+        put('nw.ll_alone_over_hcc', fmt(mean['B'] / h.comp_cpu_s, 1), True); put('nw.ll_back_pct', fmt(100 * (1 - mean[same] / best.comp_cpu_s), 0), True)
+        claim('more than half of the processor time of LogLite with the setting of its smallest archive is that of the compressor behind it',
+              mean[same] < 0.5 * best.comp_cpu_s)
+        if there and h:
+            rng('nw.ds3.comp_over_hcc', [x.comp_s / h.comp_s for x in there], 0, True)
+            rng('nw.ds3.decomp_over_hcc', [x.decomp_s / h.decomp_s for x in there if x.decomp_s], 1, True)
+            claim('on DS-3 each of the newer log compressors takes longer than HCCLog, in both directions',
+                  all(x.comp_s > h.comp_s and x.decomp_s and x.decomp_s > h.decomp_s for x in there))
+        if on.get('loglite'):
+            claim('the archives of LogLite are larger than those of LZMA2 applied to the raw log, on every log',
+                  all(('LogLite', LABEL[d]) in above for d in on['loglite']))
+            kinds = {d: {c for r in newer_best(d, 'loglite')[0].runs for c in (r.get('diff_classes') or {})} for d in on['loglite']}
+            j = next(j for _, j in js(res, 'similar_lines*.json'))
+            alike = [j['logs'][d]['similar_pct']['8'] for d in on['loglite']]
+            rng('nw.similar', alike, 1)
+            second = sorted(LOGLITE_PSL8)[1]
+            put('nw.similar_pub', fmt(second, 1)); put('nw.similar_pub_n', len([v for v in LOGLITE_PSL8 if v >= second]))
+            put('nw.similar_pub_of', len(LOGLITE_PSL8))
+            claim('a line resembles one of the last eight lines of its length less often in our logs than in all but one of the '
+                  'logs with which LogLite was evaluated', max(alike) < second)
+            tried = {d: [] for d in on['loglite']}                      # our search for its window and threshold: sizes only
+            values = []; full = []                                      # window and threshold of every run, and of those on DS-2
+            for p in sorted(glob.glob(os.path.join(res, 'exploration', 'loglite_search*.jsonl'))):
+                for e in map(json.loads, open(p)):
+                    tried[e['dataset']].append(e['out_size'])
+                    values.append(re.match(r'BL/k(\d+)/t([\d.]+)/', e['param']).groups())
+                    if e['dataset'] == 'ds2_apache':
+                        full.append(values[-1])
+            if not all(tried.values()):
+                raise KeyError('the search for the parameters of LogLite is not complete')
+            ours = {p for d in on['loglite'] for p in newer_runs(raw, d, 'loglite') if p != 'BL'}
+            claim('LogLite was run with its defaults, with a window of 256 lines and threshold 0.9, and with 1024 lines and 0.75',
+                  ours == {'BL/k256/t0.9/xz9e', 'BL/k1024/t0.75/xz9e'} and all(len(newer_runs(raw, d, 'loglite')) == 3 for d in on['loglite']))
+            ends = lambda v: [f_(t(x[i]) for x in v) for i, t in ((0, int), (1, float)) for f_ in (min, max)]
+            claim('the search for the parameters of LogLite covered its whole range on DS-2', ends(full) == ends(values))
+            put('nw.search_k_min', min(int(k) for k, _ in values)); put('nw.search_k_max', fmt(max(int(k) for k, _ in values), 0))
+            put('nw.search_t_min', '%g' % min(float(t) for _, t in values)); put('nw.search_t_max', '%g' % max(float(t) for _, t in values))
+            put('nw.search_within', '%.1f' % (math.ceil(max(1000 * (newer_best(d, 'loglite')[0].size / min(v) - 1) for d, v in tried.items())) / 10))
+            claim('the smaller archive of the two settings of LogLite is within one per cent of the smallest of the search on every log',
+                  float(N['nw.search_within']) < 1)
+            claim('LogLite restores every log exactly except DS-4, to which it adds a line feed at the end',
+                  all(newer_best(d, 'loglite')[0].ok for d in on['loglite'] if d != 'ds4_nasa_jul95') and
+                  kinds.get('ds4_nasa_jul95') == {'final line feed added'})
+        if on.get('denum'):
+            claim('Denum restores DS-2, DS-3, and FP exactly, and adds a line feed at the end of DS-4', not lost['denum'] and
+                  N['nw.denum.inexact_logs'] == 'DS-4' and all(r.get('diff_classes') == {'final line feed added': 1}
+                                                               for r in newer_best('ds4_nasa_jul95', 'denum')[0].runs))
+            spread = max(100.0 * (max(z) / min(z) - 1) for d in on['denum'] for v in newer_runs(raw, d, 'denum').values() for z in [[r['out_size'] for r in v]])
+            put('nw.denum.spread_below', next(x for x in ('0.5', '1') if spread < float(x)))        # its archives contain the times of its files
+            ip = {}                       # an entry with a single tag for all addresses, like those of the authors, which loses where their dots were
+            for p in sorted(glob.glob(os.path.join(res, 'exploration', 'denum_ip*.jsonl'))):
+                for l in open(p):
+                    e = json.loads(l)
+                    if e.get('param') == '100000/ip' and 'out_size' in e:
+                        ip[e['dataset']] = e['out_size']
+                        claim('with a single tag for all addresses Denum does not restore %s' % LABEL[e['dataset']], not e.get('ok'))
+                        if e['dataset'] == 'ds4_nasa_jul95':
+                            claim('with this entry the restoration of DS-4 ends with an error', 'unrestorable' in e)
+            if set(ip) != set(on['denum']):
+                raise KeyError('no results of Denum with a single tag for all addresses')
+            less = [red(v, get(d, 'denum', '100000').size) for d, v in ip.items()]
+            side = lambda v, w: '%s%% %s' % (fmt(min(v), 0) if fmt(min(v), 0) == fmt(max(v), 0) else '%s%% to %s' % (fmt(min(v), 0), fmt(max(v), 0)), w)
+            up, down = [-x for x in less if x < 0], [x for x in less if x >= 0]
+            put('nw.denum_ip.span', side(down, 'smaller') if not up else side(up, 'larger') if not down else
+                'between %s%% smaller and %s%% larger' % (fmt(max(down), 0), fmt(max(up), 0)))
+            rng('nw.denum_ip.over_hcc', [v / hcc(d)[0].size for d, v in ip.items()], 1)
+        if on.get('logshrink'):
+            kinds = {d: {c for r in newer_best(d, 'logshrink')[0].runs for c in (r.get('diff_classes') or {})} for d in on['logshrink']}
+            coded = 'bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8)'
+            claim('LogShrink with the corrected decompressor restores FP exactly, changes numbers in DS-2, and in DS-3 and DS-4 re-encodes '
+                  'bytes above 0x7F or adds the final line feed: %s' % {LABEL[d]: sorted(k) for d, k in kinds.items()},
+                  N['nw.logshrink.exact_logs'] == 'FP' and 'token restored as another number' in kinds.get('ds2_apache', ()) and
+                  kinds.get('ds3_nasa_aug95') == {coded} and kinds.get('ds4_nasa_jul95') == {coded, 'final line feed added'})
+            more = {d: {e['param']: e for v in newer_runs(raw, d, 'logshrink').values() for e in v} for d in on['logshrink']}
+            for p in sorted(glob.glob(os.path.join(res, 'exploration', 'logshrink_seeds*.jsonl'))):     # further training samples
+                for e in map(json.loads, open(p)):
+                    if 'out_size' in e:
+                        more[e['dataset']].setdefault(e['param'], e)
+            ten = {k: list(more[d].values()) for k, d in (('ds2', 'ds2_apache'), ('fp', 'ds_fp'))}
+            claim('LogShrink was run on DS-2 and FP with the same ten training samples', set(more['ds2_apache']) == set(more['ds_fp']) ==
+                  {'readme/fixed/seed%d' % n for n in range(1, 11)})
+            for k, runs in ten.items():
+                bad = [e['diff_lines'] for e in runs if not e['ok']]
+                put('nw.ls.%s_exact' % k, WORDS[len(runs) - len(bad)]); put('nw.ls.%s_lines' % k, '%d to %d' % (min(bad), max(bad)))
+            put('nw.ls.samples', WORDS[len(ten['fp'])])
+            put('nw.ls.fp_further', WORDS[len(ten['fp']) - 3]); put('nw.ls.fp_inexact', WORDS[sum(not e['ok'] for e in ten['fp'])])
+            claim('LogShrink restores FP exactly with most of the ten training samples and DS-2 with few', all(ten.values()) and
+                  5 < sum(e['ok'] for e in ten['fp']) < 10 and 0 < sum(e['ok'] for e in ten['ds2']) < 3)
+            claim('all changes of LogShrink in DS-2 are numbers, but for one token or two', all(
+                n <= 2 or c == 'token restored as another number' for e in ten['ds2'] for c, n in (e.get('diff_classes') or {}).items()))
+            asis = {}                     # its archives restored with the decompressor as it is in the repository
+            for p in sorted(glob.glob(os.path.join(res, 'exploration', 'logshrink_published*.jsonl'))):
+                asis.update({e['dataset']: bool(e.get('ok')) for e in map(json.loads, open(p)) if e.get('param') == 'readme/seed1' and 'out_size' in e})
+            claim('the published decompressor of LogShrink restores none of the logs exactly',
+                  set(asis) == set(on['logshrink']) and not any(asis.values()))
+        put('nw.order', '; '.join('%s: %s' % (LABEL[d], ' < '.join(n for _, n in sorted(v))) for d, v in order.items()))
 
     # ---- fidelity test
     FID_GROUPS = [('line structure', 'Line structure'), ('spacing', 'Spacing'), ('numbers and times', 'Numbers and times'),
@@ -1369,8 +1931,7 @@ def main():
                       % (len(beyond), '; '.join(top[:-1]), top[-1]))
             put('fid.lr_paragraph', t)
             put('fid.lr_beyond_classes', '; '.join('%s (%d)' % kv for kv in sorted(cls.items(), key=lambda kv: -kv[1])))
-            put('abs.fidelity_sentence', 'HCCLog restores all %d irregular test files; CLP restores %d of the %d fixed in advance and none of the %s '
-                                         'added to isolate its failures.' % (n, cp_, np_, WORDS[n - np_]))
+            put('abs.fidelity_sentence', 'HCCLog restores all %d irregular test files, CLP %d of the %d fixed in advance.' % (n, cp_, np_))
             put('fid.conclusion_sentence', 'In the fidelity test HCCLog restored all %d files exactly. CLP restored %d of the %d files that were '
                                            'fixed in advance and none of the %s that were added to isolate its failures; LogReducer restored %s of '
                                            'the %d.' % (n, cp_, np_, WORDS[n - np_], 'none' if le == 0 else str(le), n))
@@ -1430,12 +1991,39 @@ def main():
         for size, v in loss.items():
             put('sc.c%d_ratio_loss_pct' % size, fmt(v, 1))
         claim('smaller pieces cost more ratio (DS-1)', [loss[k] for k in sorted(loss)] == sorted(loss.values(), reverse=True))
-        others = [x.size for k, x in A.items() if k[0] == d and x.n and x.ok and k[1] != 'hcclog3']
+        others = [x.size for k, x in A.items() if k[0] == d and x.n and x.ok and k[1] not in ('hcclog3', 'zpaq')]
         smallest = min((x for k, x in S_.items() if k[0] == d and k[1] == 'hcclog3' and re.match(r'cli/c\d+/j\d+$', k[2]) and x.n),
                        key=lambda x: -x.size)
         put('sc.c64_vs_best_other_pct', fmt(red(smallest.size, min(others)), 1))
-        claim('even in the smallest pieces that were run, the archive of DS-1 is smaller than that of every other tool',
+        claim('even in the smallest pieces that were run, the archive of DS-1 is smaller than that of every other tool except zpaq',
               smallest.size < min(others))
+        ppmd = min(x.size for k, x in A.items() if k[0] == d and x.n and x.ok and (k[1] == 'ppmd' or k[1] == '7z' and k[2].startswith('ppmd')))
+        claim('the best of these other tools on DS-1 is PPMd', ppmd == min(others))
+        z64 = [x for k, x in A.items() if k[0] == d and k[1] == 'zpaq' and re.match(r'5(:|$)', k[2]) and x.n]       # blocks of 64 MiB
+        c64 = [x for k, x in S_.items() if k[0] == d and k[1] == 'hcclog3' and re.match(r'cli/c64/j\d+$', k[2]) and x.n]
+        if z64 and c64:
+            z64 = min(z64, key=lambda x: x.size)
+            put('sc.zpaq64_vs_c64_pct', fmt(red(z64.size, c64[0].size), 1)); put('sc.zpaq64_ratio', fmt(z64.ratio, 2))
+            put('sc.whole_vs_zpaq64_pct', fmt(red(whole.size, z64.size), 1))
+            claim('on DS-1 zpaq with blocks of 64 MiB is ahead of HCCLog in pieces of 64 MiB and behind HCCLog in one piece',
+                  whole.size < z64.size < c64[0].size)
+        z256 = min((x for k, x in A.items() if k[0] == d and k[1] == 'zpaq' and re.match(r'58(:|$)', k[2]) and x.n), key=lambda x: x.size, default=None)
+        if z256 and z64:
+            g = 100.0 * (z256.size / whole.size - 1)                        # zpaq's archive against that of HCCLog in one piece
+            put('r.ds1.zpaq_blocks_note', ' On DS-1 the result depends on the size of the blocks. %s With still larger blocks zpaq would probably be ahead of the '
+                'default configuration on this log as well.' % (
+                    'In blocks of 64 MiB the archive of zpaq is %s%% larger than that of HCCLog; in blocks of 256 MiB, the largest for which our machine has '
+                    'enough memory, it is %s.' % (fmt(100.0 * (z64.size / whole.size - 1), 1), larger(g)) if abs(g) < 1 else
+                    'Blocks of 256 MiB, the largest for which our machine has enough memory, make the archive of zpaq %s%% smaller than blocks of 64 MiB do; '
+                    'that of HCCLog is still %s%% smaller.' % (fmt(red(z256.size, z64.size), 1), fmt(red(whole.size, z256.size), 1))))
+            claim('on DS-1 zpaq with blocks of 256 MiB is behind HCCLog in one piece or level with it', g > -1)
+        else:
+            put('r.ds1.zpaq_blocks_note', '')
+        if z64 and c64:
+            put('sc.zpaq_pieces', 'with %s, the archive of zpaq is %s%% smaller than that of HCCLog, and with 64 MiB for both %s%%' %
+                ((('256 MiB for the pieces of HCCLog and the blocks of zpaq', fmt(red(z256.size, top.size), 1)) if z256 else
+                  ('pieces of 256 MiB and blocks of 64 MiB', fmt(red(z64.size, top.size), 1))) + (N['sc.zpaq64_vs_c64_pct'],)))
+            claim('on DS-1 zpaq is ahead of HCCLog in pieces of 256 MiB, also with blocks of 256 MiB if they were run', all(z.size < top.size for z in (z64, z256) if z))
         claim('with pieces of 256 MiB the speed grows with the number of processes (DS-1)',
               all(a_[1].comp_s > b_[1].comp_s for a_, b_ in zip(c256, c256[1:])))
         d5 = 'ds5_sis_jul18'
@@ -1447,6 +2035,9 @@ def main():
             put('sc.ds5.c256_comp_s', fmt(x5.comp_s, 0), True); put('sc.ds5.c256_decomp_s', fmt(x5.decomp_s, 0), True)
             put('sc.ds5.c256_mbps', fmt(x5.comp_mbps, 0), True); put('sc.ds5.c256_mem_mb', fmt(x5.comp_rss_MB, 0), True)
             put('sc.ds5.c256_ratio', fmt(x5.ratio, 2))
+            fast = lambda v: 'as fast' if abs(v - 1) < 0.05 else '%s times as fast' % fmt(v, 1)
+            for key, x in (('clp3', get(d5, 'clp', '3')), ('z3', get(d5, 'zstd', '3'))):                # what is as fast with one process
+                put('sc.ds5.%s_fast' % key, fast(x5.comp_s / x.comp_s), True); put('sc.ds5.%s_size' % key, fmt(x.size / x5.size, 1))
             r5 = {}
             for k, x in S5.items():
                 m = re.match(r'cli/c(\d+)/j\d+$', k[2])
@@ -1514,6 +2105,26 @@ def main():
         if lz:
             rows.append(['LZMA2 (7-Zip)', seven, 'level 9 (ultra)' + ''.join(
                 '; with %s%s' % ('%s threads' % q.split('mt')[1] if 'mt' in q else 'one thread', where('7z', q)) for q in sorted(lz, reverse=True))])
+        zq = params('zpaq')
+        if zq:
+            plain = sorted(q for q in zq if re.match(r'\d$', q))
+            t = 'method%s %s' % ('s' if len(plain) > 1 else '', listing(plain)) if plain else ''
+            frag = {q for q in zq if ':f' in q}
+            claim('zpaq was run with fragments of the default size or of 1 MiB', all(':f10' in q for q in frag))
+            if any(re.match(r'5:f10$', q) for q in frag):
+                t += '; method 5 with fragments of 1 MiB'
+            for b_ in sorted({int(m.group(1)) for q in zq for m in [re.match(r'5(\d+)', q)] if m}):
+                on = {d: sorted(int(m.group(1)) for q in params('zpaq', lambda q: q.startswith('5%d' % b_), [d]) for m in [re.search(r':mt(\d+)', q)] if m) for d in names}
+                on = {d: v for d, v in on.items() if params('zpaq', lambda q: q.startswith('5%d' % b_), [d]) and params('zpaq', lambda q: q == '3', [d])}
+                t += '' if not on else '; the same with blocks of %d MiB on %s' % (1 << b_, listing(LABEL[d] + (' (%s threads)' % WORDS[v[-1]] if v else '') for d, v in on.items()))
+            for d in names:                     # a log on which no other method was run
+                q = params('zpaq', logs=[d])
+                if q and all(re.match(r'5\d*:f10', x) for x in q):
+                    how = sorted((1 << int(re.match(r'5(\d*)', x).group(1) or 6), int((re.search(r':mt(\d+)', x) or [0, 1])[1])) for x in q)
+                    t += '; on %s only method 5 with fragments of 1 MiB, with blocks of %s' % (LABEL[d], ' and of '.join(
+                        '%d MiB (%s thread%s)' % (b_, WORDS[n_], '' if n_ == 1 else 's') for b_, n_ in how))
+            ver = (env.get('tools', {}).get('zpaq') or 'zpaq ?').split(' ')
+            rows.append(['zpaq', 'zpaq %s [@zpaq]' % (ver[1] if len(ver) > 1 else '?'), t])
         T['tools_gp'] = rows
         d5 = 'ds5_sis_jul18'
         if d5 in names:
@@ -1574,6 +2185,9 @@ def main():
             extra.append(['LogReducer', 'commit %s of its repository with a one-line correction; %s' % (commit, zip7),
                           ('default settings, with %s training samples (seeds %s)' % (WORDS[len(sd)], listing(str(x) for x in sd))
                            if sd else 'default settings') + ('; other settings in an exploration (@sec:threats)' if explored else '')])
+        for tool, name in NEWER:
+            if params(tool):
+                extra.append([name, NEWER_TEXT[tool][0], NEWER_TEXT[tool][1]])
         T['tools'] = T['tools_gp'] + extra + T['tools_hcclog']
 
     def scaling():
@@ -1608,6 +2222,10 @@ def main():
             big = [r for r in crows if r['bytes'] > 1.1 * 256 * 2 ** 20 * 4] or crows
             worst = max(r['comp_rss_MB'] * MIB for r in crows); jobs = int(re.search(r'--jobs[ =](\d+)', ch['opts']).group(1))
             put('sc.chunk_mem_mb_max', fmt(worst, 0), True); put('sc.chunk_mem_jobs', WORDS[jobs])
+            put('sc.chunk_mem_mb_min', fmt(min(r['comp_rss_MB'] * MIB for r in crows), 0), True)
+            x5 = get('ds5_sis_jul18', 'hcclog3', 'cli/c256/j%d' % jobs)
+            claim('in pieces of 256 MiB the shortest prefix of DS-1, which is smaller than one piece, needs the least memory, and DS-5 no more than all of DS-1',
+                  crows[0]['bytes'] < 256 * 2 ** 20 and crows[0]['comp_rss_MB'] == min(r['comp_rss_MB'] for r in crows) and x5.comp_rss_MB <= worst)
             put('sc.chunk_mem_total_gb', fmt(worst * jobs / 1000, 1), True)
             put('sc.chunk_opts', ch['opts'])
             claim('in pieces, the memory of the largest process does not grow with the log (within 15%) once the log exceeds the pieces',
@@ -1636,9 +2254,15 @@ def main():
         T['composition_logs'] = [[star(d) for d in order]]
         rng('co.request', [logs[d[0]]['share_pct']['request'] for d in order], 0)
         rng('co.distinct', [logs[d[0]]['distinct_text_share_pct'] for d in order], 0)
+        two = [d[0] for d in order if d[0] in ('ds2_apache', 'ds5_sis_jul18')]; rest = [d[0] for d in order if d[0] not in two]
+        rng('co.distinct_other', [logs[d]['distinct_text_share_pct'] for d in rest], 0)
+        claim('the text of distinct values has a larger share of the archive on DS-2 and DS-5 than on the other logs, and is about half of it there',
+              len(two) == 2 and min(logs[d]['distinct_text_share_pct'] for d in two) > 1.5 * max(logs[d]['distinct_text_share_pct'] for d in rest) and
+              all(40 < logs[d]['distinct_text_share_pct'] < 60 for d in two))
         for d in order:
             put('co.%s.distinct' % d[2], '%.0f' % logs[d[0]]['distinct_text_share_pct'])
         top = max(order, key=lambda d: logs[d[0]]['distinct_text_share_pct'])
+        claim('the text of distinct values makes up more than half of the archive of DS-2', logs['ds2_apache']['distinct_text_share_pct'] > 50)
         claim('the text of distinct values has its largest share on DS-2 and its smallest on the NASA logs',
               top[0] == 'ds2_apache' and min(order, key=lambda d: logs[d[0]]['distinct_text_share_pct'])[0] in ('ds3_nasa_aug95', 'ds4_nasa_jul95'))
         rng('co.host', [logs[d[0]]['share_pct']['host'] for d in order], 0)
@@ -1657,8 +2281,8 @@ def main():
         half = [-e['variants']['half']['hcclog_vs_backend_pct'] for e in j['logs'].values()]
         rng('fb.overhead', over, 2); rng('fb.half_gain', half, 1)
 
-    for fn in (datasets, environment, protocol, tools, fieldstats, ratio, logtools, fidelity, ds1time, ds5time, slow_settings, fp, merge,
-               ablation, composition, chunk, scaling, verbatim):
+    for fn in (datasets, environment, protocol, tools, fieldstats, ratio, logtools, newer, fidelity, ds1time, ds5time, slow_settings, fp,
+               merge, ablation, composition, chunk, scaling, verbatim):
         block(fn)
 
     def readme():
@@ -1678,6 +2302,8 @@ def main():
 
     block(readme)
 
+    for k in [k for k, v in N.items() if str(v).lstrip('~') in ('?', '?%')]:      # a range over no log at all
+        del N[k]
     out = {'numbers': dict(sorted(N.items())), 'tables': T, 'missing': MISSING, 'claims_not_supported': FAILED,
            'provisional_timings': PROV, 'results': os.path.basename(os.path.normpath(res))}
     with open(a.out, 'w') as f:

@@ -7,28 +7,33 @@ DS-5                        university information system [@ds_sis]          Jul
 FP                              compression benchmark file [@ds_fp]  Feb. 2003, 2 days  S2      20,617,071     109,481  188.3   99.991   0.00
 
 == tools_gp
-gzip                                                 zlib 1.3.2                                                                                                                            levels 1 to 9 on DS-3; 1, 6, 9 on the other logs
-bzip2                                            libbzip2 1.0.8                                                                                                                               levels 1 to 9 on DS-3; 1, 9 on the other logs
-xz                                                liblzma 5.8.3                                                                                        presets 0 to 9 on DS-3; 0, 3, 6, 9 on the other logs; preset 9 with the extreme flag
-Zstandard         libzstd 1.5.7 through python-zstandard 0.25.0          levels 1 to 22 on DS-3; 1, 3, 6, 10, 15, 19 on the other logs; level 19 with a window of 128 MiB; level 22 with a window of 2 GiB; levels 10 and 19 with 4 threads
-Brotli                                             Brotli 1.2.1                                                                                                  qualities 0 to 11 on DS-3; 1, 5, 9, 11 on the other logs; window of 16 MiB
-PPMd (variant H)            7-Zip 26.01; pyppmd 1.3.1 [@pyppmd]  order 8 with a model of 256 MiB, order 32 with a model of 1 GiB, and order 32 with a model of 4 GiB; through the library, order 8 with 256 MiB on DS-2, DS-3, DS-4, and FP
-LZMA2 (7-Zip)                                       7-Zip 26.01                                                                                                level 9 (ultra); with 4 threads; with one thread on DS-2, DS-3, DS-4, and FP
+gzip                                                 zlib 1.3.2                                                                                                                                                                         levels 1 to 9 on DS-3; 1, 6, 9 on the other logs
+bzip2                                            libbzip2 1.0.8                                                                                                                                                                            levels 1 to 9 on DS-3; 1, 9 on the other logs
+xz                                                liblzma 5.8.3                                                                                                                                     presets 0 to 9 on DS-3; 0, 3, 6, 9 on the other logs; preset 9 with the extreme flag
+Zstandard         libzstd 1.5.7 through python-zstandard 0.25.0                                                       levels 1 to 22 on DS-3; 1, 3, 6, 10, 15, 19 on the other logs; level 19 with a window of 128 MiB; level 22 with a window of 2 GiB; levels 10 and 19 with 4 threads
+Brotli                                             Brotli 1.2.1                                                                                                                                               qualities 0 to 11 on DS-3; 1, 5, 9, 11 on the other logs; window of 16 MiB
+PPMd (variant H)            7-Zip 26.01; pyppmd 1.3.1 [@pyppmd]                                               order 8 with a model of 256 MiB, order 32 with a model of 1 GiB, and order 32 with a model of 4 GiB; through the library, order 8 with 256 MiB on DS-2, DS-3, DS-4, and FP
+LZMA2 (7-Zip)                                       7-Zip 26.01                                                                                                                                             level 9 (ultra); with 4 threads; with one thread on DS-2, DS-3, DS-4, and FP
+zpaq                                          zpaq 7.15 [@zpaq]  methods 3, 4, and 5; method 5 with fragments of 1 MiB; the same with blocks of 256 MiB on DS-3 and DS-4; on DS-1 only method 5 with fragments of 1 MiB, with blocks of 64 MiB (two threads) and of 256 MiB (one thread)
 
 == tools_hcclog
 HCCLog  version 3.1.0, Python 3.13.12  default (Zstandard level 10); Zstandard levels 3 and 19; xz preset 6; pieces of 64, 256, and 1,024 MiB with 1 to 4 processes
 
 == tools
-gzip                                                                            zlib 1.3.2                                                                                                                            levels 1 to 9 on DS-3; 1, 6, 9 on the other logs
-bzip2                                                                       libbzip2 1.0.8                                                                                                                               levels 1 to 9 on DS-3; 1, 9 on the other logs
-xz                                                                           liblzma 5.8.3                                                                                        presets 0 to 9 on DS-3; 0, 3, 6, 9 on the other logs; preset 9 with the extreme flag
-Zstandard                                    libzstd 1.5.7 through python-zstandard 0.25.0          levels 1 to 22 on DS-3; 1, 3, 6, 10, 15, 19 on the other logs; level 19 with a window of 128 MiB; level 22 with a window of 2 GiB; levels 10 and 19 with 4 threads
-Brotli                                                                        Brotli 1.2.1                                                                                                  qualities 0 to 11 on DS-3; 1, 5, 9, 11 on the other logs; window of 16 MiB
-PPMd (variant H)                                       7-Zip 26.01; pyppmd 1.3.1 [@pyppmd]  order 8 with a model of 256 MiB, order 32 with a model of 1 GiB, and order 32 with a model of 4 GiB; through the library, order 8 with 256 MiB on DS-2, DS-3, DS-4, and FP
-LZMA2 (7-Zip)                                                                  7-Zip 26.01                                                                                                level 9 (ultra); with 4 threads; with one thread on DS-2, DS-3, DS-4, and FP
-CLP                                      version 0.14.1, its program for unstructured text                                                                 levels 1, 3, 9, and 19 of its Zstandard back-end (3 is its default); built-in parsing rules, no schema file
-LogReducer        commit 4000541 of its repository with a one-line correction; 7-Zip 26.01                                                          default settings, with three training samples (seeds 1, 2, and 3); other settings in an exploration (@sec:threats)
-HCCLog                                                       version 3.1.0, Python 3.13.12                                                default (Zstandard level 10); Zstandard levels 3 and 19; xz preset 6; pieces of 64, 256, and 1,024 MiB with 1 to 4 processes
+gzip                                                                                                 zlib 1.3.2                                                                                                                                                                         levels 1 to 9 on DS-3; 1, 6, 9 on the other logs
+bzip2                                                                                            libbzip2 1.0.8                                                                                                                                                                            levels 1 to 9 on DS-3; 1, 9 on the other logs
+xz                                                                                                liblzma 5.8.3                                                                                                                                     presets 0 to 9 on DS-3; 0, 3, 6, 9 on the other logs; preset 9 with the extreme flag
+Zstandard                                                         libzstd 1.5.7 through python-zstandard 0.25.0                                                       levels 1 to 22 on DS-3; 1, 3, 6, 10, 15, 19 on the other logs; level 19 with a window of 128 MiB; level 22 with a window of 2 GiB; levels 10 and 19 with 4 threads
+Brotli                                                                                             Brotli 1.2.1                                                                                                                                               qualities 0 to 11 on DS-3; 1, 5, 9, 11 on the other logs; window of 16 MiB
+PPMd (variant H)                                                            7-Zip 26.01; pyppmd 1.3.1 [@pyppmd]                                               order 8 with a model of 256 MiB, order 32 with a model of 1 GiB, and order 32 with a model of 4 GiB; through the library, order 8 with 256 MiB on DS-2, DS-3, DS-4, and FP
+LZMA2 (7-Zip)                                                                                       7-Zip 26.01                                                                                                                                             level 9 (ultra); with 4 threads; with one thread on DS-2, DS-3, DS-4, and FP
+zpaq                                                                                          zpaq 7.15 [@zpaq]  methods 3, 4, and 5; method 5 with fragments of 1 MiB; the same with blocks of 256 MiB on DS-3 and DS-4; on DS-1 only method 5 with fragments of 1 MiB, with blocks of 64 MiB (two threads) and of 256 MiB (one thread)
+CLP                                                           version 0.14.1, its program for unstructured text                                                                                                              levels 1, 3, 9, and 19 of its Zstandard back-end (3 is its default); built-in parsing rules, no schema file
+LogReducer                             commit 4000541 of its repository with a one-line correction; 7-Zip 26.01                                                                                                       default settings, with three training samples (seeds 1, 2, and 3); other settings in an exploration (@sec:threats)
+LogShrink                                   commit 59ce494 of its repository [@logshrinkrepo], with corrections                                                                                                      the values of its README; header length 11 for the Combined and 5 for the Common Log Format; three training samples
+LogLite                                       commit 68f851e of its repository [@logliterepo], with corrections                                                     LogLite-B and then xz: window of 8 lines, threshold of 0.85, preset 6 (default); 256 lines and 0.9, and 1,024 lines and 0.75, both at preset 9 with the extreme flag
+Denum             commit a3a6975 of its repository [@denumrepo], with corrections and our entry for access logs                                                                                                       blocks of 100,000 lines, the value of its README; the whole log in one block, xz at preset 9 with the extreme flag
+HCCLog                                                                            version 3.1.0, Python 3.13.12                                                                                             default (Zstandard level 10); Zstandard levels 3 and 19; xz preset 6; pieces of 64, 256, and 1,024 MiB with 1 to 4 processes
 
 == fieldstats
 DS-1  Response size  request, status  11.25  0.477  7.0  82.4   8.9   8.7
@@ -69,12 +74,16 @@ LZMA2 (xz or 7-Zip)                        30.93      20.08      17.46      17.2
 Zstandard                                  33.54      18.76      16.68      16.52       35.25      25.93
 Brotli                                     27.94      19.99      16.77      16.52       32.44      27.76
 PPMd                                       47.93      27.08      21.61      21.58       55.87      39.72
+zpaq                                       65.48  **30.78**      33.46      33.42      73.42§      53.14
 CLP                                        23.79       8.46      13.53      13.48       30.04      19.68
 LogReducer, default                       28.90†     16.48†     17.15†     16.74†           —     27.68†
 LogReducer, smallest archive obtained     28.93†     16.56†     20.82†     18.82†           —     27.89†
+LogShrink                                      —     19.94†     23.21†     22.46†           —      34.15
+LogLite                                        —      12.51      12.39     12.32†           —      19.12
+Denum                                          —      20.81      24.89     23.91†           —      40.59
 HCCLog, default (Zstandard level 10)       67.04      24.71      36.19      35.18      62.96‡      59.83
 HCCLog, Zstandard level 19                 77.07      26.92      40.04      38.50      74.24‡      65.64
-HCCLog, xz preset 6                    **80.42**  **28.69**  **42.96**  **41.57**  **76.22**‡  **70.78**
+HCCLog, xz preset 6                    **80.42**      28.69  **42.96**  **41.57**  **76.22**‡  **70.78**
 
 == fidelity
 Line structure      7   7   7  0
@@ -85,27 +94,29 @@ Content            12  12  11  1
 All files          45  45  39  1
 
 == ds1time
-gzip level 6                            12.78    ~26.1 ± 3.2  ~134.1     ~7.4 ± 0.4  ~474     ~21     ~20
-bzip2 level 9                           24.64         ~257.7   ~13.6          ~53.9   ~65     ~27     ~24
-xz preset 6                             28.96         ~355.1    ~9.9          ~15.2  ~231    ~118     ~29
-xz preset 9                             30.84         ~450.9    ~7.8          ~17.8  ~197    ~726     ~87
-LZMA2 ultra (7-Zip), 4 threads          30.93         ~252.6   ~13.9          ~17.1  ~205  ~5,414  ~1,119
-Zstandard level 3                       18.37     ~7.7 ± 3.7  ~454.4    ~19.8 ± 3.7  ~177     ~23     ~28
-Zstandard level 10                      25.58    ~29.2 ± 3.4  ~120.1     ~7.0 ± 0.1  ~500     ~44     ~27
-Zstandard level 10, 4 threads           25.46     ~9.6 ± 1.8  ~366.7    ~15.7 ± 3.0  ~223    ~243     ~26
-Zstandard level 19                      30.88       ~1,132.2    ~3.1          ~25.4  ~138    ~111     ~30
-Zstandard level 19, window of 128 MiB   33.54       ~1,267.5    ~2.8          ~10.4  ~336    ~306    ~157
-Zstandard level 19, 4 threads           30.85         ~300.1   ~11.7          ~17.1  ~205    ~607     ~31
-Brotli quality 9                        27.94    ~72.2 ± 2.5   ~48.5    ~15.5 ± 0.8  ~226     ~94     ~50
-PPMd order 8, 256 MiB                   30.51    ~48.3 ± 2.2   ~72.6    ~48.3 ± 2.5   ~73    ~187    ~186
-PPMd order 32, 1 GiB                    46.91         ~101.0   ~34.7         ~107.6   ~33  ~1,082  ~1,082
-PPMd order 32, 4 GiB                    47.93         ~154.0   ~22.7         ~117.3   ~30  ~4,304  ~4,303
-CLP, level 3 (default)                  15.49          ~23.8  ~146.9          ~13.1  ~268    ~413    ~832
-CLP, level 19                           23.79         ~815.3    ~4.3          ~11.2  ~314    ~506    ~841
-LogReducer                             28.90†  ~347.0 ± 46.8   ~10.1  ~291.6 ± 18.5   ~12  ~1,822    ~110
-HCCLog, default                         67.04    ~55.1 ± 3.6   ~63.6    ~17.3 ± 0.2  ~202  ~1,868  ~1,914
-HCCLog, Zstandard level 19              77.07         ~154.6   ~22.7          ~17.7  ~198  ~1,869  ~1,898
-HCCLog, xz preset 6                     80.42         ~147.2   ~23.8          ~18.9  ~185  ~1,869  ~1,933
+gzip level 6                                 12.78    ~26.1 ± 3.2  ~134.1     ~7.4 ± 0.4  ~474     ~21     ~20
+bzip2 level 9                                24.64         ~257.7   ~13.6          ~53.9   ~65     ~27     ~24
+xz preset 6                                  28.96         ~355.1    ~9.9          ~15.2  ~231    ~118     ~29
+xz preset 9                                  30.84         ~450.9    ~7.8          ~17.8  ~197    ~726     ~87
+LZMA2 ultra (7-Zip), 4 threads               30.93         ~252.6   ~13.9          ~17.1  ~205  ~5,414  ~1,119
+Zstandard level 3                            18.37     ~7.7 ± 3.7  ~454.4    ~19.8 ± 3.7  ~177     ~23     ~28
+Zstandard level 10                           25.58    ~29.2 ± 3.4  ~120.1     ~7.0 ± 0.1  ~500     ~44     ~27
+Zstandard level 10, 4 threads                25.46     ~9.6 ± 1.8  ~366.7    ~15.7 ± 3.0  ~223    ~243     ~26
+Zstandard level 19                           30.88       ~1,132.2    ~3.1          ~25.4  ~138    ~111     ~30
+Zstandard level 19, window of 128 MiB        33.54       ~1,267.5    ~2.8          ~10.4  ~336    ~306    ~157
+Zstandard level 19, 4 threads                30.85         ~300.1   ~11.7          ~17.1  ~205    ~607     ~31
+Brotli quality 9                             27.94    ~72.2 ± 2.5   ~48.5    ~15.5 ± 0.8  ~226     ~94     ~50
+PPMd order 8, 256 MiB                        30.51    ~48.3 ± 2.2   ~72.6    ~48.3 ± 2.5   ~73    ~187    ~186
+PPMd order 32, 1 GiB                         46.91         ~101.0   ~34.7         ~107.6   ~33  ~1,082  ~1,082
+PPMd order 32, 4 GiB                         47.93         ~154.0   ~22.7         ~117.3   ~30  ~4,304  ~4,303
+zpaq method 5, blocks of 64 MiB, 2 threads   60.31       ~4,031.6    ~0.9       ~4,760.4  ~0.7  ~2,877  ~1,914
+zpaq method 5, blocks of 256 MiB             65.48       ~7,783.5    ~0.4       ~5,662.3  ~0.6  ~3,459  ~2,997
+CLP, level 3 (default)                       15.49          ~23.8  ~146.9          ~13.1  ~268    ~413    ~832
+CLP, level 19                                23.79         ~815.3    ~4.3          ~11.2  ~314    ~506    ~841
+LogReducer                                  28.90†  ~347.0 ± 46.8   ~10.1  ~291.6 ± 18.5   ~12  ~1,822    ~110
+HCCLog, default                              67.04    ~55.1 ± 3.6   ~63.6    ~17.3 ± 0.2  ~202  ~1,868  ~1,914
+HCCLog, Zstandard level 19                   77.07         ~154.6   ~22.7          ~17.7  ~198  ~1,869  ~1,898
+HCCLog, xz preset 6                          80.42         ~147.2   ~23.8          ~18.9  ~185  ~1,869  ~1,933
 
 == ds5time
 gzip level 6                                      13.71    ~100.5  ~122.5   ~95.3  ~129     ~21     ~20
@@ -130,52 +141,57 @@ PPMd, order 6   0.256  0.147  0.115  0.146  0.106
 PPMd, order 16  0.227  0.145  0.110  0.146  0.105
 
 == merge
-DS-1   79,617,161  −22.4  −25.3  −26.3  −34.4
-DS-2      104,557   −6.7   −7.8   −8.8   −8.3
-DS-3    6,462,072  −28.0  −27.6  −28.2      —
-DS-4    8,164,550  −28.3  −27.8  −28.5      —
-DS-5*  77,769,232  −14.8  −12.6  −15.7  −21.7
-FP        488,512  −24.4  −25.9  −26.7  −29.5
-
-== mergeparts
-DS-1   −12.9  −14.8  −16.0  −16.6  −9.4  −10.5  −9.7
-DS-2    −6.8   −4.8   −6.0   −6.3  −0.2   −3.0  −2.3
-DS-3   −28.0  −27.6  −24.0  −28.2     —      —     —
-DS-4   −28.3  −27.8  −25.0  −28.5     —      —     —
-DS-5*   −7.2   −4.7   −3.3   −8.1  −7.7   −8.0  −7.6
-FP     −18.3  −18.2  −14.9  −19.6  −6.1   −7.6  −7.2
+None                              independent columns (bytes)  79,619,244  104,564  6,462,591  8,163,858  77,767,645  488,486
+Request, size                            merged pair, strings       −12.9     −6.7      −28.0      −28.3        −7.2    −18.2
+Request, size                         merged pair, references       −17.8     −7.4      −28.4      −28.7        −9.6    −18.4
+Request, size                 size predicted from the request       −16.0     −5.9      −24.0      −24.9        −3.3    −14.9
+Request, status, size                         merged, strings       −13.9     −6.4      −30.3      −30.6        −9.1    −19.8
+Request, status, size                      merged, references       −18.4     −8.1      −30.7      −30.9       −11.1    −20.0
+Request, status, size                size predicted from both       −16.6     −6.3      −28.2      −28.5        −8.1    −19.6
+Host, user agent                         merged pair, strings        −9.4     −0.2          —          —        −7.7     −6.1
+Host, user agent                      merged pair, references       −10.9     −3.7          —          —        −8.1     −8.0
+Host, user agent                agent predicted from the host        −9.7     −2.3          —          —        −7.6     −7.2
+Host, user agent, referrer                    merged, strings       −13.6    +10.6          —          —       −12.6    +13.5
+Host, user agent, referrer                 merged, references       −18.2     +1.9          —          —       −14.0     +0.9
+Host, user agent, referrer       both predicted from the host       −17.8     −2.7          —          —       −13.5     −9.9
+All                             the two pairs merged, strings       −22.4     −6.7      −28.0      −28.3       −14.8    −24.3
+All                          the two pairs merged, references       −28.7    −11.1      −28.4      −28.7       −17.7    −26.5
+All                                         strongest merging       −36.7    −11.7      −30.7      −30.9       −25.1    −28.1
+All                                    **predicted (HCCLog)**       −34.4     −8.3      −28.2      −28.5       −21.7    −29.5
+All                         predicted, implied flags left out       −35.3    −10.5      −28.5      −28.8       −22.8    −31.1
+All                             size merged, others predicted       −36.3     −9.7      −30.7      −30.9       −24.6    −29.9
 
 == buildup
-Columns only (every field as text)                       27.03  18.72  15.15  14.61  28.60  ~81.1§  ~105.8§  ~6,416
-+ dictionaries for identity, user, method, and protocol  27.04  18.77  15.15  14.61  28.71  ~70.2§   ~71.6§  ~6,392
-+ dictionaries for URL, referrer, and user agent         40.08  21.35  18.84  18.23  36.15   ~53.8    ~13.0  ~2,895
-+ dictionary for the client host                         41.56  21.27  20.56  20.06  37.33   ~52.5    ~13.6  ~2,805
-+ status in one byte                                     41.80  21.32  20.75  20.25  37.58   ~53.4    ~13.6  ~2,769
-+ timestamp as one-byte differences                      41.95  22.73  23.43  22.49  41.08   ~53.2    ~13.9  ~2,353
-+ client host as recency rank                            43.99  22.67  25.97  25.14  42.20   ~53.0    ~14.4  ~2,356
-+ response size predicted                                52.72  24.21  36.19  35.18  52.49   ~51.5    ~17.7  ~2,002
-+ user agent predicted                                   59.65  24.85  36.19  35.18  57.61   ~50.8    ~18.0  ~1,932
-+ referrer predicted (default configuration)             67.04  24.71  36.19  35.18  59.83   ~51.9    ~18.9  ~1,868
+Columns only (every field as text)                                  27.03  18.72  15.15  14.61  28.60  ~81.1§  ~105.8§  ~6,416
++ dictionaries for time zone, identity, user, method, and protocol  27.04  18.77  15.15  14.61  28.71  ~70.2§   ~71.6§  ~6,392
++ dictionaries for URL, referrer, and user agent                    40.08  21.35  18.84  18.23  36.15   ~53.8    ~13.0  ~2,895
++ dictionary for the client host                                    41.56  21.27  20.56  20.06  37.33   ~52.5    ~13.6  ~2,805
++ status in one byte                                                41.80  21.32  20.75  20.25  37.58   ~53.4    ~13.6  ~2,769
++ timestamp as one-byte differences                                 41.95  22.73  23.43  22.49  41.08   ~53.2    ~13.9  ~2,353
++ client host as recency rank                                       43.99  22.67  25.97  25.14  42.20   ~53.0    ~14.4  ~2,356
++ response size predicted                                           52.72  24.21  36.19  35.18  52.49   ~51.5    ~17.7  ~2,002
++ user agent predicted                                              59.65  24.85  36.19  35.18  57.61   ~50.8    ~18.0  ~1,932
++ referrer predicted (default configuration)                        67.04  24.71  36.19  35.18  59.83   ~51.9    ~18.9  ~1,868
 
 == buildup_logs
 DS-1  DS-2  DS-3  DS-4  FP
 
 == loo
-Timestamp: unsigned one-byte code only         0.0  +3.2    0.0    0.0    0.0  ~+1
-Timestamp: 64-bit differences                 +0.5  +6.5   +8.1   +7.1   +6.5  ~+1
-Timestamp: text                               +0.6  +6.9  +19.9  +17.3  +13.4  ~+3
-Client host: dictionary index                 +7.4   0.0  +15.1  +16.5   +3.9  ~−3
-Client host: text                            +13.3  −1.3  +31.2  +34.1   +9.0  ~+2
-Response size: integer array                 +29.2  +8.0  +47.3  +48.1  +33.7  ~+2
-Response size: text                          +25.2  +6.1  +39.4  +39.9  +27.8  ~+3
-Status: run lengths                           +0.6  +0.3   +1.1   +1.1   +0.5  ~−2
-Status: text                                  +0.9  +0.5   +1.6   +1.6   +1.1   ~0
-URL, referrer, user agent: plain dictionary   +4.2  +2.1   +0.4   +0.4   +2.1  ~−6
-URL, referrer, user agent: text              +47.4  +9.1  +46.8  +47.8  +24.3  ~+5
-Identity, user, method, protocol: text        +0.1  +0.4    0.0    0.0   +0.7  ~+1
-User agent: not predicted                    +14.8  +2.7    0.0    0.0  +10.1  ~−2
-Referrer: not predicted                      +12.4  −0.6    0.0    0.0   +3.9  ~−2
-User agent and referrer: not predicted       +27.2  +2.1    0.0    0.0  +14.0  ~−1
+Timestamp: unsigned one-byte code only               0.0  +3.2    0.0    0.0    0.0  ~+1
+Timestamp: 64-bit differences                       +0.5  +6.5   +8.1   +7.1   +6.5  ~+1
+Timestamp: text                                     +0.6  +6.9  +19.9  +17.3  +13.4  ~+3
+Client host: dictionary index                       +7.4   0.0  +15.1  +16.5   +3.9  ~−3
+Client host: text                                  +13.3  −1.3  +31.2  +34.1   +9.0  ~+2
+Response size: integer array                       +29.2  +8.0  +47.3  +48.1  +33.7  ~+2
+Response size: text                                +25.2  +6.1  +39.4  +39.9  +27.8  ~+3
+Status: run lengths                                 +0.6  +0.3   +1.1   +1.1   +0.5  ~−2
+Status: text                                        +0.9  +0.5   +1.6   +1.6   +1.1   ~0
+URL, referrer, user agent: plain dictionary         +4.2  +2.1   +0.4   +0.4   +2.1  ~−6
+URL, referrer, user agent: text                    +47.4  +9.1  +46.8  +47.8  +24.3  ~+5
+Time zone, identity, user, method, protocol: text   +0.1  +0.4    0.0    0.0   +0.7  ~+1
+User agent: not predicted                          +14.8  +2.7    0.0    0.0  +10.1  ~−2
+Referrer: not predicted                            +12.4  −0.6    0.0    0.0   +3.9  ~−2
+User agent and referrer: not predicted             +27.2  +2.1    0.0    0.0  +14.0  ~−1
 
 == composition
 Request line   56.6  25.5  43.2  44.3  57.3  30.8
@@ -447,6 +463,7 @@ ab.loo_ua_max                      14.8
 ab.loo_ua_min                      -0.0
 ab.loo_uaref_big_max               27.2
 ab.loo_uaref_big_min               14.0
+ab.loo_uaref_each                  27.2% and 14.0%
 ab.loo_uaref_logs                  DS-1 and FP
 ab.loo_uaref_max                   27.2
 ab.loo_uaref_min                   -0.0
@@ -469,8 +486,9 @@ ab.sane_time_s_min                 ~51
 ab.steps_back_logs                 DS-2
 ab.steps_back_max                  0.6
 ab.steps_back_n                    three
-abs.fidelity_sentence              HCCLog restores all 45 irregular test files; CLP restores 39 of the 40 fixed in advance and none of the five added to isolate its failures.
+abs.fidelity_sentence              HCCLog restores all 45 irregular test files, CLP 39 of the 40 fixed in advance.
 clp.ds1.comp_s                     ~24
+clp.ds1.decomp_cpu_s               ~12.6
 clp.ds1.decomp_s                   ~13
 clp.ds1.mem_mb                     ~413
 clp.ds1.over_hcc                   2.8
@@ -480,6 +498,7 @@ clp.ds1.tradeoff_sentence          ~ CLP at its default level is 2.3 times as fa
 clp.ds2.over_hcc                   2.9
 clp.ds3.over_hcc                   2.7
 clp.ds4.over_hcc                   2.6
+clp.ds5.decomp_cpu_s               ~34.8
 clp.ds5.over_hcc                   2.1
 clp.fp.over_hcc                    3.0
 clp.levels                         1, 3, 9, and 19
@@ -496,6 +515,8 @@ clp.version                        0.14.1
 clp.vs_z10                         mixed
 co.distinct_max                    55
 co.distinct_min                    12
+co.distinct_other_max              27
+co.distinct_other_min              12
 co.ds1.agent                       4.0
 co.ds1.distinct                    27
 co.ds1.host                        15.5
@@ -671,8 +692,12 @@ fp.hcc_lzma                        0.113
 fp.hcc_ppmd16                      0.105
 fp.hcc_ppmd6                       0.106
 fp.hcc_xz                          0.113
+fp.hcc_zpaq                        0.092
 fp.hcc_zstd10                      0.134
 fp.hcc_zstd19                      0.122
+fp.lp5_over_hcc_max                2.2
+fp.lp5_over_hcc_min                1.9
+fp.lp5_values                      0.333, 0.244, 0.252, 0.210, and 0.204
 fp.lzma_raw_gain                   9
 fp.merged_weak                     3.7% larger under both gzip and bzip2
 fp.orig_delta_bytes_max            96
@@ -701,6 +726,7 @@ fp.vs_merged_ppmd6_sign            smaller
 fp.vs_sep_max                      30
 fp.vs_sep_min                      5
 fs.ds1.host_escape                 4
+fs.ds1.lines_per_host              40.1
 fs.ds1.negative                    0.0
 fs.ds1.rank0                       32
 fs.ds1.ref_cond                    2.11
@@ -717,6 +743,7 @@ fs.ds1.ua_h                        8.6
 fs.ds1.ua_hit                      92
 fs.ds1.unbounded_escape            2
 fs.ds2.host_escape                 20
+fs.ds2.lines_per_host              5.7
 fs.ds2.negative                    49.2
 fs.ds2.rank0                       57
 fs.ds2.ref_cond                    0.83
@@ -733,6 +760,7 @@ fs.ds2.ua_h                        6.9
 fs.ds2.ua_hit                      77
 fs.ds2.unbounded_escape            18
 fs.ds3.host_escape                 9
+fs.ds3.lines_per_host              20.9
 fs.ds3.negative                    0.0
 fs.ds3.rank0                       27
 fs.ds3.size_cond                   0.41
@@ -743,6 +771,7 @@ fs.ds3.t01                         70
 fs.ds3.time_escape                 0.00
 fs.ds3.unbounded_escape            5
 fs.ds4.host_escape                 8
+fs.ds4.lines_per_host              23.1
 fs.ds4.negative                    0.0
 fs.ds4.rank0                       20
 fs.ds4.size_cond                   0.71
@@ -753,6 +782,7 @@ fs.ds4.t01                         75
 fs.ds4.time_escape                 0.00
 fs.ds4.unbounded_escape            4
 fs.ds5.host_escape                 2
+fs.ds5.lines_per_host              226.6
 fs.ds5.negative                    0.0
 fs.ds5.rank0                       33
 fs.ds5.ref_cond                    4.11
@@ -769,6 +799,7 @@ fs.ds5.ua_h                        7.1
 fs.ds5.ua_hit                      98
 fs.ds5.unbounded_escape            0
 fs.fp.host_escape                  6
+fs.fp.lines_per_host               22.0
 fs.fp.negative                     0.0
 fs.fp.rank0                        64
 fs.fp.ref_cond                     2.53
@@ -850,6 +881,7 @@ fs.ua_new_max                      18
 fs.ua_new_min                      0
 fs.ua_single_max                   7
 fs.ua_single_min                   0
+gp.n                               seven
 lr.best_sentence                    We also tried header lengths of three and five tokens instead of four; sampling rates of 0.01, 0.1, and 1 instead of 0.001; and one block or all blocks per worker process instead of a quarter of them, though not every combination on every log. The smallest archive obtained in any run, those with default settings included, is 0.1% to 18% smaller than the median with default settings, depending on the log, and larger than that of HCCLog on each of the five logs.
 lr.diff_lines_max                  3,929
 lr.diff_lines_min                  20
@@ -891,120 +923,524 @@ m.ds1.z10_mb                       ~44
 m.ds1.z19_mb                       ~111
 m.ds1_comp_gb                      ~1.9
 m.ds1_decomp_gb                    ~1.9
+m.ds1_decomp_share                 ~55
 m.ds1_gb                           ~1.9
 m.ds1_share                        ~53
-mg.agent_idx_ahead_logs            DS-1, DS-2, DS-5, and FP
-mg.agent_idx_ahead_max             0.9
-mg.agent_idx_ahead_min             0.4
-mg.agent_idx_ahead_n               four
-mg.agentkey_larger_max             0.9
-mg.agentkey_larger_min             0.4
-mg.default_top_log                 DS-1
-mg.default_vs_best_merge_max       12.1
-mg.default_vs_best_merge_min       0.3
-mg.ds1.agent_vs_idx                +0.90
-mg.ds1.agent_vs_str                -0.30
-mg.ds1.default_vs_best_merge       12.1
-mg.ds1.default_vs_idx              12.1
-mg.ds1.default_vs_str              15.5
-mg.ds1.ref_gain                    11.02
-mg.ds1.size_key_status             0.67
-mg.ds1.size_vs_idx                 -2.02
-mg.ds1.size_vs_str                 -4.18
-mg.ds1.vs_idx                      1.2
-mg.ds1.vs_str                      5.0
-mg.ds2.agent_vs_idx                +0.68
-mg.ds2.agent_vs_str                -2.15
-mg.ds2.default_vs_best_merge       0.5
-mg.ds2.default_vs_idx              0.5
-mg.ds2.default_vs_str              1.6
-mg.ds2.ref_gain                    -0.55
-mg.ds2.size_key_status             0.35
-mg.ds2.size_vs_idx                 -1.60
-mg.ds2.size_vs_str                 +0.48
-mg.ds2.vs_idx                      1.0
-mg.ds2.vs_str                      2.2
-mg.ds3.agent_vs_idx                -1.24
-mg.ds3.agent_vs_str                -0.00
-mg.ds3.default_vs_best_merge       0.3
-mg.ds3.default_vs_idx              0.8
-mg.ds3.default_vs_str              0.3
-mg.ds3.ref_gain                    -0.01
-mg.ds3.size_key_status             5.61
-mg.ds3.size_vs_idx                 -0.84
-mg.ds3.size_vs_str                 -0.36
-mg.ds3.vs_idx                      0.8
-mg.ds3.vs_str                      0.4
-mg.ds4.agent_vs_idx                -1.16
-mg.ds4.agent_vs_str                +0.01
-mg.ds4.default_vs_best_merge       0.3
-mg.ds4.default_vs_idx              1.0
-mg.ds4.default_vs_str              0.3
-mg.ds4.ref_gain                    0.01
-mg.ds4.size_key_status             4.79
-mg.ds4.size_vs_idx                 -1.01
-mg.ds4.size_vs_str                 -0.31
-mg.ds4.vs_idx                      1.0
-mg.ds4.vs_str                      0.3
-mg.ds5.agent_vs_idx                +0.44
-mg.ds5.agent_vs_str                +0.14
-mg.ds5.default_vs_best_merge       8.0
-mg.ds5.default_vs_idx              10.3
-mg.ds5.default_vs_str              8.0
-mg.ds5.ref_gain                    7.09
-mg.ds5.size_key_status             5.03
-mg.ds5.size_vs_idx                 -3.63
-mg.ds5.size_vs_str                 -1.05
-mg.ds5.vs_idx                      3.5
-mg.ds5.vs_str                      1.0
-mg.ds5_prefix_gb                   3.5
-mg.fp.agent_vs_idx                 +0.46
-mg.fp.agent_vs_str                 -1.13
-mg.fp.default_vs_best_merge        4.8
-mg.fp.default_vs_idx               4.8
-mg.fp.default_vs_str               6.8
-mg.fp.ref_gain                     3.72
-mg.fp.size_key_status              5.55
-mg.fp.size_vs_idx                  -1.65
-mg.fp.size_vs_str                  -1.64
-mg.fp.vs_idx                       1.1
-mg.fp.vs_str                       3.2
-mg.margin_idx_max                  3.5
-mg.margin_idx_min                  0.8
-mg.margin_str_max                  5.0
-mg.margin_str_min                  0.3
-mg.merged_max                      28.3
-mg.merged_min                      6.7
-mg.pred_max                        28.5
-mg.pred_min                        8.8
-mg.prefix_note                      For DS-5 the first 3.5 GB of the log were used (asterisk), because the experiment keeps the whole input in memory.
+m.nasa_comp_share_max              ~70
+m.nasa_comp_share_min              ~68
+m.nasa_decomp_share_max            ~90
+m.nasa_decomp_share_min            ~88
+mg.agent_larger_logs               DS-1, DS-2, DS-5, and FP
+mg.agent_larger_max                1.5
+mg.agent_larger_min                0.6
+mg.agent_larger_n                  four
+mg.agent_larger_span               0.6% to 1.5%
+mg.agent_larger_where              every log
+mg.agent_smaller_logs              
+mg.agent_smaller_n                 zero
+mg.agent_smaller_where             
+mg.aref_close_span                 0.5% larger on both
+mg.aref_larger_logs                DS-1 and DS-5
+mg.aref_larger_max                 0.5
+mg.aref_larger_min                 0.5
+mg.aref_larger_n                   two
+mg.aref_larger_span                0.5%
+mg.aref_larger_where               DS-1 and DS-5
+mg.aref_lost_each                  4.5% (DS-2) and 10.7% (FP)
+mg.aref_lost_max                   10.7
+mg.aref_lost_min                   4.5
+mg.aref_lost_pair                  4.5% and 10.7%
+mg.aref_smaller_logs               DS-2 and FP
+mg.aref_smaller_max                10.7
+mg.aref_smaller_min                4.5
+mg.aref_smaller_n                  two
+mg.aref_smaller_span               4.5% to 10.7%
+mg.aref_smaller_where              DS-2 and FP
+mg.default_gain_max                34
+mg.default_gain_min                8
+mg.ds1.agent_vs_merged             +1.33
+mg.ds1.aref_vs_merged              +0.47
+mg.ds1.default_vs_pairs            -8.01
+mg.ds1.default_vs_strong           +3.58
+mg.ds1.full_vs_merged              +2.30
+mg.ds1.hybrid_vs_default           -2.86
+mg.ds1.implied_vs_default          -1.40
+mg.ds1.implied_vs_pairs            -9.30
+mg.ds1.implied_vs_strong           +2.13
+mg.ds1.made_of                     size: merged with the status, references + agent and referrer: merged, references
+mg.ds1.req_vs_merged               +2.17
+mg.ds2.agent_vs_merged             +1.47
+mg.ds2.aref_vs_merged              -4.48
+mg.ds2.default_vs_pairs            +3.24
+mg.ds2.default_vs_strong           +3.85
+mg.ds2.full_vs_merged              +1.91
+mg.ds2.hybrid_vs_default           -1.61
+mg.ds2.implied_vs_default          -2.43
+mg.ds2.implied_vs_pairs            +0.74
+mg.ds2.implied_vs_strong           +1.33
+mg.ds2.made_of                     size: merged with the status, references + agent: merged, references
+mg.ds2.order_hybrid_mean           -1.34
+mg.ds2.order_hybrid_smaller        59
+mg.ds2.order_pairs_mean            +2.73
+mg.ds2.order_pairs_smaller         0
+mg.ds2.order_ref_mean              -0.03
+mg.ds2.order_ref_smaller           41
+mg.ds2.order_sd                    1.1
+mg.ds2.req_vs_merged               +1.63
+mg.ds3.default_vs_pairs            +0.19
+mg.ds3.default_vs_strong           +3.48
+mg.ds3.full_vs_merged              +3.48
+mg.ds3.hybrid_vs_default           -3.36
+mg.ds3.implied_vs_default          -0.36
+mg.ds3.implied_vs_pairs            -0.17
+mg.ds3.implied_vs_strong           +3.10
+mg.ds3.made_of                     size: merged with the status, references
+mg.ds3.req_vs_merged               +6.13
+mg.ds4.default_vs_pairs            +0.25
+mg.ds4.default_vs_strong           +3.48
+mg.ds4.full_vs_merged              +3.48
+mg.ds4.hybrid_vs_default           -3.36
+mg.ds4.implied_vs_default          -0.35
+mg.ds4.implied_vs_pairs            -0.10
+mg.ds4.implied_vs_strong           +3.12
+mg.ds4.made_of                     size: merged with the status, references
+mg.ds4.req_vs_merged               +5.31
+mg.ds5.agent_vs_merged             +0.56
+mg.ds5.aref_vs_merged              +0.54
+mg.ds5.default_vs_pairs            -4.88
+mg.ds5.default_vs_strong           +4.59
+mg.ds5.full_vs_merged              +3.34
+mg.ds5.hybrid_vs_default           -3.79
+mg.ds5.implied_vs_default          -1.42
+mg.ds5.implied_vs_pairs            -6.23
+mg.ds5.implied_vs_strong           +3.10
+mg.ds5.made_of                     size: merged with the status, references + agent and referrer: merged, references
+mg.ds5.req_vs_merged               +6.98
+mg.fp.agent_vs_merged              +0.95
+mg.fp.aref_vs_merged               -10.66
+mg.fp.default_vs_pairs             -4.04
+mg.fp.default_vs_strong            -1.83
+mg.fp.full_vs_merged               +0.51
+mg.fp.hybrid_vs_default            -0.61
+mg.fp.implied_vs_default           -2.27
+mg.fp.implied_vs_pairs             -6.22
+mg.fp.implied_vs_strong            -4.06
+mg.fp.made_of                      size: merged with the status, references + agent: merged, references
+mg.fp.order_hybrid_mean            -0.61
+mg.fp.order_hybrid_smaller         60
+mg.fp.order_pairs_mean             -4.23
+mg.fp.order_pairs_smaller          60
+mg.fp.order_ref_mean               -3.75
+mg.fp.order_ref_smaller            60
+mg.fp.order_sd                     0.3
+mg.fp.req_vs_merged                +4.30
+mg.full_exception                  
+mg.full_larger_logs                DS-1, DS-2, DS-3, DS-4, DS-5, and FP
+mg.full_larger_max                 3.5
+mg.full_larger_min                 0.5
+mg.full_larger_n                   six
+mg.full_larger_span                0.5% to 3.5%
+mg.full_larger_where               every log
+mg.full_smaller_logs               
+mg.full_smaller_n                  zero
+mg.full_smaller_where              
+mg.hostbest_larger_logs            DS-1, DS-2, and DS-5
+mg.hostbest_larger_max             1.1
+mg.hostbest_larger_min             0.5
+mg.hostbest_larger_n               three
+mg.hostbest_larger_span            0.5% to 1.1%
+mg.hostbest_larger_where           DS-1, DS-2, and DS-5
+mg.hostbest_smaller_logs           FP
+mg.hostbest_smaller_max            2.0
+mg.hostbest_smaller_min            2.0
+mg.hostbest_smaller_n              one
+mg.hostbest_smaller_span           2.0%
+mg.hostbest_smaller_where          FP
+mg.hybrid_exception                
+mg.hybrid_larger_logs              
+mg.hybrid_larger_n                 zero
+mg.hybrid_larger_where             
+mg.hybrid_smaller_logs             DS-1, DS-2, DS-3, DS-4, DS-5, and FP
+mg.hybrid_smaller_max              3.8
+mg.hybrid_smaller_min              0.6
+mg.hybrid_smaller_n                six
+mg.hybrid_smaller_span             0.6% to 3.8%
+mg.hybrid_smaller_where            every log
+mg.implied_max                     2.4
+mg.implied_min                     0.3
+mg.implied_pairs_larger_logs       DS-2
+mg.implied_pairs_larger_max        0.7
+mg.implied_pairs_larger_min        0.7
+mg.implied_pairs_larger_n          one
+mg.implied_pairs_larger_span       0.7%
+mg.implied_pairs_larger_where      DS-2
+mg.implied_pairs_smaller_logs      DS-1, DS-3, DS-4, DS-5, and FP
+mg.implied_pairs_smaller_max       9.3
+mg.implied_pairs_smaller_min       0.1
+mg.implied_pairs_smaller_n         five
+mg.implied_pairs_smaller_span      0.1% to 9.3%
+mg.implied_pairs_smaller_where     DS-1, DS-3, DS-4, DS-5, and FP
+mg.implied_strong_larger_logs      DS-1, DS-2, DS-3, DS-4, and DS-5
+mg.implied_strong_larger_max       3.1
+mg.implied_strong_larger_min       1.3
+mg.implied_strong_larger_n         five
+mg.implied_strong_larger_span      1.3% to 3.1%
+mg.implied_strong_larger_where     DS-1, DS-2, DS-3, DS-4, and DS-5
+mg.implied_strong_smaller_logs     FP
+mg.implied_strong_smaller_max      4.1
+mg.implied_strong_smaller_min      4.1
+mg.implied_strong_smaller_n        one
+mg.implied_strong_smaller_span     4.1%
+mg.implied_strong_smaller_where    FP
+mg.noref_larger_logs               DS-1 and DS-5
+mg.noref_larger_max                3.4
+mg.noref_larger_min                2.4
+mg.noref_larger_n                  two
+mg.noref_larger_span               2.4% to 3.4%
+mg.noref_larger_where              DS-1 and DS-5
+mg.noref_smaller_logs              FP
+mg.noref_smaller_max               0.4
+mg.noref_smaller_min               0.4
+mg.noref_smaller_n                 one
+mg.noref_smaller_span              0.4%
+mg.noref_smaller_where             FP
+mg.noref_span                      between 0.4% smaller and 3.4% larger
+mg.one_behind                      16
+mg.one_behind_cases                all 16
+mg.one_behind_max                  7.0
+mg.one_behind_of                   all of them
+mg.one_behind_pct_max              7.0
+mg.one_behind_pct_min              0.5
+mg.one_cases                       16
+mg.one_where                       on every log
+mg.orders_n                        60
+mg.pairs_ds2                       3.2
+mg.pairs_gain_max                  29
+mg.pairs_gain_min                  11
+mg.pairs_larger_logs               DS-2, DS-3, and DS-4
+mg.pairs_larger_max                3.2
+mg.pairs_larger_min                0.2
+mg.pairs_larger_n                  three
+mg.pairs_larger_span               0.2% to 3.2%
+mg.pairs_larger_where              DS-2, DS-3, and DS-4
+mg.pairs_nasa_max                  0.2
+mg.pairs_smaller_logs              DS-1, DS-5, and FP
+mg.pairs_smaller_max               8.0
+mg.pairs_smaller_min               4.0
+mg.pairs_smaller_n                 three
+mg.pairs_smaller_span              4.0% to 8.0%
+mg.pairs_smaller_where             DS-1, DS-5, and FP
+mg.prefix_note                      For DS-5 the first 3.5 GB of the log were used (asterisk), because the experiment keeps the columns of the whole input in memory.
 mg.ref_gain_logs                   DS-1, DS-5, and FP
 mg.ref_gain_max                    11.0
 mg.ref_gain_min                    3.7
 mg.ref_loss_logs                   DS-2
 mg.ref_loss_max                    0.6
 mg.ref_loss_min                    0.6
-mg.same_behind                     nine
-mg.same_behind_max                 5.3
-mg.same_cases                      ten
-mg.samekey_larger_max              5.6
-mg.samekey_larger_min              0.8
-mg.samekey_smaller_logs            DS-1
-mg.samekey_smaller_max             1.4
-mg.samekey_top_log                 DS-3
-mg.size_str_ahead_logs             DS-2
-mg.size_str_ahead_max              0.5
-mg.size_str_ahead_min              0.5
+mg.refmerge_ind_larger_logs        DS-2 and FP
+mg.refmerge_ind_larger_max         1.9
+mg.refmerge_ind_larger_min         0.9
+mg.refmerge_ind_larger_n           two
+mg.refmerge_ind_larger_span        0.9% to 1.9%
+mg.refmerge_ind_larger_where       DS-2 and FP
+mg.refmerge_ind_smaller_logs       DS-1 and DS-5
+mg.refmerge_ind_smaller_max        18.2
+mg.refmerge_ind_smaller_min        14.0
+mg.refmerge_ind_smaller_n          two
+mg.refmerge_ind_smaller_span       14.0% to 18.2%
+mg.refmerge_ind_smaller_where      DS-1 and DS-5
+mg.refmerge_larger_logs            DS-2 and FP
+mg.refmerge_larger_max             9.7
+mg.refmerge_larger_min             5.8
+mg.refmerge_larger_n               two
+mg.refmerge_larger_span            5.8% to 9.7%
+mg.refmerge_larger_where           DS-2 and FP
+mg.refmerge_smaller_logs           DS-1 and DS-5
+mg.refmerge_smaller_max            8.2
+mg.refmerge_smaller_min            6.4
+mg.refmerge_smaller_n              two
+mg.refmerge_smaller_span           6.4% to 8.2%
+mg.refmerge_smaller_where          DS-1 and DS-5
+mg.req_exception                   
+mg.req_larger_logs                 DS-1, DS-2, DS-3, DS-4, DS-5, and FP
+mg.req_larger_max                  7.0
+mg.req_larger_min                  1.6
+mg.req_larger_n                    six
+mg.req_larger_span                 1.6% to 7.0%
+mg.req_larger_where                every log
+mg.req_smaller_logs                
+mg.req_smaller_n                   zero
+mg.req_smaller_where               
 mg.status_key_max                  5.6
-mg.status_key_min                  0.3
+mg.status_key_min                  0.4
+mg.str_ahead_max                   3.5
+mg.str_ahead_min                   0.3
+mg.str_ahead_n                     five
+mg.str_behind                      11
+mg.str_behind_pct_max              5.6
+mg.str_behind_pct_min              0.1
+mg.str_cases                       16
+mg.strong_gain_max                 37
+mg.strong_gain_min                 12
+mg.strong_larger_logs              DS-1, DS-2, DS-3, DS-4, and DS-5
+mg.strong_larger_max               4.6
+mg.strong_larger_min               3.5
+mg.strong_larger_n                 five
+mg.strong_larger_span              3.5% to 4.6%
+mg.strong_larger_where             DS-1, DS-2, DS-3, DS-4, and DS-5
+mg.strong_save_max                 4.4
+mg.strong_save_min                 3.4
+mg.strong_save_n                   five
+mg.strong_smaller_logs             FP
+mg.strong_smaller_max              1.8
+mg.strong_smaller_min              1.8
+mg.strong_smaller_n                one
+mg.strong_smaller_span             1.8%
+mg.strong_smaller_where            FP
+mg.strong_with_ref                 DS-1 and DS-5
+mg.used_behind                     ten
+mg.used_behind_max                 3.5
+mg.used_behind_min                 0.5
+mg.used_cases                      ten
+mx.aref_lost                       1.2% and 3.4%
+mx.aref_lost_each                  1.2% (DS-2) and 3.4% (FP)
+mx.hybrid_larger_logs              
+mx.hybrid_larger_n                 zero
+mx.hybrid_larger_where             
+mx.hybrid_smaller_logs             DS-2, DS-3, DS-4, and FP
+mx.hybrid_smaller_max              3.1
+mx.hybrid_smaller_min              0.5
+mx.hybrid_smaller_n                four
+mx.hybrid_smaller_span             0.5% to 3.1%
+mx.hybrid_smaller_where            every log
+mx.logs                            DS-2, DS-3, DS-4, and FP
+mx.n                               four
+mx.ref3_vs_ind                     1.0% and 5.5%
+mx.strong_larger_logs              DS-2, DS-3, and DS-4
+mx.strong_larger_max               3.2
+mx.strong_larger_min               2.6
+mx.strong_larger_n                 three
+mx.strong_larger_span              2.6% to 3.2%
+mx.strong_larger_where             DS-2, DS-3, and DS-4
+mx.strong_smaller_logs             FP
+mx.strong_smaller_max              1.0
+mx.strong_smaller_min              1.0
+mx.strong_smaller_n                one
+mx.strong_smaller_span             1.0%
+mx.strong_smaller_where            FP
 n_datasets                         six
+nw.above_lzma                      LogShrink on DS-2; LogLite on DS-2; LogLite on DS-3; LogLite on DS-4; LogLite on FP
+nw.best_max                        32
+nw.best_min                        16
+nw.denum.ds2.bytes                 113,948
+nw.denum.ds2.comp_over_hcc         ~9
+nw.denum.ds2.comp_s                ~0.9
+nw.denum.ds2.decomp_over_hcc       ~6.8
+nw.denum.ds2.decomp_s              ~0.4
+nw.denum.ds2.mem_mb                ~84
+nw.denum.ds2.over_hcc              1.2
+nw.denum.ds2.setting               3000000/9e
+nw.denum.ds2.smaller_pct           16
+nw.denum.ds2.vs_lzma               −3
+nw.denum.ds3.bytes                 6,743,180
+nw.denum.ds3.comp_over_hcc         ~9
+nw.denum.ds3.comp_s                ~45
+nw.denum.ds3.decomp_over_hcc       ~4.9
+nw.denum.ds3.decomp_s              ~11
+nw.denum.ds3.mem_mb                ~1,375
+nw.denum.ds3.over_hcc              1.5
+nw.denum.ds3.setting               3000000/9e
+nw.denum.ds3.smaller_pct           31
+nw.denum.ds3.vs_lzma               −30
+nw.denum.ds4.bytes                 8,583,232
+nw.denum.ds4.comp_over_hcc         ~10
+nw.denum.ds4.comp_s                ~57
+nw.denum.ds4.decomp_over_hcc       ~6.9
+nw.denum.ds4.decomp_s              ~13
+nw.denum.ds4.diff_lines_max        1
+nw.denum.ds4.diff_lines_min        1
+nw.denum.ds4.diff_lines_span       one
+nw.denum.ds4.kinds                 final line feed added: 1
+nw.denum.ds4.mem_mb                ~1,679
+nw.denum.ds4.over_hcc              1.5
+nw.denum.ds4.setting               3000000/9e
+nw.denum.ds4.smaller_pct           32
+nw.denum.ds4.vs_lzma               −28
+nw.denum.exact_logs                DS-2, DS-3, and FP
+nw.denum.fp.bytes                  507,884
+nw.denum.fp.comp_over_hcc          ~9
+nw.denum.fp.comp_s                 ~4.3
+nw.denum.fp.decomp_over_hcc        ~6.0
+nw.denum.fp.decomp_s               ~1.3
+nw.denum.fp.mem_mb                 ~163
+nw.denum.fp.over_hcc               1.5
+nw.denum.fp.setting                3000000/9e
+nw.denum.fp.smaller_pct            32
+nw.denum.fp.vs_lzma                −28
+nw.denum.inexact_logs              DS-4
+nw.denum.lost_logs                 none
+nw.denum.over_hcc_max              1.5
+nw.denum.over_hcc_min              1.2
+nw.denum.ratio_max                 40.6
+nw.denum.ratio_min                 20.8
+nw.denum.spread_below              0.5
+nw.denum_ip.over_hcc_max           1.9
+nw.denum_ip.over_hcc_min           1.4
+nw.denum_ip.span                   9% to 18% larger
+nw.ds3.comp_over_hcc_max           ~12
+nw.ds3.comp_over_hcc_min           ~9
+nw.ds3.decomp_over_hcc_max         ~7.8
+nw.ds3.decomp_over_hcc_min         ~1.1
+nw.largest_mb                      205
+nw.ll_alone_over_hcc               ~0.9
+nw.ll_back_pct                     ~68
+nw.loglite.ds2.bytes               189,460
+nw.loglite.ds2.comp_over_hcc       ~8
+nw.loglite.ds2.comp_s              ~0.7
+nw.loglite.ds2.decomp_over_hcc     ~1.1
+nw.loglite.ds2.decomp_s            ~0.1
+nw.loglite.ds2.mem_mb              ~81
+nw.loglite.ds2.over_hcc            2.0
+nw.loglite.ds2.setting             BL/k256/t0.9/xz9e
+nw.loglite.ds2.smaller_pct         49
+nw.loglite.ds2.vs_lzma             +60
+nw.loglite.ds3.bytes               13,547,624
+nw.loglite.ds3.comp_over_hcc       ~12
+nw.loglite.ds3.comp_s              ~62
+nw.loglite.ds3.decomp_over_hcc     ~1.1
+nw.loglite.ds3.decomp_s            ~2.4
+nw.loglite.ds3.mem_mb              ~1,498
+nw.loglite.ds3.over_hcc            2.9
+nw.loglite.ds3.setting             BL/k1024/t0.75/xz9e
+nw.loglite.ds3.smaller_pct         66
+nw.loglite.ds3.vs_lzma             +41
+nw.loglite.ds4.bytes               16,665,520
+nw.loglite.ds4.comp_over_hcc       ~11
+nw.loglite.ds4.comp_s              ~63
+nw.loglite.ds4.decomp_over_hcc     ~1.5
+nw.loglite.ds4.decomp_s            ~2.9
+nw.loglite.ds4.diff_lines_max      1
+nw.loglite.ds4.diff_lines_min      1
+nw.loglite.ds4.diff_lines_span     one
+nw.loglite.ds4.kinds               final line feed added: 1
+nw.loglite.ds4.mem_mb              ~1,815
+nw.loglite.ds4.over_hcc            2.9
+nw.loglite.ds4.setting             BL/k1024/t0.75/xz9e
+nw.loglite.ds4.smaller_pct         65
+nw.loglite.ds4.vs_lzma             +40
+nw.loglite.exact_logs              DS-2, DS-3, and FP
+nw.loglite.fp.bytes                1,078,464
+nw.loglite.fp.comp_over_hcc        ~5
+nw.loglite.fp.comp_s               ~2.5
+nw.loglite.fp.decomp_over_hcc      ~1.2
+nw.loglite.fp.decomp_s             ~0.3
+nw.loglite.fp.mem_mb               ~148
+nw.loglite.fp.over_hcc             3.1
+nw.loglite.fp.setting              BL/k256/t0.9/xz9e
+nw.loglite.fp.smaller_pct          68
+nw.loglite.fp.vs_lzma              +52
+nw.loglite.inexact_logs            DS-4
+nw.loglite.lost_logs               none
+nw.loglite.over_hcc_max            3.1
+nw.loglite.over_hcc_min            2.0
+nw.loglite.ratio_max               19.1
+nw.loglite.ratio_min               12.3
+nw.logs                            DS-2, DS-3, DS-4, and FP
+nw.logshrink.ds2.bytes             118,924
+nw.logshrink.ds2.comp_over_hcc     ~97
+nw.logshrink.ds2.comp_s            ~9.1
+nw.logshrink.ds2.decomp_over_hcc   ~18.5
+nw.logshrink.ds2.decomp_s          ~1.1
+nw.logshrink.ds2.diff_lines_max    66
+nw.logshrink.ds2.diff_lines_min    65
+nw.logshrink.ds2.diff_lines_span   65 or 66
+nw.logshrink.ds2.kinds             token restored as another number: 66; token cut short: 1
+nw.logshrink.ds2.mem_mb            ~1,656
+nw.logshrink.ds2.over_hcc          1.2
+nw.logshrink.ds2.setting           readme/fixed
+nw.logshrink.ds2.smaller_pct       19
+nw.logshrink.ds2.vs_lzma           +1
+nw.logshrink.ds3.bytes             7,229,076
+nw.logshrink.ds3.comp_over_hcc     ~12
+nw.logshrink.ds3.comp_s            ~62
+nw.logshrink.ds3.decomp_over_hcc   ~7.8
+nw.logshrink.ds3.decomp_s          ~17
+nw.logshrink.ds3.diff_lines_max    10
+nw.logshrink.ds3.diff_lines_min    10
+nw.logshrink.ds3.diff_lines_span   ten
+nw.logshrink.ds3.kinds             bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8): 10
+nw.logshrink.ds3.mem_mb            ~1,669
+nw.logshrink.ds3.over_hcc          1.6
+nw.logshrink.ds3.setting           readme/fixed
+nw.logshrink.ds3.smaller_pct       36
+nw.logshrink.ds3.vs_lzma           −25
+nw.logshrink.ds4.bytes             9,138,363
+nw.logshrink.ds4.comp_over_hcc     ~19
+nw.logshrink.ds4.comp_s            ~108
+nw.logshrink.ds4.decomp_over_hcc   ~10.5
+nw.logshrink.ds4.decomp_s          ~21
+nw.logshrink.ds4.diff_lines_max    9
+nw.logshrink.ds4.diff_lines_min    9
+nw.logshrink.ds4.diff_lines_span   nine
+nw.logshrink.ds4.kinds             bytes >= 0x80 re-encoded (read as ISO-8859-1, written as UTF-8): 8; final line feed added: 1
+nw.logshrink.ds4.mem_mb            ~1,670
+nw.logshrink.ds4.over_hcc          1.6
+nw.logshrink.ds4.setting           readme/fixed
+nw.logshrink.ds4.smaller_pct       36
+nw.logshrink.ds4.vs_lzma           −23
+nw.logshrink.exact_logs            FP
+nw.logshrink.fp.bytes              603,741
+nw.logshrink.fp.comp_over_hcc      ~22
+nw.logshrink.fp.comp_s             ~10
+nw.logshrink.fp.decomp_over_hcc    ~13.0
+nw.logshrink.fp.decomp_s           ~2.8
+nw.logshrink.fp.mem_mb             ~1,665
+nw.logshrink.fp.over_hcc           1.8
+nw.logshrink.fp.setting            readme/fixed
+nw.logshrink.fp.smaller_pct        43
+nw.logshrink.fp.vs_lzma            −15
+nw.logshrink.inexact_logs          DS-2, DS-3, and DS-4
+nw.logshrink.lost_logs             none
+nw.logshrink.over_hcc_max          1.8
+nw.logshrink.over_hcc_min          1.2
+nw.logshrink.ratio_max             34.1
+nw.logshrink.ratio_min             19.9
+nw.ls.ds2_exact                    one
+nw.ls.ds2_lines                    50 to 126
+nw.ls.fp_exact                     six
+nw.ls.fp_further                   seven
+nw.ls.fp_inexact                   four
+nw.ls.fp_lines                     5 to 83
+nw.ls.samples                      ten
+nw.mem_over_log_max                ~10
+nw.mem_over_log_min                ~7
+nw.n                               three
+nw.n_logs                          four
+nw.names                           LogShrink, LogLite, and Denum
+nw.not_run                         DS-1 and DS-5
+nw.order                           DS-2: Denum < LogShrink < LogLite; DS-3: Denum < LogShrink < LogLite; DS-4: Denum < LogShrink < LogLite; FP: Denum < LogShrink < LogLite
+nw.over_hcc_max                    3.1
+nw.over_hcc_min                    1.2
+nw.reps                            three
+nw.search_k_max                    4,096
+nw.search_k_min                    2
+nw.search_t_max                    1
+nw.search_t_min                    0.5
+nw.search_within                   0.8
+nw.similar_max                     62.9
+nw.similar_min                     26.5
+nw.similar_pub                     74.8
+nw.similar_pub_n                   20
+nw.similar_pub_of                  21
+nw.smaller_max                     68
+nw.smaller_min                     16
 p.reps                             three
-p.reps_sentence                    ~Every configuration is run three times on each log, five times on DS-2 and FP, whose runs last seconds or less, and once if its first run, compression and restoration together, takes longer than two minutes. The rows of the ablation and the points of the scaling experiment are single runs. We report the mean of the times and, where a configuration was run more than once, their sample standard deviation; for memory we report the largest value of all runs.
+p.reps_sentence                    ~Every configuration of HCCLog and of the general-purpose compressors is run three times on each log, five times on DS-2 and FP, whose runs are short, and once if its first run, compression and restoration together, takes longer than two minutes. The rows of the ablation and the points of the scaling experiment are single runs. We report the mean of the times and, where a configuration was run more than once, their sample standard deviation; for memory we report the largest value of all runs.
 p.reps_slow                        one
 p.reps_small                       five
 p.slow_threshold                   two minutes
 ppmd.model                         4 GiB
-r.beaten_logs                      DS-2
+r.beaten_logs                      DS-2 and DS-5
 r.big_logs                         DS-1, DS-3, DS-4, DS-5
 r.big_n                            four
 r.chunk_note                        A double dagger marks archives of HCCLog that were written in pieces of 256 MiB (@sec:scaling), because as one piece the log would need most of the memory of the measurement machine.
@@ -1023,14 +1459,18 @@ r.ds1.gzip_setting                 gzip 9
 r.ds1.hcc                          67.04
 r.ds1.hcc19                        77.07
 r.ds1.hcc19_vs_hcc                 13.0
+r.ds1.hcc19_vs_zpaq                15.0
+r.ds1.hcc3                         57.30
 r.ds1.hcc_vs_clp                   64.5
 r.ds1.hcc_vs_lr                    56.9
 r.ds1.hcc_vs_lrb                   56.9
 r.ds1.hcc_vs_ppmd                  28.5
 r.ds1.hcc_vs_z10                   61.8
+r.ds1.hcc_vs_zpaq                  2.3
 r.ds1.hccxz                        80.42
 r.ds1.hccxz_vs_hcc                 16.6
 r.ds1.hccxz_vs_ppmd                40.4
+r.ds1.hccxz_vs_zpaq                18.6
 r.ds1.lr                           28.90
 r.ds1.lr_best                      28.93
 r.ds1.ppmd                         47.93
@@ -1039,6 +1479,10 @@ r.ds1.xz                           30.93
 r.ds1.xz_setting                   7z lzma2:9:mt4
 r.ds1.z10                          25.58
 r.ds1.z10_size_over_hcc            2.6
+r.ds1.zpaq                         65.48
+r.ds1.zpaq_blocks_note              On DS-1 the result depends on the size of the blocks. Blocks of 256 MiB, the largest for which our machine has enough memory, make the archive of zpaq 7.9% smaller than blocks of 64 MiB do; that of HCCLog is still 2.3% smaller. With still larger blocks zpaq would probably be ahead of the default configuration on this log as well.
+r.ds1.zpaq_setting                 zpaq 58:f10
+r.ds1.zpaq_vs_ppmd                 26.8
 r.ds1.zstd                         33.54
 r.ds1.zstd_setting                 zstd 19L27
 r.ds2.brotli                       19.99
@@ -1049,26 +1493,39 @@ r.ds2.clp                          8.46
 r.ds2.clp19                        8.46
 r.ds2.clp3                         7.50
 r.ds2.clp_level                    19
+r.ds2.denum                        20.81
 r.ds2.gzip                         10.55
 r.ds2.gzip_setting                 gzip 9
 r.ds2.hcc                          24.71
 r.ds2.hcc19                        26.92
 r.ds2.hcc19_vs_hcc                 8.2
+r.ds2.hcc19_vs_zpaq                -14.3
 r.ds2.hcc_vs_clp                   65.8
 r.ds2.hcc_vs_lr                    33.3
 r.ds2.hcc_vs_lrb                   33.0
 r.ds2.hcc_vs_ppmd                  -9.6
 r.ds2.hcc_vs_z10                   34.4
+r.ds2.hcc_vs_zpaq                  -24.6
 r.ds2.hccxz                        28.69
 r.ds2.hccxz_vs_hcc                 13.9
 r.ds2.hccxz_vs_ppmd                5.6
+r.ds2.hccxz_vs_zpaq                -7.3
+r.ds2.loglite                      12.51
+r.ds2.logshrink                    19.94
 r.ds2.lr                           16.48
 r.ds2.lr_best                      16.56
 r.ds2.ppmd                         27.08
 r.ds2.ppmd_setting                 7z ppmd:32:4096
+r.ds2.ppmd_vs_hcc                  8.7
 r.ds2.xz                           20.08
 r.ds2.xz_setting                   xz 9e
 r.ds2.z10                          16.22
+r.ds2.zpaq                         30.78
+r.ds2.zpaq_behind                  9.7
+r.ds2.zpaq_behind_ratio            34.1
+r.ds2.zpaq_setting                 zpaq 5:f10
+r.ds2.zpaq_vs_hcc                  19.7
+r.ds2.zpaq_vs_ppmd                 12.0
 r.ds2.zstd                         18.76
 r.ds2.zstd_setting                 zstd 22L31
 r.ds3.brotli                       16.77
@@ -1079,19 +1536,26 @@ r.ds3.clp                          13.53
 r.ds3.clp19                        13.53
 r.ds3.clp3                         10.77
 r.ds3.clp_level                    19
+r.ds3.denum                        24.89
 r.ds3.gzip                         10.69
 r.ds3.gzip_setting                 gzip 9
 r.ds3.hcc                          36.19
 r.ds3.hcc19                        40.04
 r.ds3.hcc19_vs_hcc                 9.6
+r.ds3.hcc19_vs_zpaq                16.4
+r.ds3.hcc3                         33.43
 r.ds3.hcc_vs_clp                   62.6
 r.ds3.hcc_vs_lr                    52.6
 r.ds3.hcc_vs_lrb                   42.5
 r.ds3.hcc_vs_ppmd                  40.3
 r.ds3.hcc_vs_z10                   64.2
+r.ds3.hcc_vs_zpaq                  7.5
 r.ds3.hccxz                        42.96
 r.ds3.hccxz_vs_hcc                 15.8
 r.ds3.hccxz_vs_ppmd                49.7
+r.ds3.hccxz_vs_zpaq                22.1
+r.ds3.loglite                      12.39
+r.ds3.logshrink                    23.21
 r.ds3.lr                           17.15
 r.ds3.lr_best                      20.82
 r.ds3.ppmd                         21.61
@@ -1099,6 +1563,11 @@ r.ds3.ppmd_setting                 7z ppmd:32:1024
 r.ds3.xz                           17.46
 r.ds3.xz_setting                   xz 9e
 r.ds3.z10                          12.95
+r.ds3.zpaq                         33.46
+r.ds3.zpaq_behind                  31.7
+r.ds3.zpaq_behind_ratio            49.0
+r.ds3.zpaq_setting                 zpaq 58:f10
+r.ds3.zpaq_vs_ppmd                 35.4
 r.ds3.zstd                         16.68
 r.ds3.zstd_setting                 zstd 22L31
 r.ds4.brotli                       16.52
@@ -1109,19 +1578,25 @@ r.ds4.clp                          13.48
 r.ds4.clp19                        13.48
 r.ds4.clp3                         10.72
 r.ds4.clp_level                    19
+r.ds4.denum                        23.91
 r.ds4.gzip                         10.50
 r.ds4.gzip_setting                 gzip 9
 r.ds4.hcc                          35.18
 r.ds4.hcc19                        38.50
 r.ds4.hcc19_vs_hcc                 8.6
+r.ds4.hcc19_vs_zpaq                13.2
 r.ds4.hcc_vs_clp                   61.7
 r.ds4.hcc_vs_lr                    52.4
 r.ds4.hcc_vs_lrb                   46.5
 r.ds4.hcc_vs_ppmd                  38.7
 r.ds4.hcc_vs_z10                   63.7
+r.ds4.hcc_vs_zpaq                  5.0
 r.ds4.hccxz                        41.57
 r.ds4.hccxz_vs_hcc                 15.4
 r.ds4.hccxz_vs_ppmd                48.1
+r.ds4.hccxz_vs_zpaq                19.6
+r.ds4.loglite                      12.32
+r.ds4.logshrink                    22.46
 r.ds4.lr                           16.74
 r.ds4.lr_best                      18.82
 r.ds4.ppmd                         21.58
@@ -1129,6 +1604,11 @@ r.ds4.ppmd_setting                 7z ppmd:32:1024
 r.ds4.xz                           17.20
 r.ds4.xz_setting                   xz 9e
 r.ds4.z10                          12.79
+r.ds4.zpaq                         33.42
+r.ds4.zpaq_behind                  29.2
+r.ds4.zpaq_behind_ratio            47.2
+r.ds4.zpaq_setting                 zpaq 58:f10
+r.ds4.zpaq_vs_ppmd                 35.4
 r.ds4.zstd                         16.52
 r.ds4.zstd_setting                 zstd 22L31
 r.ds5.brotli                       32.44
@@ -1144,17 +1624,29 @@ r.ds5.gzip_setting                 gzip 6
 r.ds5.hcc                          62.96
 r.ds5.hcc19                        74.24
 r.ds5.hcc19_vs_hcc                 15.2
+r.ds5.hcc19_vs_zpaq                1.1
 r.ds5.hcc_vs_clp                   52.3
 r.ds5.hcc_vs_ppmd                  11.3
 r.ds5.hcc_vs_z10                   52.8
+r.ds5.hcc_vs_zpaq                  -16.6
 r.ds5.hccxz                        76.22
+r.ds5.hccxz_mb                     161.4
 r.ds5.hccxz_vs_hcc                 17.4
 r.ds5.hccxz_vs_ppmd                26.7
+r.ds5.hccxz_vs_zpaq                3.7
 r.ds5.ppmd                         55.87
 r.ds5.ppmd_setting                 7z ppmd:32:4096
 r.ds5.xz                           33.39
 r.ds5.xz_setting                   7z lzma2:9:mt4
 r.ds5.z10                          29.70
+r.ds5.zpaq                         73.42
+r.ds5.zpaq_blocks                  184
+r.ds5.zpaq_data_mb                 161.1
+r.ds5.zpaq_lists_mb                6.5
+r.ds5.zpaq_lists_pct               3.9
+r.ds5.zpaq_mb                      167.6
+r.ds5.zpaq_vs_hcc                  14.3
+r.ds5.zpaq_vs_ppmd                 23.9
 r.ds5.zstd                         35.25
 r.ds5.zstd_setting                 zstd 19T4
 r.fp.brotli                        27.76
@@ -1165,19 +1657,25 @@ r.fp.clp                           19.68
 r.fp.clp19                         19.68
 r.fp.clp3                          14.46
 r.fp.clp_level                     19
+r.fp.denum                         40.59
 r.fp.gzip                          15.47
 r.fp.gzip_setting                  gzip 9
 r.fp.hcc                           59.83
 r.fp.hcc19                         65.64
 r.fp.hcc19_vs_hcc                  8.8
+r.fp.hcc19_vs_zpaq                 19.0
 r.fp.hcc_vs_clp                    67.1
 r.fp.hcc_vs_lr                     53.7
 r.fp.hcc_vs_lrb                    53.4
 r.fp.hcc_vs_ppmd                   33.6
 r.fp.hcc_vs_z10                    65.6
+r.fp.hcc_vs_zpaq                   11.2
 r.fp.hccxz                         70.78
 r.fp.hccxz_vs_hcc                  15.5
 r.fp.hccxz_vs_ppmd                 43.9
+r.fp.hccxz_vs_zpaq                 24.9
+r.fp.loglite                       19.12
+r.fp.logshrink                     34.15
 r.fp.lr                            27.68
 r.fp.lr_best                       27.89
 r.fp.ppmd                          39.72
@@ -1185,10 +1683,16 @@ r.fp.ppmd_setting                  7z ppmd:32:4096
 r.fp.xz                            29.08
 r.fp.xz_setting                    xz 9e
 r.fp.z10                           20.56
+r.fp.zpaq                          53.14
+r.fp.zpaq_behind                   38.6
+r.fp.zpaq_behind_ratio             86.6
+r.fp.zpaq_setting                  zpaq 5:f10
+r.fp.zpaq_vs_ppmd                  25.3
 r.fp.zstd                          25.93
 r.fp.zstd_setting                  zstd 22L31
 r.lr_big_logs                      DS-1, DS-3, and DS-4
 r.lr_big_n                         three
+r.read_note                         A section sign marks a result that was not measured but read from the deposit of DS-5, which is a zpaq archive.
 r.slow_gain_max                    16.0
 r.slow_gain_min                    0.3
 r.vs_clp_all_max                   67.1
@@ -1203,8 +1707,12 @@ r.vs_lrb_all_max                   56.9
 r.vs_lrb_all_min                   33.0
 r.vs_lrb_max                       56.9
 r.vs_lrb_min                       42.5
+r.vs_ppmd_but_max                  40.3
+r.vs_ppmd_but_min                  11.3
 r.vs_ppmd_max                      40.3
 r.vs_ppmd_min                      11.3
+r.vs_zpaq_ahead_max                11.2
+r.vs_zpaq_ahead_min                2.3
 r.vs_zstd10_all_max                65.6
 r.vs_zstd10_all_min                34.4
 r.vs_zstd10_max                    64.2
@@ -1213,10 +1721,28 @@ r.xz_gain_big_max                  17.4
 r.xz_gain_big_min                  15.4
 r.xz_gain_max                      17.4
 r.xz_gain_min                      13.9
+r.xz_vs_zpaq_logs                  DS-1, DS-3, DS-4, and FP
+r.xz_vs_zpaq_other_max             24.9
+r.xz_vs_zpaq_other_min             18.6
 r.z19_gain_big_max                 15.2
 r.z19_gain_big_min                 8.6
 r.z19_gain_max                     15.2
 r.z19_gain_min                     8.2
+r.zpaq_ahead_logs                  DS-1, DS-3, DS-4, and FP
+r.zpaq_ahead_n                     four
+r.zpaq_behind_logs                 DS-2, DS-3, DS-4, and FP
+r.zpaq_behind_max                  38.6
+r.zpaq_behind_min                  9.7
+r.zpaq_behind_n                    four
+r.zpaq_behind_other_max            38.6
+r.zpaq_behind_other_min            29.2
+r.zpaq_run_n                       five
+r.zpaq_vs_ppmd_max                 35.4
+r.zpaq_vs_ppmd_min                 12.0
+r.zpaq_wins_logs                   DS-2 and DS-5
+r.zpaq_wins_max                    19.7
+r.zpaq_wins_min                    14.3
+r.zpaq_wins_n                      two
 readme.timing                      Time and memory on DS-1, on a virtual machine with 4 cores of an Intel Core i7-13650HX processor and 8 GB of memory: with one process HCCLog compresses at 64 MB/s and restores at 202 MB/s, using 1.9 GB. Cut into pieces of 256 MiB and compressed with four processes, it reaches 212 MB/s with at most 312 MB per process, at a ratio of 57.24. Zstandard at level 19 takes 20.6 times as long as HCCLog to compress the same log, and xz at preset 6 6.4 times. These times and memory figures are provisional: they were measured on a small virtual machine. Sizes and ratios do not depend on the machine.
 results.dir                        benchmarks/results/paper-2026-12
 sc.c1024_ratio_loss_pct            6.3
@@ -1233,6 +1759,7 @@ sc.c64_ratio_loss_pct              24.7
 sc.c64_vs_best_other_pct           5.0
 sc.chunk_mem_jobs                  four
 sc.chunk_mem_mb_max                ~309
+sc.chunk_mem_mb_min                ~178
 sc.chunk_mem_total_gb              ~1.2
 sc.chunk_opts                      --chunk-mb 256 --jobs 4
 sc.decomp_mem_per_gb               ~0.53
@@ -1321,9 +1848,14 @@ sc.ds5.c64_j4_mbps                 ~143
 sc.ds5.c64_j4_mem_mb               ~113
 sc.ds5.c64_j4_ratio                62.45
 sc.ds5.c64_ratio                   62.45
+sc.ds5.clp3_fast                   ~as fast
+sc.ds5.clp3_size                   2.8
+sc.ds5.hcc_decomp_cpu_s            ~53.2
 sc.ds5.piece_spread_pct            1.6
 sc.ds5.ratio_by_piece_max          63.44
 sc.ds5.ratio_by_piece_min          62.45
+sc.ds5.z3_fast                     ~1.9 times as fast
+sc.ds5.z3_size                     3.0
 sc.ds5_pieces_only                 , {?75?}% of what the measurement machine has, so this log was compressed in pieces only
 sc.ds5_whole_mem_gb                ~6
 sc.mem_per_gb                      ~0.52
@@ -1342,6 +1874,10 @@ sc.time_per_gb_s                   ~14.7
 sc.time_r2                         ~1.000
 sc.whole_mbps                      ~64
 sc.whole_mem_gb                    ~1.9
+sc.whole_vs_zpaq64_pct             10.0
+sc.zpaq64_ratio                    60.31
+sc.zpaq64_vs_c64_pct               16.3
+sc.zpaq_pieces                     with 256 MiB for the pieces of HCCLog and the blocks of zpaq, the archive of zpaq is 12.6% smaller than that of HCCLog, and with 64 MiB for both 16.3%
 sz.ds1.hcc                         52,243,571
 sz.ds1.hcc19                       45,446,085
 sz.ds1.hccxz                       43,554,385
@@ -1361,6 +1897,7 @@ sz.fp.hcc                          344,575
 sz.fp.hcc19                        314,115
 sz.fp.hccxz                        291,281
 t.backend_share_pct                ~9
+t.ds1.clp_comp_cpu_s               ~22.8
 t.ds1.clp_comp_over_hcc            ~0.4
 t.ds1.clp_comp_s                   ~23.8
 t.ds1.clp_decomp_cpu_s             ~12.6
@@ -1378,37 +1915,52 @@ t.ds1.hcc_decomp_over_z10          ~2.5
 t.ds1.hcc_decomp_over_z19          ~0.7
 t.ds1.lr_comp_over_hcc             ~6.3
 t.ds1.lr_comp_s                    ~347
+t.ds1.ppmd_comp_cpu_s              ~128.2
 t.ds1.ppmd_comp_over_hcc           ~2.8
 t.ds1.ppmd_comp_s                  ~154.0
 t.ds1.ppmd_decomp_cpu_s            ~116.5
 t.ds1.ppmd_decomp_over_hcc         ~6.8
 t.ds1.ppmd_decomp_s                ~117.3
+t.ds1.xz6_comp_cpu_s               ~354.8
 t.ds1.xz6_comp_over_hcc            ~6.4
 t.ds1.xz6_comp_s                   ~355.1
 t.ds1.xz6_decomp_cpu_s             ~7.1
 t.ds1.xz6_decomp_over_hcc          ~0.9
 t.ds1.xz6_decomp_s                 ~15.2
+t.ds1.z10_comp_cpu_s               ~25.9
 t.ds1.z10_comp_over_hcc            ~0.5
 t.ds1.z10_comp_s                   ~29.2
 t.ds1.z10_decomp_cpu_s             ~2.2
 t.ds1.z10_decomp_over_hcc          ~0.4
 t.ds1.z10_decomp_s                 ~7.0
+t.ds1.z10mt_mbps                   ~367
+t.ds1.z10mt_threads                ~four
+t.ds1.z19_comp_cpu_s               ~1,102.3
 t.ds1.z19_comp_over_hcc            ~20.6
 t.ds1.z19_comp_s                   ~1,132.2
 t.ds1.z19_decomp_cpu_s             ~2.4
 t.ds1.z19_decomp_over_hcc          ~1.5
 t.ds1.z19_decomp_s                 ~25.4
+t.ds1.zpaq_block_mib               256
+t.ds1.zpaq_comp_cpu_h              ~1.8
+t.ds1.zpaq_comp_cpu_over_hcc       ~120
+t.ds1.zpaq_conf                    with two threads on blocks of 64 MiB, which takes {?2.9?} GB because version 7.15 then compresses up to three blocks at the same time, and with one thread on blocks of 256 MiB, which takes {?3.5?} GB
+t.ds1.zpaq_cpu_mbps                ~0.5
+t.ds1.zpaq_decomp_cpu_h            ~1.6
+t.ds1.zpaq_decomp_cpu_over_hcc     ~330
+t.ds1.zpaq_mt_note                 zpaq with blocks of 64 MiB ran on DS-1 with two threads and is drawn there at its processor time
 t.ds1_comp_s                       ~55.1
 t.ds1_decomp_cpu_s                 ~17.1
 t.ds1_decomp_mbps                  ~202
 t.ds1_decomp_s                     ~17.3
 t.ds1_mbps                         ~64
+t.ds2.zpaq_comp_cpu_over_hcc       ~50
 t.faster_list                      7z, brotli, clp, gzip, xz, zstd
 t.faster_max_ratio                 ~31
 t.nasa_mbps_max                    ~36
 t.nasa_mbps_min                    ~33
-t.parse_share_pct                  ~79
-t.restore_wall_sentence            ~ In wall-clock time the four need 7.0 s, 15.2 s, 17.3 s, and 117.3 s.
+t.parse_share_pct                  ~78
+t.restore_wall_sentence            ~ In wall-clock time Zstandard, xz, HCCLog, and PPMd need 7.0 s, 15.2 s, 17.3 s, and 117.3 s.
 t.slow_h_max                       ~1.2
 t.slow_h_min                       ~0.8
 t.slow_logs                        DS-2, DS-3, DS-4, FP
@@ -1420,3 +1972,54 @@ t.xz_slowdown                      ~2.7
 t.z19_slowdown                     ~2.8
 t.zstd10_mbps                      ~120
 t.zstd10_over_hcc                  ~1.9
+zb.gain_max                        7.9
+zb.gain_min                        2.1
+zb.n                               three
+zf.gain_max                        2.1
+zf.gain_min                        1.1
+zp.cpu_over_hcc_max                ~9
+zp.cpu_over_hcc_min                ~7
+zp.transform_max                   66
+zp.transform_min                   34
+zp.vs_hcc_max                      31
+zp.vs_hcc_min                      25
+zp.vs_xz_max                       18
+zp.vs_xz_min                       12
+zq.abstract                        ; on the other four,
+zq.abstract_xz                     18.6% to 24.9% with an xz back-end
+zq.conclusion                      on the four others
+zq.conclusion_xz                   extends this lead to 18.6% to 24.9%, is about level with zpaq on the largest log, and stays behind on the smallest
+zq.first                           DS-1, DS-3, DS-4, and FP. On DS-2 and DS-5 zpaq is ahead,
+zq.intro                           
+zq.limits                          
+zq.plane                           : on neither log does another tool reach the ratio of the default setting
+zq.rank                            it comes close to HCCLog on four logs and is ahead on two
+zq.readme                          
+zt.ds2.ratio                       32.75
+zt.ds2.smaller                     6
+zt.ds2.vs_hcc                      −24.5
+zt.ds2.vs_xz                       −12.4
+zt.ds3.ratio                       37.58
+zt.ds3.smaller                     11
+zt.ds3.vs_hcc                      −3.7
+zt.ds3.vs_xz                       +14.3
+zt.ds4.ratio                       37.28
+zt.ds4.smaller                     10
+zt.ds4.vs_hcc                      −5.6
+zt.ds4.vs_xz                       +11.5
+zt.fp.ratio                        64.95
+zt.fp.smaller                      18
+zt.fp.vs_hcc                       −7.9
+zt.fp.vs_xz                        +9.0
+zt.hcc_larger_logs                 none
+zt.hcc_smaller_logs                DS-2, DS-3, DS-4, and FP
+zt.hcc_smaller_max                 25
+zt.hcc_smaller_min                 4
+zt.smaller_max                     18
+zt.smaller_min                     6
+zt.xz_larger_logs                  DS-3, DS-4, and FP
+zt.xz_larger_max                   14
+zt.xz_larger_min                   9
+zt.xz_smaller_logs                 DS-2
+zt.xz_smaller_max                  12
+zt.xz_smaller_min                  12

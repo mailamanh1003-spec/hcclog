@@ -10,8 +10,9 @@ xz pass follows. Restoring an archive gives back the input **byte for byte**, in
 invalid UTF-8, mixed line endings, and a truncated last line.
 
 On a 3.5 GB production log, version 3.1 reaches a compression ratio of 67.04 with its default
-settings. PPMd, the strongest of the general-purpose compressors we tested, reaches 47.93, and Zstandard and
-LZMA2 (the method of xz and 7-Zip) at the strongest settings that we ran on this log reach 33.54 and 30.93.
+settings. The strongest settings of other compressors that we ran on this log reach 65.48 (zpaq, in
+1.8 hours of processor time), 47.93 (PPMd), 33.54 (Zstandard), and 30.93
+(LZMA2, the method of xz and 7-Zip).
 
 ![Compression ratio against compression time on DS-1 and DS-3](paper/fig2_tradeoff.png)
 
@@ -98,11 +99,15 @@ hcclog.decompress_file("access.hcc", "restored.log")
 
 Compression ratio (input size / archive size) on six public logs. For each general-purpose compressor and for
 CLP the strongest setting that was run on the log is shown, and LogReducer with its default settings and with the
-smallest archive that we obtained from it; a dash means that the compressor was not run on the log. A dagger marks archives that
-do not restore the log byte for byte; a double dagger marks HCCLog archives written in 256 MiB pieces,
-because as one piece the log would need most of the memory of the measurement machine. Compressors
-that mix the predictions of many context models, such as zpaq, were not measured; they can give smaller archives,
-at a much lower speed.
+smallest archive that we obtained from it; a dash means that the compressor was not run on the log. A dagger marks
+archives that do not restore the log byte for byte; a double dagger marks HCCLog archives written in 256 MiB pieces,
+because as one piece the log would need most of the memory of the measurement machine.
+LogShrink, LogLite, and Denum were run on the four logs up to 205 MB and are shown with the setting that gives the
+smallest archive (for LogShrink the median of three training samples). zpaq is shown with its predefined methods. It was
+run on every log except DS-5, for which its result (section sign) is read from the archive in which this log is
+published. To compress DS-1, zpaq needs about 120 times the processor time of HCCLog, and to restore it about
+330 times. LogShrink trains on a random sample of the log, and whether its archive is exact depends on the sample: of ten samples, six gave an exact archive of FP
+and one of DS-2.
 
 | Compressor | DS-1 | DS-2 | DS-3 | DS-4 | DS-5 | FP |
 |---|---:|---:|---:|---:|---:|---:|
@@ -112,12 +117,16 @@ at a much lower speed.
 | Zstandard | 33.54 | 18.76 | 16.68 | 16.52 | 35.25 | 25.93 |
 | Brotli | 27.94 | 19.99 | 16.77 | 16.52 | 32.44 | 27.76 |
 | PPMd | 47.93 | 27.08 | 21.61 | 21.58 | 55.87 | 39.72 |
+| zpaq | 65.48 | **30.78** | 33.46 | 33.42 | 73.42§ | 53.14 |
 | CLP | 23.79 | 8.46 | 13.53 | 13.48 | 30.04 | 19.68 |
 | LogReducer, default | 28.90† | 16.48† | 17.15† | 16.74† | — | 27.68† |
 | LogReducer, smallest archive obtained | 28.93† | 16.56† | 20.82† | 18.82† | — | 27.89† |
+| LogShrink | — | 19.94† | 23.21† | 22.46† | — | 34.15 |
+| LogLite | — | 12.51 | 12.39 | 12.32† | — | 19.12 |
+| Denum | — | 20.81 | 24.89 | 23.91† | — | 40.59 |
 | HCCLog, default (Zstandard level 10) | 67.04 | 24.71 | 36.19 | 35.18 | 62.96‡ | 59.83 |
 | HCCLog, Zstandard level 19 | 77.07 | 26.92 | 40.04 | 38.50 | 74.24‡ | 65.64 |
-| HCCLog, xz preset 6 | **80.42** | **28.69** | **42.96** | **41.57** | **76.22**‡ | **70.78** |
+| HCCLog, xz preset 6 | **80.42** | 28.69 | **42.96** | **41.57** | **76.22**‡ | **70.78** |
 
 DS-1 is the access log of an online shop (3.5 GB, 10,365,152 lines), DS-2 the Elastic `apache_logs`
 sample (2.4 MB), DS-3 and DS-4 the NASA Kennedy Space Center traces of August and July 1995 (168 and 205 MB),
@@ -134,10 +143,15 @@ the figures are in [`paper/`](paper/).
 
 - HCCLog is pure Python. With the default settings parsing takes most of the compression time, and restoration
   needs several times the processor time of LZ-based formats.
-- The advantage needs enough data. On the 2.4 MB sample PPMd is better than the default configuration; only
-  the xz back-end exceeds it.
-- Without `--chunk-mb` the memory needed grows with the input: it is about half the size of the 3.5 GB log
-  and nearly the size of the log for the two NASA logs of about 200 MB. With it, memory is bounded and the archive
+- zpaq is better than the default configuration on DS-2 and DS-5, where its archives are 19.7% and 14.3%
+  smaller. On DS-2, a sample of 2.4 MB, it is better than HCCLog with every
+  back-end, and with a context model composed for logs it is better than the default configuration on each of the four
+  logs up to 205 MB. It needs many times the processor time of HCCLog (about 50 times on DS-2 and 120 times on DS-1). PPMd is better than the default configuration on DS-2.
+- Predicting one field from others is simple but not always the strongest way to use what they have in common: on
+  five of the six logs (of DS-5, on the first 3.5 GB) the archives are 3.5% to 4.6% larger than with the dependent fields stored together in merged
+  columns, in the best form for each log.
+- Without `--chunk-mb` the memory needed grows with the input: it is about half the size of the 3.5 GB log and,
+  for restoration, nearly the size of the two NASA logs of about 200 MB. With it, memory is bounded and the archive
   is larger, because every piece starts with empty dictionaries and prediction tables.
 - Only the three shapes above are parsed. Other formats are stored correctly but gain nothing over the final
   compressor alone.
@@ -162,8 +176,9 @@ RES=benchmarks/run/my_results bash benchmarks/run_all.sh     # the measurements,
 ```
 
 Sizes, ratios and fidelity outcomes do not depend on the machine; `env.json` in the results directory says on
-which machine the times and the memory were measured and whether they are final. Sizes do depend on the versions
-of the compression libraries. The numbers above were obtained with zstandard 0.25.0 (libzstd 1.5.7); with
+which machine the times and the memory were measured and whether they are final. (The sizes of three tools differ a
+little from run to run: LogReducer and LogShrink train on random samples of the log, and the archives of Denum contain
+the times of its files.) Sizes do depend on the versions of the compression libraries. The numbers above were obtained with zstandard 0.25.0 (libzstd 1.5.7); with
 zstandard 0.23.0 (libzstd 1.5.6) the default archives of DS-2, DS-3 and FP are 0.2% to 2.4% larger. Either
 version restores the archives of the other.
 
