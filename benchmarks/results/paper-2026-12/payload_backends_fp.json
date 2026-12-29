@@ -1,6 +1,6 @@
 {
  "tool": "3.1.0",
- "sevenzip": "/usr/bin/7z",
+ "sevenzip": "7-Zip 26.01 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-04-27",
  "logs": {
   "fp.log": {
    "in_size": 20617071,

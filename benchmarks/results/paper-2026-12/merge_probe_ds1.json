@@ -7,90 +7,146 @@
    "rows": [
     {
      "variant": "independent",
-     "payload": 844439962,
-     "bytes": 79617161,
-     "ratio": 43.991,
+     "payload": 844439960,
+     "bytes": 79619244,
+     "ratio": 43.99,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": 0.0
     },
     {
      "variant": "size: merged, strings",
-     "payload": 854577833,
-     "bytes": 69333127,
-     "ratio": 50.516,
+     "payload": 854577904,
+     "bytes": 69330329,
+     "ratio": 50.518,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -12.92
     },
     {
-     "variant": "size: merged, indices",
-     "payload": 805431262,
-     "bytes": 67810657,
-     "ratio": 51.65,
+     "variant": "size: merged, references",
+     "payload": 806942436,
+     "bytes": 65463929,
+     "ratio": 53.502,
      "checked_against_tool": false,
-     "vs_independent_pct": -14.83
+     "columns_decoded": false,
+     "vs_independent_pct": -17.78
     },
     {
      "variant": "size: predicted, request only",
-     "payload": 814718292,
-     "bytes": 66885109,
-     "ratio": 52.365,
+     "payload": 814718363,
+     "bytes": 66883125,
+     "ratio": 52.367,
      "checked_against_tool": false,
-     "vs_independent_pct": -15.99
+     "columns_decoded": false,
+     "vs_independent_pct": -16.0
+    },
+    {
+     "variant": "size: merged with the status, strings",
+     "payload": 850333773,
+     "bytes": 68558349,
+     "ratio": 51.087,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -13.89
+    },
+    {
+     "variant": "size: merged with the status, references",
+     "payload": 802406456,
+     "bytes": 64945787,
+     "ratio": 53.929,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -18.43
     },
     {
      "variant": "size: predicted",
-     "payload": 813615512,
-     "bytes": 66437953,
-     "ratio": 52.717,
+     "payload": 813615510,
+     "bytes": 66440019,
+     "ratio": 52.716,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -16.55
     },
     {
      "variant": "agent: merged, strings",
-     "payload": 832302960,
-     "bytes": 72108843,
-     "ratio": 48.572,
+     "payload": 832303031,
+     "bytes": 72106664,
+     "ratio": 48.573,
      "checked_against_tool": false,
-     "vs_independent_pct": -9.43
+     "columns_decoded": false,
+     "vs_independent_pct": -9.44
     },
     {
-     "variant": "agent: merged, indices",
-     "payload": 805470408,
-     "bytes": 71246415,
-     "ratio": 49.16,
+     "variant": "agent: merged, references",
+     "payload": 805470479,
+     "bytes": 70944849,
+     "ratio": 49.369,
      "checked_against_tool": false,
-     "vs_independent_pct": -10.51
+     "columns_decoded": false,
+     "vs_independent_pct": -10.89
     },
     {
      "variant": "agent: predicted",
-     "payload": 816511213,
-     "bytes": 71891099,
-     "ratio": 48.719,
+     "payload": 816511212,
+     "bytes": 71889716,
+     "ratio": 48.72,
      "checked_against_tool": false,
-     "vs_independent_pct": -9.7
+     "columns_decoded": false,
+     "vs_independent_pct": -9.71
+    },
+    {
+     "variant": "agent and referrer: merged, strings",
+     "payload": 900183930,
+     "bytes": 68773758,
+     "ratio": 50.927,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -13.62
+    },
+    {
+     "variant": "agent and referrer: merged, references",
+     "payload": 772664245,
+     "bytes": 65114156,
+     "ratio": 53.789,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -18.22
+    },
+    {
+     "variant": "agent and referrer: predicted",
+     "payload": 791866448,
+     "bytes": 65422512,
+     "ratio": 53.536,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -17.83
     },
     {
      "variant": "both merged, strings",
-     "payload": 842440904,
-     "bytes": 61817894,
-     "ratio": 56.657,
+     "payload": 842440975,
+     "bytes": 61816826,
+     "ratio": 56.658,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -22.36
     },
     {
-     "variant": "both merged, indices",
-     "payload": 766461781,
-     "bytes": 59442863,
-     "ratio": 58.921,
+     "variant": "both merged, references",
+     "payload": 767972955,
+     "bytes": 56791611,
+     "ratio": 61.672,
      "checked_against_tool": false,
-     "vs_independent_pct": -25.34
+     "columns_decoded": false,
+     "vs_independent_pct": -28.67
     },
     {
      "variant": "both predicted",
-     "payload": 785686763,
-     "bytes": 58712168,
-     "ratio": 59.654,
+     "payload": 785686762,
+     "bytes": 58710758,
+     "ratio": 59.656,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -26.26
     },
     {
@@ -99,7 +155,44 @@
      "bytes": 52243558,
      "ratio": 67.041,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -34.38
+    },
+    {
+     "variant": "default, implied flags left out",
+     "payload": 759598290,
+     "bytes": 51509753,
+     "ratio": 67.996,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -35.3
+    },
+    {
+     "variant": "best merging",
+     "payload": 730630741,
+     "bytes": 50437743,
+     "ratio": 69.441,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "made_of": [
+      "size: merged with the status, references",
+      "agent and referrer: merged, references"
+     ],
+     "vs_independent_pct": -36.65
+    },
+    {
+     "variant": "default, size merged",
+     "payload": 749832944,
+     "bytes": 50747712,
+     "ratio": 69.017,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "made_of": [
+      "size: merged with the status, references",
+      "agent: predicted",
+      "referrer: predicted"
+     ],
+     "vs_independent_pct": -36.26
     }
    ]
   }

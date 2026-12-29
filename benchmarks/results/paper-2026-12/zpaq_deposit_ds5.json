@@ -1,0 +1,30 @@
+{
+ "archive": "sis-log.zpaq",
+ "archive_bytes": 2995604801,
+ "archive_blocks": 3095,
+ "archive_fragments": 5838989,
+ "files_bytes": 207187586686,
+ "log": "ds5_sis_jul18.log",
+ "in_size": 12305443955,
+ "blocks": [
+  2912,
+  3095
+ ],
+ "fragments": 230090,
+ "fragments_compared": 230090,
+ "fragments_equal": 230090,
+ "largest_block": 67099644,
+ "models": [
+  {
+   "blocks": 184,
+   "components": 25,
+   "model": "ICM(20) ISSE(20,0) ICM(17) ISSE(20,2) CM(9,255) ICM(5) ISSE(11,5) ISSE(17,6) ISSE(20,7) ISSE(20,8) ISSE(20,9) ISSE(20,10) ISSE(20,11) MATCH(24,26) ICM(13) ISSE(19,14) ICM(13) ISSE(19,16) ICM(14) ISSE(20,18) MIX(8,0,20,24,255) MIX(16,0,21,24,255) MIX2(8,21,20,24,255) SSE(19,22,32,255) MIX2(0,23,22,24,255)"
+  }
+ ],
+ "data_blocks": 161136602,
+ "fragment_tables": 5541296,
+ "share_of_index": 920940,
+ "c_block": 104,
+ "size": 167598942,
+ "ratio": 73.422
+}

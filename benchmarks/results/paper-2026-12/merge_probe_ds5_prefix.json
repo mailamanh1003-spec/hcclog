@@ -2,95 +2,151 @@
  "tool": "3.1.0",
  "zstd_level": 10,
  "logs": {
-  "ds5_prefix.log": {
+  "ds5_sis_jul18.log": {
    "in_size": 3500000025,
    "rows": [
     {
      "variant": "independent",
-     "payload": 739696505,
-     "bytes": 77769232,
-     "ratio": 45.005,
+     "payload": 739696503,
+     "bytes": 77767645,
+     "ratio": 45.006,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": 0.0
     },
     {
      "variant": "size: merged, strings",
-     "payload": 747942332,
-     "bytes": 72190355,
-     "ratio": 48.483,
+     "payload": 747942403,
+     "bytes": 72193157,
+     "ratio": 48.481,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -7.17
     },
     {
-     "variant": "size: merged, indices",
-     "payload": 716778493,
-     "bytes": 74123381,
-     "ratio": 47.219,
+     "variant": "size: merged, references",
+     "payload": 718007104,
+     "bytes": 70304339,
+     "ratio": 49.784,
      "checked_against_tool": false,
-     "vs_independent_pct": -4.69
+     "columns_decoded": false,
+     "vs_independent_pct": -9.6
     },
     {
      "variant": "size: predicted, request only",
-     "payload": 734418097,
-     "bytes": 75216680,
-     "ratio": 46.532,
+     "payload": 734418168,
+     "bytes": 75214321,
+     "ratio": 46.534,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -3.28
     },
     {
-     "variant": "size: predicted",
-     "payload": 721780849,
-     "bytes": 71434270,
-     "ratio": 48.996,
+     "variant": "size: merged with the status, strings",
+     "payload": 745420983,
+     "bytes": 70705679,
+     "ratio": 49.501,
      "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -9.08
+    },
+    {
+     "variant": "size: merged with the status, references",
+     "payload": 715405596,
+     "bytes": 69123446,
+     "ratio": 50.634,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -11.12
+    },
+    {
+     "variant": "size: predicted",
+     "payload": 721780847,
+     "bytes": 71432675,
+     "ratio": 48.997,
+     "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -8.15
     },
     {
      "variant": "agent: merged, strings",
-     "payload": 705849980,
-     "bytes": 71796068,
-     "ratio": 48.749,
+     "payload": 705850051,
+     "bytes": 71795299,
+     "ratio": 48.75,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -7.68
     },
     {
-     "variant": "agent: merged, indices",
-     "payload": 696911355,
-     "bytes": 71578220,
-     "ratio": 48.898,
+     "variant": "agent: merged, references",
+     "payload": 696911426,
+     "bytes": 71493972,
+     "ratio": 48.955,
      "checked_against_tool": false,
-     "vs_independent_pct": -7.96
+     "columns_decoded": false,
+     "vs_independent_pct": -8.07
     },
     {
      "variant": "agent: predicted",
-     "payload": 708240176,
-     "bytes": 71894448,
+     "payload": 708240175,
+     "bytes": 71894527,
      "ratio": 48.682,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -7.55
     },
     {
-     "variant": "both merged, strings",
-     "payload": 714095880,
-     "bytes": 66223424,
-     "ratio": 52.851,
+     "variant": "agent and referrer: merged, strings",
+     "payload": 760219927,
+     "bytes": 67974035,
+     "ratio": 51.49,
      "checked_against_tool": false,
-     "vs_independent_pct": -14.85
+     "columns_decoded": false,
+     "vs_independent_pct": -12.59
     },
     {
-     "variant": "both merged, indices",
-     "payload": 673993416,
-     "bytes": 67932091,
-     "ratio": 51.522,
+     "variant": "agent and referrer: merged, references",
+     "payload": 664639144,
+     "bytes": 66883100,
+     "ratio": 52.33,
      "checked_against_tool": false,
-     "vs_independent_pct": -12.65
+     "columns_decoded": false,
+     "vs_independent_pct": -14.0
+    },
+    {
+     "variant": "agent and referrer: predicted",
+     "payload": 682875435,
+     "bytes": 67243377,
+     "ratio": 52.05,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -13.53
+    },
+    {
+     "variant": "both merged, strings",
+     "payload": 714095951,
+     "bytes": 66223264,
+     "ratio": 52.852,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -14.84
+    },
+    {
+     "variant": "both merged, references",
+     "payload": 675222027,
+     "bytes": 64029915,
+     "ratio": 54.662,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -17.67
     },
     {
      "variant": "both predicted",
-     "payload": 690324520,
-     "bytes": 65559020,
+     "payload": 690324519,
+     "bytes": 65559055,
      "ratio": 53.387,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -15.7
     },
     {
@@ -99,7 +155,44 @@
      "bytes": 60908187,
      "ratio": 57.464,
      "checked_against_tool": false,
+     "columns_decoded": false,
      "vs_independent_pct": -21.68
+    },
+    {
+     "variant": "default, implied flags left out",
+     "payload": 663074302,
+     "bytes": 60041537,
+     "ratio": 58.293,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "vs_independent_pct": -22.79
+    },
+    {
+     "variant": "best merging",
+     "payload": 640348237,
+     "bytes": 58233438,
+     "ratio": 60.103,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "made_of": [
+      "size: merged with the status, references",
+      "agent and referrer: merged, references"
+     ],
+     "vs_independent_pct": -25.12
+    },
+    {
+     "variant": "default, size merged",
+     "payload": 658584528,
+     "bytes": 58599876,
+     "ratio": 59.727,
+     "checked_against_tool": false,
+     "columns_decoded": false,
+     "made_of": [
+      "size: merged with the status, references",
+      "agent: predicted",
+      "referrer: predicted"
+     ],
+     "vs_independent_pct": -24.65
     }
    ]
   }

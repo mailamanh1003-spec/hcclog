@@ -1,0 +1,54 @@
+{
+ "tool": "3.1.0",
+ "logs": {
+  "ds2_apache_logs.txt": {
+   "in_size": 2370789,
+   "payload_size": 582803,
+   "rows": [
+    {
+     "backend": "zpaq 5:f10",
+     "payload_bytes": 69550,
+     "payload_bpc": 0.2347,
+     "payload_cpu_s": 0.746
+    }
+   ]
+  },
+  "fp.log": {
+   "in_size": 20617071,
+   "payload_size": 4136510,
+   "rows": [
+    {
+     "backend": "zpaq 5:f10",
+     "payload_bytes": 238078,
+     "payload_bpc": 0.0924,
+     "payload_cpu_s": 4.227
+    }
+   ]
+  },
+  "ds3_nasa_aug95.log": {
+   "in_size": 167813770,
+   "payload_size": 37678029,
+   "rows": [
+    {
+     "backend": "zpaq 5:f10",
+     "payload_bytes": 3426171,
+     "payload_bpc": 0.1633,
+     "payload_cpu_s": 31.866
+    }
+   ]
+  },
+  "ds4_nasa_jul95.log": {
+   "in_size": 205242368,
+   "payload_size": 45494220,
+   "rows": [
+    {
+     "backend": "zpaq 5:f10",
+     "payload_bytes": 4349650,
+     "payload_bpc": 0.1695,
+     "payload_cpu_s": 37.617
+    }
+   ]
+  }
+ },
+ "zpaq": "zpaq 7.15"
+}

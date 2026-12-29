@@ -739,7 +739,7 @@
     "line broken at its carriage returns": 45
    },
    "diff_examples": {
-    "blanks at the ends of the line removed + line broken at its carriage returns": "line 120: ... \"-\" \"Mozilla/5.0 (compatible; \\rEzooms/1.0; help@moz.com)\"\\n restored as ... \"-\" \"Mozilla/5.0 (compatible;\\n",
+    "blanks at the ends of the line removed + line broken at its carriage returns": "line 120: ... \"-\" \"Mozilla/5.0 (compatible; \\rEzooms/1.0; ...)\"\\n restored as ... \"-\" \"Mozilla/5.0 (compatible;\\n",
     "line broken at its carriage returns": "line 40: ...10:05:46 +0000] \"GET /blog/tag\\rs/release HTTP/1.1\" 200 40693... restored as ...10:05:46 +0000] \"GET /blog/tag\\n"
    },
    "diff_lines": 50,
