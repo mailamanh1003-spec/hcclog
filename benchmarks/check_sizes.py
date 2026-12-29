@@ -11,21 +11,22 @@ measured with. A line of a result file is compared if its dataset and job are in
 measured with the same version of everything its size depends on:
 
   gzip    zlib           bzip2   libbzip2         xz      liblzma          zstd    libzstd
-  brotli  the Brotli library     ppmd    pyppmd   7z      the 7-Zip program
+  brotli  the Brotli library     ppmd    pyppmd   7z      the 7-Zip program       zpaq    the zpaq program
   hcclog3 hcclog.py (the first 16 digits of the SHA-256 of the file) and libzstd, or liblzma for the xz back-end. Two
           versions were measured (results/paper-2026-12/README.md), and the hcclog.py of this repository is always
           compared, since it has to write the same archives.
 
 The versions are those of the "meta" line that precedes the line in its file (a file may hold several, one per
-start of a script; any number of files can be given) and, for 7-Zip, the banner recorded in the line itself.
+start of a script; any number of files can be given) and, for 7-Zip and zpaq, the one recorded in the line itself.
 A line measured with another version is listed as such and not counted: its size may differ legitimately. So is a
 line whose versions are not recorded, "?" in the list: the HCCLog rows of logtools.py. A dataset is the published
 file only if its SHA-256 is the one in the table; other inputs are not compared.
 
-Two parts of a job name do not change the archive and are ignored in the comparison: the number of worker
+Three parts of a job name do not change the size and are ignored in the comparison: the number of worker
 threads of zstd (T4, T12; with worker threads the file differs from the single-thread one, but not with their
-number) and the number of processes of HCCLog in pieces (/j1, /j4). The thread count of 7-Zip does change the
-archive and stays part of the name.
+number), the number of processes of HCCLog in pieces (/j1, /j4), and the number of threads of zpaq (:mt4), which
+always cuts the log into blocks of the same size. The thread count of 7-Zip does change the archive and stays part
+of the name.
 
 Also reported, for the compressors of this table: repetitions of one configuration, measured with the same
 versions, that differ in size, and lines whose restored file was not identical to the input.
@@ -40,7 +41,7 @@ import hashlib, json, os, re, sys
 # ---- written by: check_sizes.py --make benchmarks/results/paper-2026-12/sweep_*.jsonl ----
 VERSIONS = {
     '7z': ['26.01'], 'brotli': ['1.2.1'], 'hcclog3': ['f992eb46c6ed7d90', '6d6c55d078fc32f0'], 'libbz2': ['1.0.8'],
-    'liblzma': ['5.8.3'], 'libzstd': ['1.5.7'], 'pyppmd': ['1.3.1'], 'zlib': ['1.3.2'],
+    'liblzma': ['5.8.3'], 'libzstd': ['1.5.7'], 'pyppmd': ['1.3.1'], 'zlib': ['1.3.2'], 'zpaq': ['7.15'],
 }
 SHA256 = {
     'ds1_kaggle': '552fedf1865952f600d72675d88000c63162d63f080e52f667282bb689d75112',
@@ -58,9 +59,9 @@ EXPECT = {
         'hcclog3=cli': 52243571, 'hcclog3=cli/c1024/j*': 55734760, 'hcclog3=cli/c256/j*': 61185669,
         'hcclog3=cli/c64/j*': 69415879, 'hcclog3=xz:6': 43554385, 'hcclog3=zstd:19': 45446085,
         'hcclog3=zstd:3': 61121101, 'xz=0': 201933344, 'xz=3': 140773528, 'xz=6': 120946416, 'xz=9': 113581428,
-        'zstd=1': 210709670, 'zstd=10': 136935991, 'zstd=10T*': 137545509, 'zstd=15': 128299427,
-        'zstd=19': 113438827, 'zstd=19L27': 104411705, 'zstd=19T*': 113513697, 'zstd=3': 190710413,
-        'zstd=6': 156647761,
+        'zpaq=58:f10': 53487121, 'zpaq=5:f10': 58070619, 'zstd=1': 210709670, 'zstd=10': 136935991,
+        'zstd=10T*': 137545509, 'zstd=15': 128299427, 'zstd=19': 113438827, 'zstd=19L27': 104411705,
+        'zstd=19T*': 113513697, 'zstd=3': 190710413, 'zstd=6': 156647761,
     },
     'ds2_apache': {
         '7z=lzma2:9': 130499, '7z=lzma2:9:mt4': 130499, '7z=ppmd:32:1024': 87540, '7z=ppmd:32:4096': 87540,
@@ -68,8 +69,9 @@ EXPECT = {
         'bzip2=1': 227442, 'bzip2=9': 129196, 'gzip=1': 310129, 'gzip=6': 236956, 'gzip=9': 224654,
         'hcclog3=cli': 95930, 'hcclog3=xz:6': 82621, 'hcclog3=zstd:19': 88064, 'hcclog3=zstd:3': 106176,
         'ppmd=H:8:256': 98697, 'xz=0': 186092, 'xz=3': 144008, 'xz=6': 130292, 'xz=9': 130292, 'xz=9e': 118072,
-        'zstd=1': 204860, 'zstd=10': 146136, 'zstd=10T*': 146146, 'zstd=15': 137120, 'zstd=19': 126798,
-        'zstd=19L27': 126797, 'zstd=19T*': 126829, 'zstd=22L31': 126375, 'zstd=3': 194874, 'zstd=6': 159671,
+        'zpaq=3': 106149, 'zpaq=4': 88092, 'zpaq=5': 78102, 'zpaq=5:f10': 77016, 'zstd=1': 204860,
+        'zstd=10': 146136, 'zstd=10T*': 146146, 'zstd=15': 137120, 'zstd=19': 126798, 'zstd=19L27': 126797,
+        'zstd=19T*': 126829, 'zstd=22L31': 126375, 'zstd=3': 194874, 'zstd=6': 159671,
     },
     'ds3_nasa_aug95': {
         '7z=lzma2:9': 11032356, '7z=lzma2:9:mt4': 11032406, '7z=ppmd:32:1024': 7763787, '7z=ppmd:32:4096': 7958597,
@@ -82,13 +84,13 @@ EXPECT = {
         'gzip=6': 16648772, 'gzip=7': 16264591, 'gzip=8': 15706335, 'gzip=9': 15691963, 'hcclog3=cli': 4637242,
         'hcclog3=xz:6': 3906689, 'hcclog3=zstd:19': 4190795, 'hcclog3=zstd:3': 5020557, 'ppmd=H:8:256': 8243772,
         'xz=0': 16132496, 'xz=1': 14405028, 'xz=2': 13339004, 'xz=3': 12781620, 'xz=4': 14261712, 'xz=5': 12201688,
-        'xz=6': 10899132, 'xz=7': 10916844, 'xz=8': 10949028, 'xz=9': 10994448, 'xz=9e': 9610144,
-        'zstd=1': 18041778, 'zstd=10': 12955879, 'zstd=10T*': 12971861, 'zstd=11': 12586160, 'zstd=12': 12580534,
-        'zstd=13': 12101922, 'zstd=14': 11829404, 'zstd=15': 11712815, 'zstd=16': 11580995, 'zstd=17': 11175529,
-        'zstd=18': 11202055, 'zstd=19': 10379252, 'zstd=19L27': 10203223, 'zstd=19T*': 10375270, 'zstd=2': 18155016,
-        'zstd=20': 10189989, 'zstd=21': 10115045, 'zstd=22': 10060098, 'zstd=22L31': 10059968, 'zstd=3': 17120921,
-        'zstd=4': 17118747, 'zstd=5': 15193425, 'zstd=6': 14310011, 'zstd=7': 13803812, 'zstd=8': 13532509,
-        'zstd=9': 13421249,
+        'xz=6': 10899132, 'xz=7': 10916844, 'xz=8': 10949028, 'xz=9': 10994448, 'xz=9e': 9610144, 'zpaq=3': 7894091,
+        'zpaq=4': 6385741, 'zpaq=5': 5235194, 'zpaq=58:f10': 5015031, 'zpaq=5:f10': 5125135, 'zstd=1': 18041778,
+        'zstd=10': 12955879, 'zstd=10T*': 12971861, 'zstd=11': 12586160, 'zstd=12': 12580534, 'zstd=13': 12101922,
+        'zstd=14': 11829404, 'zstd=15': 11712815, 'zstd=16': 11580995, 'zstd=17': 11175529, 'zstd=18': 11202055,
+        'zstd=19': 10379252, 'zstd=19L27': 10203223, 'zstd=19T*': 10375270, 'zstd=2': 18155016, 'zstd=20': 10189989,
+        'zstd=21': 10115045, 'zstd=22': 10060098, 'zstd=22L31': 10059968, 'zstd=3': 17120921, 'zstd=4': 17118747,
+        'zstd=5': 15193425, 'zstd=6': 14310011, 'zstd=7': 13803812, 'zstd=8': 13532509, 'zstd=9': 13421249,
     },
     'ds4_nasa_jul95': {
         '7z=lzma2:9': 13669123, '7z=lzma2:9:mt4': 13669158, '7z=ppmd:32:1024': 9512277, '7z=ppmd:32:4096': 9753079,
@@ -96,9 +98,10 @@ EXPECT = {
         'brotli=9': 14553243, 'bzip2=1': 17144370, 'bzip2=9': 11960479, 'gzip=1': 29129230, 'gzip=6': 20695672,
         'gzip=9': 19545044, 'hcclog3=cli': 5833608, 'hcclog3=xz:6': 4937217, 'hcclog3=zstd:19': 5330806,
         'hcclog3=zstd:3': 6259963, 'ppmd=H:8:256': 9982257, 'xz=0': 20077904, 'xz=3': 15831200, 'xz=6': 13457996,
-        'xz=9': 13599780, 'xz=9e': 11930420, 'zstd=1': 22349598, 'zstd=10': 16051966, 'zstd=10T*': 16071494,
-        'zstd=15': 14439339, 'zstd=19': 12835056, 'zstd=19L27': 12606376, 'zstd=19T*': 12836486,
-        'zstd=22L31': 12426420, 'zstd=3': 21168253, 'zstd=6': 17790143,
+        'xz=9': 13599780, 'xz=9e': 11930420, 'zpaq=3': 9661063, 'zpaq=4': 7790131, 'zpaq=5': 6365142,
+        'zpaq=58:f10': 6142101, 'zpaq=5:f10': 6294170, 'zstd=1': 22349598, 'zstd=10': 16051966,
+        'zstd=10T*': 16071494, 'zstd=15': 14439339, 'zstd=19': 12835056, 'zstd=19L27': 12606376,
+        'zstd=19T*': 12836486, 'zstd=22L31': 12426420, 'zstd=3': 21168253, 'zstd=6': 17790143,
     },
     'ds5_sis_jul18': {
         '7z=lzma2:9:mt4': 368543921, '7z=ppmd:32:4096': 220250246, 'brotli=9': 379270994, 'bzip2=9': 447097738,
@@ -112,14 +115,15 @@ EXPECT = {
         'bzip2=1': 1164586, 'bzip2=9': 723481, 'gzip=1': 1937293, 'gzip=6': 1449422, 'gzip=9': 1333077,
         'hcclog3=cli': 344575, 'hcclog3=xz:6': 291281, 'hcclog3=zstd:19': 314115, 'hcclog3=zstd:3': 403158,
         'ppmd=H:8:256': 611454, 'xz=0': 1209696, 'xz=3': 979216, 'xz=6': 842028, 'xz=9': 839212, 'xz=9e': 709056,
-        'zstd=1': 1384799, 'zstd=10': 1002977, 'zstd=10T*': 1004240, 'zstd=15': 921563, 'zstd=19': 802317,
-        'zstd=19L27': 796796, 'zstd=19T*': 802330, 'zstd=22L31': 794990, 'zstd=3': 1360245, 'zstd=6': 1075517,
+        'zpaq=3': 560747, 'zpaq=4': 457131, 'zpaq=5': 393789, 'zpaq=5:f10': 387954, 'zstd=1': 1384799,
+        'zstd=10': 1002977, 'zstd=10T*': 1004240, 'zstd=15': 921563, 'zstd=19': 802317, 'zstd=19L27': 796796,
+        'zstd=19T*': 802330, 'zstd=22L31': 794990, 'zstd=3': 1360245, 'zstd=6': 1075517,
     },
 }
 # ---- end of the generated part ----
 
 DEPENDS = {'gzip': ('zlib',), 'bzip2': ('libbz2',), 'xz': ('liblzma',), 'zstd': ('libzstd',), 'brotli': ('brotli',),
-           'ppmd': ('pyppmd',), '7z': ('7z',)}
+           'ppmd': ('pyppmd',), '7z': ('7z',), 'zpaq': ('zpaq',)}
 
 
 def depends(codec, param):
@@ -146,6 +150,8 @@ def norm(codec, param):
         param = re.sub(r'T\d+$', 'T*', param)
     elif codec == 'hcclog3':
         param = re.sub(r'/j\d+$', '/j*', param)
+    elif codec == 'zpaq':
+        param = re.sub(r':mt\d+$', '', param)
     return '%s=%s' % (codec, param)
 
 
@@ -160,6 +166,7 @@ def versions_of(meta, row):
     tools = meta.get('tools') or {}
     v = {k: meta.get(k) for k in ('zlib', 'libbz2', 'liblzma', 'libzstd', 'brotli', 'pyppmd')}
     v['7z'] = seven(row.get('sevenzip') or tools.get('7z'))
+    v['zpaq'] = (row.get('zpaq') or tools.get('zpaq') or '').replace('zpaq ', '') or None
     v['hcclog3'] = (tools['hcclog3'].get('sha256') or '')[:16] or None if isinstance(tools.get('hcclog3'), dict) else None
     return v
 

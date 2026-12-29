@@ -85,6 +85,14 @@ additions, and then stops with an error instead of restoring it. The command lin
   of verbatim lines (`verbatim_probe.py`) and the growth of time and memory with the log (`scaling.py`). Two logs
   were added: DS-5 (12.3 GB) and FP, the log file of the Maximum Compression benchmark (`fp_original.py` compares the
   copy that is measured with the original).
+- Three more log compressors, LogShrink, LogLite, and Denum, run on the four logs up to 205 MB (`newer_tools.py`; the
+  modules in `newer/` name every correction that a tool needed before it ran), and the archiver zpaq, whose strongest
+  method mixes the predictions of many context models, on every log except DS-5 (`zpaqcli.py`) and behind the transform of
+  HCCLog on the logs up to 205 MB (`payload_backends.py`). What zpaq makes of DS-5 is read from the archive in which that
+  log is published (`zpaq_deposit.py`). `similar_lines.py` counts how often a line resembles one of the last lines of
+  its length, on which LogLite relies.
+- `merge_probe.py` compares prediction with merged columns that hold the same fields, in two forms, and can repeat the
+  comparison under random orders of the columns; `merge_backends.py` repeats it with xz.
 - The measurements of v3.1.0 are in `benchmarks/results/paper-2026-12/`. Those of v3.0.0 stay in
   `benchmarks/results/paper-2026-11/`; the scripts that belong to them are under the tag `v3.0.0`.
 - `README.md` is generated from `paper/readme_template.md`, so that its numbers are those of the article.

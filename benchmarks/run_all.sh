@@ -27,17 +27,21 @@
 #   the other experiments of the article, each only if its script exists and its result does not:
 #              logtools.py                        logtools_<log>.jsonl (CLP, REPS repetitions; LogReducer with
 #                                                 three training samples and one other setting; HCCLog)
+#              newer_tools.py                     logtools_<log>_newer.jsonl (LogShrink, LogLite, Denum; only on
+#                                                 logs of the tiers all, standard and smoke)
 #              fidelity.py                        fidelity.json, fidelity.txt
 #              field_stats.py                     field_stats.json, field_stats.txt
 #              merge_probe.py                     merge_probe_<log>.json
-#              payload_backends.py                payload_backends_fp.json
+#              payload_backends.py                payload_backends_fp.json, payload_backends_zpaq.json (zpaq behind
+#                                                 HCCLog's transform, on the logs of the tiers all and standard)
 #              verbatim_probe.py                  verbatim.json
+#              similar_lines.py                   similar_lines.json (the logs that newer_tools.py runs on)
 #              ../paper/composition.py            composition_<log>.json
 #   summary    sweep_all.csv, summary_sweep.txt, summary_ablation.txt, check_sizes.txt
 #
 # Every measurement is one call of a script for one job, with all repetitions of that job, so a finished job
 # is never repeated and an interrupted one is continued or measured again. What a job is and how it is timed: see
-# bench.py. The experiments after logtools.py are one call each and start from their beginning if interrupted.
+# bench.py. The experiments after newer_tools.py are one call each and start from their beginning if interrupted.
 # Ctrl-C ends the running job at once. A signal that only the script itself receives (kill <its process id>)
 # takes effect when the running job has ended.
 #
@@ -46,12 +50,15 @@
 #                     benchmarks/run/smoke_results). Nothing is left behind outside RES and TMP.
 #   DATA=dir          the logs, named as download_datasets.sh names them (default: benchmarks/data)
 #   TMP=dir           scratch for archives and restored copies: a real disk, not a RAM disk such as /tmp on
-#                     many systems, and for LogReducer a path without spaces (default: benchmarks/run/tmp_campaign)
+#                     many systems, and for LogReducer and LogShrink a path of unaccented letters, digits and
+#                     _ . / + - only (default: benchmarks/run/tmp_campaign)
 #   VENV=dir          where "setup" creates the interpreter (default: benchmarks/run/venv)
 #   PYTHON=path       the interpreter (default: VENV/bin/python if it exists, else python3)
 #   SEVENZIP=name     the 7-Zip program (default: the first of 7z, 7zz and 7za on the PATH)
+#   ZPAQ=path         the zpaq program (default: zpaq on the PATH, else run/tools/zpaq, which
+#                     "bash benchmarks/download_datasets.sh zpaq" builds)
 #   REPS=3            repetitions of every configuration
-#   REPS_SMALL=5      the same for logs under 50 MB, whose runs last seconds
+#   REPS_SMALL=5      the same for logs under 50 MB, whose runs are short
 #   REPS_SLOW=1       the same for a configuration whose first run, compression plus restoration, took
 #   SLOW_S=600        more than this many seconds. bench.py applies the rule and writes the number of
 #                     repetitions it results in into every row ("planned").
@@ -65,10 +72,12 @@
 #   LOCK=file         every measurement on a log of the tiers "large" and "huge" is started as
 #   LOCK_SMALL=file   "flock LOCK <command>", job by job; likewise with LOCK_SMALL on the other logs. For
 #                     machines on which somebody else measures with the same lock files. Unset: no lock.
-#                     (logtools.py takes the lock itself, and fidelity.py takes LOCK for its runs of LogReducer.)
+#                     (logtools.py and newer_tools.py take the lock themselves, and fidelity.py takes LOCK for its
+#                     runs of LogReducer.)
 #   SMOKE=1           a test of this script: the whole chain on DS-2 and FP with one repetition, in minutes
-#   FULL=1            also run the three slowest settings (zstd 22 with a long window, xz 9e, brotli 11) on
-#                     the large logs, where each of them takes hours
+#   FULL=1            also run three more slow settings (zstd 22 with a long window, xz 9e, brotli 11) on the
+#                     large logs, where they take about an hour each; on the smaller logs, where they are always
+#                     run, they save up to 16 percent
 #   DATASETS="..."    the table of logs, see below;  EXTRA_DATASETS="..."  lines added to it
 #   EXTRA_JOBS=a,b    jobs added to the sweep of every log except the huge ones, e.g. hcclog=cli (release 2.0.1)
 #   OPTIONAL=0        leave out the other experiments;  TESTS=0  leave out the test suite
@@ -79,7 +88,7 @@
 #
 # The table of logs: one line per log,  <name> <file in DATA> <tier> [<bytes> <SHA-256>]
 #   tier all        every level of every compressor and the strongest settings
-#   tier standard   a selection of levels, the strongest settings, and the three slowest settings
+#   tier standard   a selection of levels, the strongest settings, and three more slow settings
 #   tier large      the selection and the strongest settings; HCCLog also in pieces; scaling. The rows of the
 #                   other compressors go to sweep_<log>_gp.jsonl, those of HCCLog to sweep_<log>.jsonl.
 #   tier huge       a short list, HCCLog in pieces only, REPS_HUGE repetitions; no ablation, no other
@@ -88,7 +97,7 @@
 #
 # Afterwards:   python3 paper/derive_numbers.py RES paper/tables.json --text paper/tables.txt
 #               python3 paper/make_figures.py   RES paper
-# Needs bash 4, Python 3.8 or later with zstandard (brotli, pyppmd, numpy and a 7-Zip program for the jobs and
+# Needs bash 4, Python 3.8 or later with zstandard (brotli, pyppmd, numpy, 7-Zip and zpaq for the jobs and
 # experiments that use them: what is missing is left out and named), and flock if a lock is used. Linux.
 set -u
 
@@ -152,6 +161,8 @@ have() { "$PY" -c "import $1" 2> /dev/null && echo 1 || echo 0; }
 HAVE_BROTLI=$(have brotli); HAVE_PPMD=$(have pyppmd); HAVE_NUMPY=$(have numpy)
 PPMD_MAX="$("$PY" -B "$HERE/sevenzip.py" --largest-ppmd 2> /dev/null)" || PPMD_MAX=""     # empty: no 7-Zip program
 case "$PPMD_MAX" in ppmd:*:*) ;; *) PPMD_MAX="" ;; esac
+HAVE_ZPAQ=$("$PY" -B "$HERE/zpaqcli.py" --program > /dev/null 2>&1 && echo 1 || echo 0)
+NEWER="$("$PY" -B "$HERE/newer_tools.py" --default-jobs 2> /dev/null)" || NEWER=""      # LogShrink, LogLite, Denum
 if { [ -n "$LOCK" ] || [ -n "$LOCK_SMALL" ]; } && ! command -v flock > /dev/null; then
   echo "run_all.sh: LOCK is set but the program flock (util-linux) is not installed" >&2; exit 2
 fi
@@ -170,8 +181,9 @@ conf() {          # conf NAME DEFAULT: the environment, else what the directory 
   v="$(recorded "$1")"
   printf -v "$1" '%s' "${v:-$2}"
 }
-if [ "$SMOKE" = 1 ]; then conf REPS 1; conf REPS_SMALL 1; else conf REPS 3; conf REPS_SMALL 5; fi
-conf REPS_SLOW 1; conf SLOW_S 600; conf REPS_HUGE 1; conf REPS_ABLATION 3; conf REPS_SCALING 3
+if [ "$SMOKE" = 1 ]; then conf REPS 1; conf REPS_SMALL 1; conf REPS_ABLATION 1; conf REPS_SCALING 1
+else conf REPS 3; conf REPS_SMALL 5; conf REPS_ABLATION 3; conf REPS_SCALING 3; fi
+conf REPS_SLOW 1; conf SLOW_S 600; conf REPS_HUGE 1
 conf THREADS "$(nproc 2> /dev/null || getconf _NPROCESSORS_ONLN 2> /dev/null || echo 1)"
 for v in REPS REPS_SMALL REPS_SLOW SLOW_S REPS_HUGE REPS_ABLATION REPS_SCALING THREADS; do
   case "${!v}" in ''|*[!0-9]*|0) echo "run_all.sh: $v must be a positive whole number, not '${!v}'" >&2; exit 2 ;; esac
@@ -209,22 +221,31 @@ ${EXTRA_DATASETS:-}"
 levels() { local out="" i; for ((i = $2; i <= $3; i++)); do out+="${out:+,}$1=$i"; done; printf '%s' "$out"; }
 HCC="hcclog3=cli,hcclog3=zstd:3,hcclog3=zstd:19,hcclog3=xz:6"
 SELECTION="zstd=1,zstd=3,zstd=6,zstd=10,gzip=1,gzip=6,gzip=9,brotli=1,brotli=5,brotli=9,xz=0,xz=3,xz=6,bzip2=1,bzip2=9,zstd=15,7z=ppmd:8:256,7z=ppmd:32:1024,xz=9,zstd=19,zstd=19L27"
-SLOWEST="xz=9e,zstd=22L31,brotli=11"
+SLOW="xz=9e,zstd=22L31,brotli=11"
 BIGPPMD="7z=${PPMD_MAX:-ppmd:32:4096}"                 # the largest PPMd model the installed 7-Zip accepts
 THREADED="zstd=10T$THREADS,zstd=19T$THREADS"
+ZPAQS="zpaq=3,zpaq=4,zpaq=5,zpaq=5:f10"                # f10: fragments of 1 MiB instead of 64 KiB, see zpaqcli.py
 LZMA="7z=lzma2:9,7z=lzma2:9:mt$THREADS"
 
-sweep_jobs() {    # the sweep of a tier
-  case "$1" in
-    standard|smoke) printf '%s' "$HCC,$SELECTION,ppmd=H:8:256,$BIGPPMD,$LZMA,$THREADED,$SLOWEST" ;;
+zpaq_mt() {       # zpaq_mt <MiB of a block>: ":mt<t>" for as many threads as cores and memory allow
+  local n=$(( ((MEM_MIB - 1500) / (12 * $1 + 230) + 1) / 2 ))        # 1.5 GB for the system; t threads: up to 2t-1 blocks
+  [ "$n" -gt "$THREADS" ] && n=$THREADS
+  [ "$n" -gt 1 ] && printf ':mt%s' "$n"
+}
+bytes_of() { stat -c %s "$DATA/${FILE[$1]}" 2> /dev/null || echo "${BYTES[$1]:-0}"; }       # size of a log
+sweep_jobs() {    # sweep_jobs <log>: the jobs of its sweep, by its tier
+  local tier=${TIER[$1]}
+  case "$tier" in
+    standard|smoke) printf '%s' "$HCC,$SELECTION,ppmd=H:8:256,$BIGPPMD,$LZMA,$THREADED,$SLOW,$ZPAQS" ;;
     all)   printf '%s' "$HCC,$(levels gzip 1 9),$(levels bzip2 1 9),$(levels xz 0 9),$(levels zstd 1 22),$(levels brotli 0 11)"
-           printf '%s' ",ppmd=H:8:256,7z=ppmd:8:256,7z=ppmd:32:1024,$BIGPPMD,$LZMA,$THREADED,zstd=19L27,zstd=22L31,xz=9e" ;;
-    large) printf '%s' "$HCC,$SELECTION,$THREADED,7z=lzma2:9:mt$THREADS,$BIGPPMD"
-           [ "$FULL" = 1 ] && printf '%s' ",$SLOWEST" ;;
+           printf '%s' ",ppmd=H:8:256,7z=ppmd:8:256,7z=ppmd:32:1024,$BIGPPMD,$LZMA,$THREADED,zstd=19L27,zstd=22L31,xz=9e,$ZPAQS" ;;
+    large) printf '%s' "$HCC,$SELECTION,$THREADED,7z=lzma2:9:mt$THREADS,$BIGPPMD,zpaq=5:f10$(zpaq_mt 64),zpaq=58:f10$(zpaq_mt 256)"
+           [ "$FULL" = 1 ] && printf '%s' ",$SLOW" ;;
     huge)  printf '%s' "hcclog3=cli/c$CHUNK/j$THREADS,hcclog3=zstd:19/c$CHUNK/j$THREADS,hcclog3=xz:6/c$CHUNK/j$THREADS"
            printf '%s' ",hcclog3=cli/c1024/j2,hcclog3=cli/c64/j$THREADS,zstd=3,zstd=10,gzip=6,bzip2=9,brotli=9,zstd=19T$THREADS,$BIGPPMD,7z=lzma2:9:mt$THREADS" ;;
   esac
-  [ -n "${EXTRA_JOBS:-}" ] && [ "$1" != huge ] && printf ',%s' "$EXTRA_JOBS"
+  case "$tier" in standard|smoke|all) [ "$(bytes_of "$1")" -gt 67108864 ] && printf ',zpaq=58:f10' ;; esac      # more than one block
+  [ -n "${EXTRA_JOBS:-}" ] && [ "$tier" != huge ] && printf ',%s' "$EXTRA_JOBS"
 }
 pieces_jobs() {   # HCCLog in pieces: every size with one process, the size CHUNK with 2, 4, ... THREADS
   local out="" s n=2
@@ -248,6 +269,11 @@ need_mib() {      # need_mib <job> <bytes of the log>: rough upper bound of the 
     hcclog=*)     echo $(( mib * 3 + 100 )) ;;                  # release 2.0.1 keeps the lines as objects
     7z=ppmd:*)    m=${1##*:}; w=$(( mib * 17 )); [ "$w" -gt "$m" ] && w=$m; echo $(( w + 100 )) ;;
     zstd=*L*)     w=${1#*L}; w=${w%%T*}; m=$(( 1 << (w - 20) )); [ "$m" -gt "$mib" ] && m=$mib; echo $(( m + 900 )) ;;
+    zpaq=*)       w=1; while [ "$w" -lt "$mib" ]; do w=$((w * 2)); done                   # a block: at most the log, as a
+                  m=64; [[ "$1" =~ ^zpaq=[0-9]([0-9]+) ]] && m=$(( 1 << BASH_REMATCH[1] ))          # power of two
+                  [ "$w" -gt "$m" ] && w=$m; m=1
+                  [[ "$1" =~ :mt([0-9]+)$ ]] && m=$(( 2 * BASH_REMATCH[1] - 1 ))                  # blocks at the same time
+                  echo $(( m * (12 * w + 230) )) ;;                                               # measured: 943 to 992 for 64
     *)            echo 0 ;;
   esac
 }
@@ -263,6 +289,7 @@ usable() {        # usable <dataset> <jobs>: sets USABLE to the jobs that can ru
       brotli=*) [ "$HAVE_BROTLI" = 1 ] || why="the brotli jobs: $PY has no module brotli" ;;
       ppmd=*)   [ "$HAVE_PPMD" = 1 ] || why="the ppmd jobs: $PY has no module pyppmd" ;;
       7z=*)     [ -n "$PPMD_MAX" ] || why="the 7z jobs: no 7-Zip program (7z, 7zz or 7za) is installed" ;;
+      zpaq=*)   [ "$HAVE_ZPAQ" = 1 ] || why="the zpaq jobs: no zpaq program (bash benchmarks/download_datasets.sh zpaq builds it)" ;;
       hcclog=*) [ -f "$HERE/baseline/hcclog_v2_0_1.py" ] || why="the hcclog jobs: baseline/hcclog_v2_0_1.py is missing" ;;
     esac
     if [ -z "$why" ] && [ "$MEM_MIB" -gt 0 ]; then
@@ -283,6 +310,7 @@ gp_file() {       # the results file of the compressors other than HCCLog
   case "${TIER[$1]}" in large|huge) printf '%s' "$RES/sweep_$1_gp.jsonl" ;; *) printf '%s' "$RES/sweep_$1.jsonl" ;; esac
 }
 has_pieces() { case "${TIER[$1]}" in large|smoke) return 0 ;; *) return 1 ;; esac; }
+has_newer() { case "${TIER[$1]}" in large|huge) return 1 ;; *) [ -n "$NEWER" ] ;; esac; }
 count() { local n=0 j IFS=,; for j in $1; do n=$((n + 1)); done; echo "$n"; }
 present() { [ -f "$DATA/${FILE[$1]}" ]; }
 
@@ -296,7 +324,7 @@ if [ "$CMD" = list ]; then
   for ds in "${NAMES[@]}"; do
     echo
     echo "$ds  ${FILE[$ds]}  tier ${TIER[$ds]}  $(present "$ds" && echo present || echo ABSENT)  repetitions $(reps_of "$ds")"
-    jobs="$(sweep_jobs "${TIER[$ds]}")"
+    jobs="$(sweep_jobs "$ds")"
     echo "  sweep_$ds.jsonl: $(part hcclog "$jobs")"
     if [ "$(gp_file "$ds")" = "$RES/sweep_$ds.jsonl" ]; then echo "    and: $(part other "$jobs")"
     else echo "  sweep_${ds}_gp.jsonl: $(part other "$jobs")"; fi
@@ -304,13 +332,15 @@ if [ "$CMD" = list ]; then
     [ "${TIER[$ds]}" != huge ] && echo "  ablation_$ds.json: $("$PY" -B "$HERE/ablation.py" --list | wc -l) settings, one call each"
     has_pieces "$ds" && echo "  scaling_$ds.json and scaling_${ds}_c${CHUNK}j$THREADS.json: fractions $FRACTIONS"
     [ "${TIER[$ds]}" != huge ] && [ "$OPTIONAL" = 1 ] && echo "  logtools_$ds.jsonl: $LOGTOOLS"
+    has_newer "$ds" && [ "$OPTIONAL" = 1 ] && echo "  logtools_${ds}_newer.jsonl: $NEWER"
   done
   echo
   echo "other experiments (OPTIONAL=$OPTIONAL):"
-  for s in logtools.py fidelity.py field_stats.py merge_probe.py payload_backends.py verbatim_probe.py ../paper/composition.py; do
+  for s in logtools.py newer_tools.py fidelity.py field_stats.py merge_probe.py payload_backends.py verbatim_probe.py similar_lines.py \
+           ../paper/composition.py; do
     echo "  $s: $([ -f "$HERE/$s" ] && echo present || echo absent)"
   done
-  for ds in "${NAMES[@]}"; do usable "$ds" "$(sweep_jobs "${TIER[$ds]}")"; done
+  for ds in "${NAMES[@]}"; do usable "$ds" "$(sweep_jobs "$ds")"; done
   for x in ${LEFT[@]+"${LEFT[@]}"}; do echo "left out on this machine: $x"; done
   exit 0
 fi
@@ -388,20 +418,23 @@ other() {
   return $rc
 }
 
-# logtools <dataset> <log> <lock>: like sweep, one call of logtools.py for every job that has no result yet
+# logtools <dataset> <log> <lock> [newer]: like sweep, one call of logtools.py (or newer_tools.py) for every job that
+# has no result yet
 logtools() {
-  local ds=$1 step="logtools_$1" out="$RES/logtools_$1.jsonl" todo j reps rc absent=" "
-  todo=$(todo_bench "$ds" "$out" 1 "$LOGTOOLS") || { fail "$step" "bench.py --todo did not run"; return; }
-  if [ -z "$todo" ]; then say "$step: complete ($(count "$LOGTOOLS") jobs in $(basename "$out"))"; return; fi
-  say "$step: $(wc -w <<< "$todo") of $(count "$LOGTOOLS") jobs to measure"
+  local ds=$1 step="logtools_$1${4:+_$4}" script=logtools.py jobs=$LOGTOOLS out todo j reps rc absent=" "
+  [ -n "${4:-}" ] && script=newer_tools.py && jobs=$NEWER
+  out="$RES/$step.jsonl"
+  todo=$(todo_bench "$ds" "$out" 1 "$jobs") || { fail "$step" "bench.py --todo did not run"; return; }
+  if [ -z "$todo" ]; then say "$step: complete ($(count "$jobs") jobs in $(basename "$out"))"; return; fi
+  say "$step: $(wc -w <<< "$todo") of $(count "$jobs") jobs to measure"
   for j in $todo; do
     case "$absent" in *" ${j%%=*} "*) continue ;; esac
     echo "  $ds $j"
-    case "$j" in clp=*) reps=$REPS ;; *) reps=1 ;; esac
+    case "$j" in clp=*) reps=$REPS ;; *seed*|hcclog3=*) reps=1 ;; *) reps=$REPS ;; esac       # a seed: another sample each
     rc=0                          # a job enters the results file when all its repetitions are done
     if [ -n "$(todo_bench "$ds" "$out.part" "$reps" "$j")" ]; then     # else a run that was stopped had finished it
       rm -f "$out.part"
-      run_job "$step" "" "$PY" -B "$HERE/logtools.py" --name "$ds" --input "$2" --out "$out.part" --tmp "$TMP/logtools" \
+      run_job "$step" "" "$PY" -B "$HERE/$script" --name "$ds" --input "$2" --out "$out.part" --tmp "$TMP/logtools" \
               --reps "$reps" --jobs "$j" ${3:+--lock "$3"}
       rc=$?
     fi
@@ -440,7 +473,7 @@ summaries() {
 if [ "$CMD" = status ]; then
   echo "results: $RES$([ -d "$RES" ] || echo '  (does not exist yet)')"
   for ds in "${NAMES[@]}"; do
-    reps=$(reps_of "$ds"); jobs="$(sweep_jobs "${TIER[$ds]}")"
+    reps=$(reps_of "$ds"); jobs="$(sweep_jobs "$ds")"
     usable "$ds" "$jobs"; jobs="$USABLE"
     line="$ds$(present "$ds" || echo ' (file absent)'):"
     a="$(part hcclog "$jobs")"; b="$(part other "$jobs")"
@@ -466,11 +499,12 @@ if [ "$CMD" = status ]; then
     fi
     if [ "${TIER[$ds]}" != huge ] && [ "$OPTIONAL" = 1 ]; then
       line+=" logtools $(todo_bench "$ds" "$RES/logtools_$ds.jsonl" 1 "$LOGTOOLS" | wc -l) of $(count "$LOGTOOLS") to do;"
+      has_newer "$ds" && line+=" newer tools $(todo_bench "$ds" "$RES/logtools_${ds}_newer.jsonl" 1 "$NEWER" | wc -l) of $(count "$NEWER") to do;"
     fi
     echo "$line"
   done
   echo "other result files: $(cd "$RES" 2> /dev/null && ls fidelity.json field_stats*.json merge_probe*.json \
-        payload_backends*.json verbatim*.json composition*.json 2> /dev/null | tr '\n' ' ')"
+        payload_backends*.json verbatim*.json similar_lines*.json composition*.json 2> /dev/null | tr '\n' ' ')"
   for x in ${LEFT[@]+"${LEFT[@]}"}; do echo "left out on this machine: $x"; done
   exit 0
 fi
@@ -563,7 +597,7 @@ for ds in ${MEASURE[@]+"${MEASURE[@]}"}; do
   if ! room $(( size + size / 2 )); then
     left "$ds: $TMP has no room for a restored copy and an archive of it ($(( (size + size / 2) >> 20 )) MiB)"; continue
   fi
-  usable "$ds" "$(sweep_jobs "$tier")"; jobs="$USABLE"
+  usable "$ds" "$(sweep_jobs "$ds")"; jobs="$USABLE"
   if [ "$(gp_file "$ds")" = "$RES/sweep_$ds.jsonl" ]; then
     sweep "sweep_$ds" "$ds" "$RES/sweep_$ds.jsonl" "$jobs"
   else
@@ -616,6 +650,7 @@ if [ "$OPTIONAL" = 1 ]; then
     [ "${TIER[$ds]}" = huge ] && continue            # these experiments keep the log, or tools that copy it, in memory
     f="$DATA/${FILE[$ds]}"; lock=$(lock_of "$ds")
     [ -f "$HERE/logtools.py" ] && logtools "$ds" "$f" "$lock"
+    has_newer "$ds" && logtools "$ds" "$f" "$lock" newer
     if [ -f "$HERE/field_stats.py" ] && ! held 'field_stats*.json' "$ds"; then
       if [ "$HAVE_NUMPY" = 1 ]; then
         other "field_stats_$ds" "$lock" "$PY" -B "$HERE/field_stats.py" --out "$RES/field_stats.json" --txt "$RES/field_stats.txt" \
@@ -623,7 +658,8 @@ if [ "$OPTIONAL" = 1 ]; then
       else left "field_stats.py: $PY has no module numpy"; fi
     fi
     if [ -f "$HERE/merge_probe.py" ] && ! held 'merge_probe*.json' "${FILE[$ds]}"; then
-      other "merge_probe_$ds" "$lock" "$PY" -B "$HERE/merge_probe.py" "$ROOT" "$f" --json "$RES/merge_probe_$ds.json"
+      orders=(); [ "$(stat -c %s "$f")" -lt "$SMALL_BYTES" ] && orders=(--orders 60)      # seconds on a small log, hours on a large one
+      other "merge_probe_$ds" "$lock" "$PY" -B "$HERE/merge_probe.py" "$ROOT" "$f" --json "$RES/merge_probe_$ds.json" ${orders[@]+"${orders[@]}"}
     fi
     if [ -f "$ROOT/paper/composition.py" ] && ! held 'composition*.json' "$ds"; then
       other "composition_$ds" "$lock" "$PY" -B "$ROOT/paper/composition.py" "$ROOT" "$RES/composition_$ds.json" "$ds=$f"
@@ -645,7 +681,7 @@ sys.exit(any(n["all"].get("exact") != n["all"]["files"] for c, n in s.items() if
     [ -n "$LOCK" ] && fd+=(--lock "$LOCK")         # for the runs of LogReducer, which need 1.8 GB each
     other fidelity "" "${fd[@]}"
   fi
-  if [ -f "$HERE/payload_backends.py" ] && [ -n "$fp" ] && ! held 'payload_backends*.json' "$(basename "$fp")"; then
+  if [ -f "$HERE/payload_backends.py" ] && [ -n "$fp" ] && ! held 'payload_backends_fp*.json' "$(basename "$fp")"; then
     if [ -n "$PPMD_MAX" ]; then
       other payload_backends "$LOCK_SMALL" "$PY" -B "$HERE/payload_backends.py" "$ROOT" "$fp" --json "$RES/payload_backends_fp.json" --tmp "$TMP"
     else left "payload_backends.py: no 7-Zip program is installed"; fi
@@ -653,6 +689,21 @@ sys.exit(any(n["all"].get("exact") != n["all"]["files"] for c, n in s.items() if
   if [ -f "$HERE/verbatim_probe.py" ] && [ -n "$small" ] && ! ls "$RES"/verbatim*.json > /dev/null 2>&1; then
     # shellcheck disable=SC2086
     other verbatim "$LOCK_SMALL" "$PY" -B "$HERE/verbatim_probe.py" "$HCCLOG" "$RES/verbatim.json" $small --tmp "$TMP"
+  fi
+  alike=(); middle=()
+  for ds in ${MEASURE[@]+"${MEASURE[@]}"}; do
+    case "${TIER[$ds]}" in large|huge) ;; *) alike+=("$ds=$DATA/${FILE[$ds]}"); middle+=("$DATA/${FILE[$ds]}") ;; esac
+  done
+  if [ -f "$HERE/payload_backends.py" ] && [ "${#middle[@]}" -gt 0 ] && [ ! -s "$RES/payload_backends_zpaq.json" ]; then
+    if [ "$HAVE_ZPAQ" = 1 ]; then
+      other payload_backends_zpaq "$LOCK_SMALL" "$PY" -B "$HERE/payload_backends.py" "$ROOT" "${middle[@]}" --backends zpaq --payload-only \
+            --json "$RES/payload_backends_zpaq.json" --tmp "$TMP"
+    else left "payload_backends.py with zpaq: no zpaq program (bash benchmarks/download_datasets.sh zpaq builds it)"; fi
+  fi
+  if [ -f "$HERE/similar_lines.py" ] && [ "${#alike[@]}" -gt 0 ] && ! ls "$RES"/similar_lines*.json > /dev/null 2>&1; then
+    if [ "$HAVE_NUMPY" = 1 ]; then
+      other similar_lines "$LOCK_SMALL" "$PY" -B "$HERE/similar_lines.py" --out "$RES/similar_lines.json" "${alike[@]}"
+    else left "similar_lines.py: $PY has no module numpy"; fi
   fi
 fi
 

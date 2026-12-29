@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Fetch the logs of the article into benchmarks/data/ and check each against its published size and SHA-256.
 #
-# usage: bash benchmarks/download_datasets.sh [check] [all | ds1 ds2 ds3 ds4 fp ds5 ...]
+# usage: bash benchmarks/download_datasets.sh [check] [zpaq] [all | ds1 ds2 ds3 ds4 fp ds5 ...]
 #
 #   no argument     DS-1 to DS-4 and FP (340 MB to download, 3.9 GB on disk)
 #   all             the same and DS-5 (3.0 GB to download, 12.3 GB on disk, hours to extract; see below)
 #   <names>         only these
 #   check           download nothing: say for each log whether the file in DATA is the published one
+#   zpaq            build the program zpaq (see below) if there is none; zpaqcli.py measures it as a compressor.
+#                   Without the name of a log this is all that is done
 #
 # A log that is already there with the right size and SHA-256 is not downloaded again. A file that is there
 # but differs is never replaced: the script says so and goes on with the next log. A download goes to
@@ -34,7 +36,7 @@
 #             TOOLS=dir           where zpaq is built if needed (default: benchmarks/run/tools)
 #             ZPAQ=path           a zpaq program to use
 #             SIS_ARCHIVE=path    sis-log.zpaq if it has been downloaded already (it is then not removed)
-#             KEEP=1              keep downloaded archives
+#             KEEP=1              keep downloaded archives; if DS-5 is in place, fetch its archive (3.0 GB) if it is missing
 #             DRY_RUN=1           say what would be downloaded and extracted, do nothing
 # Needs curl or wget, gunzip, unzip (DS-1), and sha256sum or shasum.
 set -u
@@ -131,19 +133,24 @@ zpaq_program() {  # prints the zpaq program to use; builds version 7.15 below TO
   cp "$TOOLS/zpaq_src/zpaq-7.15/zpaq" "$TOOLS/zpaq" || return 1
   printf '%s' "$TOOLS/zpaq"
 }
+sis_archive() {  # sis_archive <file>: the archive of the Zenodo record is there and complete afterwards
+  if [ ! -f "$1" ] || [ "$(size_of "$1")" != "$SIS_BYTES" ]; then
+    [ -z "${SIS_ARCHIVE:-}" ] || { say "  SIS_ARCHIVE=$1 is not the archive of the record ($SIS_BYTES bytes)"; return 1; }
+    [ -f "$1" ] || room $(( SIS_BYTES + 100000000 )) || { say "  $DATA has no room for 3 GB"; return 1; }
+    fetch "$URL_SIS" "$1" || { say "  the download from Zenodo failed; start the script again to continue it"; return 1; }
+  fi
+  [ "$DRY_RUN" = 1 ] && return 0
+  if [ "$(md5_of "$1")" != "$SIS_MD5" ]; then
+    say "  $1 does not have the MD5 that the record publishes ($SIS_MD5); remove it and start again"; return 1
+  fi
+}
 get_ds5() {
   local archive="${SIS_ARCHIVE:-$DATA/sis-log.zpaq}" zpaq need=$(( BYTES[ds5] + 100000000 ))
   [ -n "${SIS_ARCHIVE:-}" ] || [ -f "$archive" ] || need=$(( need + SIS_BYTES ))
   room "$need" || { say "  $DATA has no room for $(( need / 1000000000 )) GB"; return 1; }
   zpaq=$(zpaq_program) || return 1
-  if [ ! -f "$archive" ] || [ "$(size_of "$archive")" != "$SIS_BYTES" ]; then
-    [ -z "${SIS_ARCHIVE:-}" ] || { say "  SIS_ARCHIVE=$archive is not the archive of the record ($SIS_BYTES bytes)"; return 1; }
-    fetch "$URL_SIS" "$archive" || { say "  the download from Zenodo failed; start the script again to continue it"; return 1; }
-  fi
+  sis_archive "$archive" || return 1
   if [ "$DRY_RUN" = 1 ]; then say "  would extract $SIS_MEMBER from $archive with $zpaq"; return 0; fi
-  if [ "$(md5_of "$archive")" != "$SIS_MD5" ]; then
-    say "  $archive does not have the MD5 that the record publishes ($SIS_MD5); remove it and start again"; return 1
-  fi
   say "  extracting $SIS_MEMBER (12.3 GB; this takes hours)"
   rm -f "$1"
   "$zpaq" x "$archive" "$SIS_MEMBER" -to "$1" > "$1.zpaq.log" 2>&1 || { say "  zpaq failed, see $1.zpaq.log"; return 1; }
@@ -155,7 +162,11 @@ get_ds5() {
 one() {
   local name=$1 file="$DATA/${FILE[$1]}" part="$DATA/${FILE[$1]}.part"
   if [ -f "$file" ]; then
-    if verified "$name" "$file"; then say "$name: ${FILE[$name]} is the published file (${BYTES[$name]} bytes)"; return 0; fi
+    if verified "$name" "$file"; then
+      say "$name: ${FILE[$name]} is the published file (${BYTES[$name]} bytes)"
+      if [ "$name" = ds5 ] && [ "$KEEP" = 1 ] && [ "$CHECK" != 1 ]; then sis_archive "${SIS_ARCHIVE:-$DATA/sis-log.zpaq}" || return 1; fi
+      return 0
+    fi
     say "$name: $file exists but is not the published file. It is left as it is; remove it to download the log."
     return 1
   fi
@@ -178,15 +189,21 @@ one() {
   return 1
 }
 
-CHECK=0; NAMES=()
+CHECK=0; BUILD_ZPAQ=0; NAMES=()
 for arg in "$@"; do
   case "$arg" in
     check) CHECK=1 ;;
+    zpaq) BUILD_ZPAQ=1 ;;
     all) NAMES=(ds2 fp ds3 ds4 ds1 ds5) ;;
     ds1|ds2|ds3|ds4|fp|ds5) NAMES+=("$arg") ;;
     *) sed -n '2,/^set -u$/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; exit 2 ;;
   esac
 done
+if [ "$BUILD_ZPAQ" = 1 ]; then
+  exe=$(zpaq_program) || { say "zpaq: FAILED"; exit 1; }
+  say "zpaq: $exe"
+  [ "${#NAMES[@]}" -gt 0 ] || [ "$CHECK" = 1 ] || exit 0
+fi
 [ "${#NAMES[@]}" -gt 0 ] || NAMES=(ds2 fp ds3 ds4 ds1)
 [ "$CHECK" = 1 ] || [ "$DRY_RUN" = 1 ] || mkdir -p "$DATA" || exit 2
 bad=0

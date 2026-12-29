@@ -107,7 +107,8 @@ a "meta" line with the machine, the tool versions and the input (size, SHA-256).
                             not come back as they were, lines_added the number of restored lines that belong to
                             no line of FILE. diff_classes counts the lines by what happened to them, in words
                             ('"-" restored as "0"', 'final line feed added', ...; two things in one line are
-                            joined by " + "), diff_examples gives the first line of each class.
+                            joined by " + "), diff_examples gives the first line of each class; the
+                            lines of DS-1 are named but not quoted.
   restore_errors            LogReducer only: block groups that LogRestore.py reported as failed (it exits with 0)
   version, cmds, at         the tool, the commands as they were run, the start
   error, error_phase, error_rc   the job could not be completed: what happened, in which step (train, comp,
@@ -368,6 +369,7 @@ ENDINGS = {(b'', b'\n'): 'final line feed added', (b'\n', b''): 'final line feed
 WINDOW = 64                                  # lines looked ahead to find where two files agree again
 FAR = 250000                                 # ... and for a whole run of lines that is missing or was added
 LOST = 2000                                  # so many lines in a row without any agreement: stop comparing
+NOT_QUOTED = ('ds1_access.log',)             # no piece of a line of these logs goes into the results (its original deposit is now restricted)
 
 
 def _int(x):
@@ -537,11 +539,12 @@ def _agree_again(A, B):
     return best
 
 
-def difference(src, restored):
+def difference(src, restored, quote=True):
     """How the file restored differs from the file src; both are read line by line (a line ends at LF).
 
     Returns the entries described at the top: restored_size, src_lines, restored_lines, diff_lines, lines_changed,
-    lines_missing, lines_added, first_diff_line, diff_classes, diff_examples, diff_note."""
+    lines_missing, lines_added, first_diff_line, diff_classes, diff_examples, diff_note. With quote=False the last two
+    name the lines but do not quote them."""
     count = collections.Counter()
     example = {}
     tally = {'changed': 0, 'missing': 0, 'added': 0, 'first': None, 'note': ''}
@@ -557,12 +560,14 @@ def difference(src, restored):
         count[label] += 1
         if label not in example or tally['first'] is None:
             k = _common(a or b'', b or b'')
-            text = ('line %d: %s' % (line_no, 'restored line ' + cut(b, 0) if a is None else
-                                     cut(a, k) + (' restored as ' + cut(b, k) if b is not None else '')))
+            text = 'line %d' % line_no
+            if quote:
+                text += ': ' + ('restored line ' + cut(b, 0) if a is None else
+                                cut(a, k) + (' restored as ' + cut(b, k) if b is not None else ''))
             example.setdefault(label, text)
             if tally['first'] is None:
                 tally['first'] = line_no
-                tally['note'] = 'first difference in line %d at byte %d (%s): %s' % (line_no, k + 1, label, text)
+                tally['note'] = 'first difference in line %d at byte %d (%s)' % (line_no, k + 1, label) + (': ' + text if quote else '')
 
     with open(src, 'rb') as fa, open(restored, 'rb') as fb:
         A, B = _Ahead(fa), _Ahead(fb)
@@ -1185,7 +1190,7 @@ def roundtrip(tool, param, src, work, tools=TOOLS, timeout=0, max_rss=0, src_sha
         if r.restored is not None:
             e['ok'] = sha256(r.restored) == (src_sha256 or sha256(src))
             if not e['ok']:
-                e.update(difference(src, r.restored))
+                e.update(difference(src, r.restored, os.path.basename(src) not in NOT_QUOTED))
     except Exception as err:                            # e.g. a full disk: the row says so, the next job still runs
         r.fail('%s%s: %s' % (e.get('error', '') and e['error'] + ' | ', type(err).__name__, err))
     e['paths'] = {'archive': r.archive, 'restored': r.restored, 'log': r.log}
@@ -1380,7 +1385,7 @@ def main():
                 if in_sha is None:                      # reading a large input disturbs a measurement, too
                     in_sha = sha256(src)
                     floor = measure([sys.executable, '-c', 'pass'], os.devnull).get('rss_MB')
-                    rec({'meta': dict(machine(), script=os.path.basename(__file__), dataset=a.name,
+                    rec({'meta': dict(machine(), script=os.path.basename(sys.argv[0]), dataset=a.name,
                                       input=os.path.basename(src), in_size=in_size, sha256=in_sha,
                                       tools={t: found[t] for t in sorted(found)}, rss_floor_MB=floor, lr_mode=a.lr_mode,
                                       locked=bool(a.lock), started=time.strftime('%Y-%m-%d %H:%M:%S'))})

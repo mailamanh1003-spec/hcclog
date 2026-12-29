@@ -15,14 +15,15 @@ Jobs (comma-separated, <codec>=<param>):
   hcclog=cli               release 2.0.1 of HCCLog (--old), through its command line
   hcclog=<level>           the same code with another zstd back-end level (via hcc_level.py), e.g. hcclog=19
   7z=lzma2:9  7z=ppmd:32:1024  7z=lzma2:9:mt4            the 7-Zip program -> see sevenzip.py
+  zpaq=5  zpaq=58:f10  zpaq=5:f10:mt4                    the archiver zpaq -> see zpaqcli.py
   gzip=6  bzip2=9  xz=9e  zstd=19  zstd=22L31  zstd=10T8  brotli=11  ppmd=H:8:256  copy=0   -> see codec.py
 
 The labels are those of the measurements published with the article: "hcclog" is release 2.0.1 and
 "hcclog3" is version 3.
 
 One protocol for every job (measure() below). The compression is one process and the restoration is another;
-both read a file and write a file. For HCCLog and 7-Zip the process is the tool's command line, for the
-general-purpose compressors it is codec.py c / codec.py d, which drives the library in pieces with bounded
+both read a file and write a file. For HCCLog, 7-Zip and zpaq the process is the tool's command line, for the
+other general-purpose compressors it is codec.py c / codec.py d, which drives the library in pieces with bounded
 memory. Before the first timed job the input is read once from beginning to end (its SHA-256 is computed), so
 every job, the first included, starts with the file in the page cache as far as the machine's memory allows; the
 archive a restoration reads has just been written and is in the cache as well. Output files go to --tmp, are
@@ -73,7 +74,7 @@ systems would count the files as memory.
 --inprocess measures the general-purpose compressors the earlier way instead (timing "in-process"): codec.py
 loads the file, compresses it in one call and decompresses it in the same process; comp_s / decomp_s are then
 the times of those calls only, without start-up and I/O, comp_rss_MB is the memory at the end of compression
-including the input and output buffers, and no decomp_rss_MB exists. HCCLog and 7-Zip rows are not affected.
+including the input and output buffers, and no decomp_rss_MB exists. HCCLog, 7-Zip and zpaq rows are not affected.
 
 --write-env writes the description of the machine and of every version that can change a number, with the
 settings given by --set, to a JSON file (run_all.sh: env.json). If the file exists, its "runs" list is
@@ -255,6 +256,22 @@ def job_7z(param, a, tmp, in_size, in_sha):
     return e
 
 
+def job_zpaq(param, a, tmp, in_size, in_sha):
+    """The archiver zpaq: "zpaq a" in one process, "zpaq x" in another (zpaqcli.py holds the command lines)."""
+    import zpaqcli
+    exe, version = zpaqcli.program()
+    if exe is None:
+        return {'error': 'no zpaq program found - build it with:  bash download_datasets.sh zpaq'}
+    arc = os.path.join(tmp, 'x.zpaq'); rest = os.path.join(tmp, 'x.rest')
+    try:
+        e = measure(zpaqcli.command(exe, param, a.input, arc), zpaqcli.extract(exe, param, arc, rest), arc, rest,
+                    in_size, in_sha, capture=True)
+    finally:
+        remove(arc, rest)
+    e['zpaq'] = version
+    return e
+
+
 def job(codec, param, a, tmp, in_size, in_sha):
     if codec == 'hcclog':
         return job_old(param, a, tmp, in_size, in_sha)
@@ -262,6 +279,8 @@ def job(codec, param, a, tmp, in_size, in_sha):
         return job_new(param, a, tmp, in_size, in_sha)
     if codec == '7z':
         return job_7z(param, a, tmp, in_size, in_sha)
+    if codec == 'zpaq':
+        return job_zpaq(param, a, tmp, in_size, in_sha)
     if a.inprocess:
         return job_codec_inprocess(codec, param, a)
     return job_codec(codec, param, a, tmp, in_size, in_sha)
@@ -313,8 +332,8 @@ def versions():
 
 
 def tools(a, jobs=None):
-    """The programs behind the hcclog3=, hcclog= and 7z= jobs (all of them, or those `jobs` uses): SHA-256 of the
-    hcclog.py files and the version if it prints one; the 7-Zip banner."""
+    """The programs behind the hcclog3=, hcclog=, 7z= and zpaq= jobs (all of them, or those `jobs` uses): SHA-256 of
+    the hcclog.py files and the version if it prints one; the 7-Zip banner; the version of zpaq."""
     used = None if jobs is None else {codec for codec, _ in jobs}
     t = {}
     for label, path in (('hcclog3', a.new), ('hcclog', a.old)):
@@ -329,7 +348,20 @@ def tools(a, jobs=None):
         exe, version = sevenzip.program()
         if exe:
             t['7z'] = version
+    if used is None or 'zpaq' in used:
+        import zpaqcli
+        exe, version = zpaqcli.program()
+        if exe:
+            t['zpaq'] = version
     return t
+
+
+def agree(old, new):
+    """Whether two recorded versions are the same. Lists of tools or libraries are compared in the entries that both
+    have: a tool that was added later has not changed a number that was measured before."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        return all(old[k] == new[k] for k in old if k in new)
+    return old == new
 
 
 def machine():
@@ -372,8 +404,12 @@ def write_env(a):
     libs = {k: v[k] for k in ('zstandard', 'libzstd', 'brotli', 'pyppmd', 'zlib', 'libbz2', 'liblzma') if k in v}
     env = machine()
     env.update(python=v['python'], libzstd=v.get('libzstd'), libraries=libs, tools=tools(a))
-    env['scripts'] = {n: sha256(os.path.join(HERE, n)) for n in sorted(os.listdir(HERE))
+    env['scripts'] = {n: sha256(os.path.join(HERE, n)) for d in ('', 'newer/') if os.path.isdir(os.path.join(HERE, d))
+                      for n in (d + x for x in sorted(os.listdir(os.path.join(HERE, d))))
                       if n.endswith(('.py', '.sh')) and os.path.isfile(os.path.join(HERE, n))}
+    n = '../paper/composition.py'       # the one script of the campaign that is not in this directory
+    if os.path.isfile(os.path.join(HERE, n)):
+        env['scripts'][n] = sha256(os.path.join(HERE, n))
     settings = {}
     for item in a.set:
         k, _, val = item.partition('=')
@@ -394,7 +430,7 @@ def write_env(a):
         with open(a.write_env) as f:
             old = json.load(f)
     same = ('cpu', 'cpus', 'ram_GB', 'python', 'libraries', 'tools')
-    changed = [k for k in same if k in old and old[k] != env.get(k)]
+    changed = [k for k in same if k in old and not agree(old[k], env.get(k))]
     if changed and not a.allow_change:
         print('bench.py: %s was written on another machine or with other versions; these differ: %s\n'
               '  recorded: %s\n  now:      %s\n'
@@ -542,7 +578,7 @@ def main():
                 started=time.strftime('%Y-%m-%d %H:%M:%S'), tools=tools(a),
                 codec_timing='in-process' if a.inprocess else 'cli-wall')
     if old_meta:
-        differ = [k for k in SAME if old_meta.get(k) != meta.get(k)]
+        differ = [k for k in SAME if not agree(old_meta.get(k), meta.get(k))]
         if differ:
             print('bench.py: %s was written with another input, tool or library (%s differ): not continued.\n'
                   '  recorded: %s\n  now:      %s\nUse another results file, or remove this one.' % (
