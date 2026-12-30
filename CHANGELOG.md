@@ -1,6 +1,6 @@
 # Changelog
 
-## v3.1.0 — unreleased
+## v3.1.0 — 2026-12-29
 
 Archive format 3 with two additions, each chosen member by member, and numbered pieces (`FORMAT.md`). v3.1.0 reads
 every archive written by v3.0.0 and v2.0.x. v3.0.0 reads a v3.1.0 archive unless one of its members uses one of the two

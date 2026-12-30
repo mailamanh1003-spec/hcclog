@@ -14,28 +14,7 @@ authors:
   - family-names: "Nguyễn"
     given-names: "Hồng Vũ"
 version: 3.1.0
-# Version 3.1.0 is not released yet, so it has no release date and no DOI. After its release, add:
-#   date-released: YYYY-MM-DD
-#   doi: 10.5281/zenodo.XXXXXXXX
+date-released: 2026-12-29
 license: MIT
 repository-code: "https://github.com/mailamanh1003-spec/hcclog"
-references:
-  - type: software
-    title: "HCCLog: Schema-aware columnar compression for bit-exact archival of web access logs"
-    notes: "The latest archived release."
-    authors:
-      - family-names: "Mai"
-        given-names: "Thị Ngọc Ánh"
-      - family-names: "Nguyễn"
-        given-names: "Ngọc Lan Anh"
-      - family-names: "Ngô"
-        given-names: "Thị Thúy"
-      - family-names: "Phạm"
-        given-names: "Thành Nguyên"
-      - family-names: "Nguyễn"
-        given-names: "Hồng Vũ"
-    version: 3.0.0
-    date-released: 2026-11-27
-    license: MIT
-    repository-code: "https://github.com/mailamanh1003-spec/hcclog"
-    doi: 10.5281/zenodo.24593433
+# doi: 10.5281/zenodo.XXXXXXXX   # <- uncomment and fill in after the Zenodo-archived GitHub release v3.1.0

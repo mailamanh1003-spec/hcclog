@@ -98,7 +98,7 @@ hcclog.decompress_file("access.hcc", "restored.log")
 ## Results
 
 Compression ratio (input size / archive size) on six public logs. For each general-purpose compressor and for
-CLP the strongest setting that was run on the log is shown, and LogReducer with its default settings and with the
+CLP the setting that gave the smallest archive on the log is shown, and LogReducer with its default settings and with the
 smallest archive that we obtained from it; a dash means that the compressor was not run on the log. A dagger marks
 archives that do not restore the log byte for byte; a double dagger marks HCCLog archives written in 256 MiB pieces,
 because as one piece the log would need most of the memory of the measurement machine.
@@ -223,9 +223,9 @@ CITATION.cff              citation metadata
 ## Citation
 
 If you use HCCLog, please cite the accompanying article and the version of the tool that you used
-([CITATION.cff](CITATION.cff)). The code in this repository is version 3.1.0, which has not been released yet.
-Two releases are archived: 3.0.0 at <https://doi.org/10.5281/zenodo.24593433> and 2.0.1 at
-<https://doi.org/10.5281/zenodo.22637462>.
+([CITATION.cff](CITATION.cff)). The code in this repository is version 3.1.0. The releases are archived on Zenodo:
+<https://doi.org/10.5281/zenodo.22637461> stands for all versions and leads to the newest one; 3.0.0 is at
+<https://doi.org/10.5281/zenodo.24593433> and 2.0.1 at <https://doi.org/10.5281/zenodo.22637462>.
 
 ## License
 
