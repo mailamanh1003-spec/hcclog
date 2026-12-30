@@ -129,7 +129,8 @@ def zpaq_in_words(level, gap):
              'it comes close to HCCLog on %s logs and is ahead on two' % n),
             ('conclusion', 'on the log of an online shop the two are level, and on the %s others' % n, 'on the %s others' % n),
             ('conclusion_xz', 'is %s smaller than zpaq on these four logs, about level with it on the largest, and behind on the smallest' % xz,
-             'extends this lead to %s, is about level with zpaq on the largest log, and stays behind on the smallest' % xz),
+             'extends this lead to between %s%% and %s%%, is about level with zpaq on the largest log, and stays behind on the smallest'
+             % (N['r.xz_vs_zpaq_other_min'], N['r.xz_vs_zpaq_other_max'])),
             ('limits', ' and level with it on DS-1', ''), ('readme', '; on DS-1 the two are level', '')):
         put('zq.' + key, yes if level else no)
     put('zq.plane', reached if gap < 0 else ': on neither log does another tool reach the ratio of the default setting')
@@ -1337,7 +1338,7 @@ def main():
         T['buildup'] = rows
         T['buildup_logs'] = [[LABEL[d[0]] for d in order]]
         put('ab.paging_note', ' A section sign marks configurations that needed more memory than the measurement machine could '
-                              'give them next to the file cache, so that their processor times include paging.' if any_paged else '', True)
+                              'give them next to the page cache, so that their processor times include paging.' if any_paged else '', True)
         claim('the build-up table has the columns DS-1, DS-2, DS-3, DS-4, FP', [LABEL[d[0]] for d in order] == ['DS-1', 'DS-2', 'DS-3', 'DS-4', 'FP'])
         default = bu[-1]
         rows = []; change = {}
@@ -1460,7 +1461,7 @@ def main():
             put('ab.reps', WORDS[first.get('reps', 1)])
             npaged = sum(1 for n in bu if paged(T_[n]))
             put('ab.paged_rows', WORDS[npaged], True)
-            put('ab.paging_sentence', (' The first %s rows of @tab:buildup left too little memory for the file cache of the measurement '
+            put('ab.paging_sentence', (' The first %s rows of @tab:buildup left too little memory for the page cache of the measurement '
                                        'machine; their processor times include paging and cannot be compared with those of the other rows.' % WORDS[npaged])
                 if npaged else '', True)
             claim('the configurations that exceed the memory are the first rows of the build-up', all(paged(T_[n]) for n in bu[:npaged]))
@@ -1541,14 +1542,14 @@ def main():
         cs = [(k, x) for k, x in A.items() if k[1] == 'clp' and x.n]
         multi = sorted({x.n for k, x in cs if x.n > 1})
         once = [d for d in cl if all(x.n == 1 for k, x in cs if k[0] == d)]
-        reps_t = ' The runs of CLP were '
+        reps_t = ' CLP was run '
         if multi and len(multi) == 1:
-            reps_t += 'repeated %s times' % WORDS[multi[0]] + (', except on %s, where they were made once' % listing(LABEL[d] for d in once) if once else '')
+            reps_t += '%s times at each level' % WORDS[multi[0]] + (', except on %s, where it was run once' % listing(LABEL[d] for d in once) if once else '')
         elif not multi:
-            reps_t += 'made once'
+            reps_t += 'once at each level'
         else:
-            reps_t += 'repeated %s times' % listing(str(x) for x in multi)
-        put('clp.speed_clause', ', and at its default level it compresses DS-1 %s times as fast as HCCLog' % fmt(h.comp_s / c3.comp_s, 1)
+            reps_t += '%s times at each level' % listing(str(x) for x in multi)
+        put('clp.speed_clause', ', and at its default level it compresses DS-1 at %s times the speed of HCCLog' % fmt(h.comp_s / c3.comp_s, 1)
             if c3 and h and c3.comp_s < h.comp_s else '', True)
         put('clp.ds1.tradeoff_sentence', ' CLP at its default level is %s times as fast and writes an archive %s times as large.' % (
             fmt(h.comp_s / c3.comp_s, 1), fmt(c3.size / h.size, 1)) if c3 and h and c3.comp_s < h.comp_s else '', True)
@@ -1565,7 +1566,7 @@ def main():
             t += ' On %s it did not produce an archive (%s).' % (listing(LABEL[d] for d in tried), '; '.join(w[:80] for w in why))
         rest = [d for d in notrun if d not in tried]
         if rest:
-            t += ' It was not run on %s, because it needs about three times the size of a log as scratch space, more than the measurement machine had free.' % listing(LABEL[d] for d in rest)
+            t += ' LogReducer was not run on %s, because it needs about three times the size of a log as scratch space, more than the measurement machine had free.' % listing(LABEL[d] for d in rest)
         put('lr.not_run_sentence', t)
         seeds = {}
         for k, v in raw.items():
@@ -1913,8 +1914,9 @@ def main():
             t = 'With its default settings and one training sample per file, LogReducer restores %s of the %d files byte for byte' % (
                 'none' if le == 0 else 'only %d' % le, n)
             if ctl_o.get('outcome') == 'differs':
-                t += '; even in the unmodified sample, which is not counted among the %d, %s of the %s lines come back changed' % (
-                    n, fmt(ctl_o.get('diff_lines', 0), 0), fmt(ctl_o.get('src_lines', 0), 0))
+                t += ('; even in a file that holds the first %s lines of DS-2 without any modification, which is not counted among '
+                      'the %d, %s lines come back changed' % (
+                          fmt(ctl_o.get('src_lines', 0), 0), n, fmt(ctl_o.get('diff_lines', 0), 0)))
             t += '. '
             rest = [(k, v) for k, v in sorted(kinds.items(), key=lambda kv: -kv[1]) if k != 'exact']
             if len(rest) == 1:
@@ -1931,20 +1933,20 @@ def main():
                     cls[c] = cls.get(c, 0) + 1
             top = [LR_WORDS[c] for c, _ in sorted(cls.items(), key=lambda kv: -kv[1]) if c in LR_WORDS and c != 'other change'][:4]
             if len(top) > 1:
-                t += (' In %d files the restored text differs in ways that the unmodified sample does not show, for example: %s; and %s.'
+                t += (' In %d files the restored text differs in ways that this unmodified file does not show, for example: %s; and %s.'
                       % (len(beyond), '; '.join(top[:-1]), top[-1]))
             put('fid.lr_paragraph', t)
             put('fid.lr_beyond_classes', '; '.join('%s (%d)' % kv for kv in sorted(cls.items(), key=lambda kv: -kv[1])))
-            put('abs.fidelity_sentence', 'HCCLog restores all %d irregular test files, CLP %d of the %d fixed in advance.' % (n, cp_, np_))
-            put('fid.conclusion_sentence', 'In the fidelity test HCCLog restored all %d files exactly. CLP, which restored all %s logs exactly, restored %d of the %d files that were '
-                                           'fixed in advance and none of the %s that were added to isolate its failures; LogReducer restored %s of '
+            put('abs.fidelity_sentence', 'HCCLog restores all %d irregular test files; CLP restores %d of the %d fixed in advance.' % (n, cp_, np_))
+            put('fid.conclusion_sentence', 'In the fidelity test HCCLog restores all %d files exactly. CLP, which restores all %s logs exactly, restores %d of the %d files that were '
+                                           'fixed in advance and none of the %s that were added to isolate its failures; LogReducer restores %s of '
                                            'the %d.' % (n, N['n_datasets'], cp_, np_, WORDS[n - np_], 'none' if le == 0 else str(le), n))
             claim('CLP restores none of the files that were added later', count('clp', post) == 0)
         else:
             put('fid.logreducer_exact', '—'); put('fid.logreducer_cell', 'no (logs of @tab:ratio)')
             put('fid.lr_paragraph', 'LogReducer is not part of this test: it does not restore the logs themselves (@sec:ratio).')
             put('abs.fidelity_sentence', 'HCCLog restores all %d irregular test files; CLP restores %d.' % (n, ce))
-            put('fid.conclusion_sentence', 'In the fidelity test HCCLog restored all %d files exactly and CLP %d.' % (n, ce))
+            put('fid.conclusion_sentence', 'In the fidelity test HCCLog restores all %d files exactly and CLP %d.' % (n, ce))
 
     # ---- chunked mode
     def chunk():
@@ -2024,7 +2026,7 @@ def main():
         else:
             put('r.ds1.zpaq_blocks_note', '')
         if z64 and c64:
-            put('sc.zpaq_pieces', 'with %s, the archive of zpaq is %s%% smaller than that of HCCLog, and with 64 MiB for both %s%%' %
+            put('sc.zpaq_pieces', 'with %s, the archive of zpaq is %s%% smaller than that of HCCLog, and with 64 MiB for both, %s%%' %
                 ((('256 MiB for the pieces of HCCLog and the blocks of zpaq', fmt(red(z256.size, top.size), 1)) if z256 else
                   ('pieces of 256 MiB and blocks of 64 MiB', fmt(red(z64.size, top.size), 1))) + (N['sc.zpaq64_vs_c64_pct'],)))
             claim('on DS-1 zpaq is ahead of HCCLog in pieces of 256 MiB, also with blocks of 256 MiB if they were run', all(z.size < top.size for z in (z64, z256) if z))
@@ -2155,7 +2157,8 @@ def main():
             for x in sorted(params('7z', lambda x: x.startswith('ppmd'), [d5])):
                 parts.append('PPMd of order %s with a model of %s' % (x.split(':')[1], mem_(x.split(':')[2])))
             count5 = sum(len(params(c, logs=[d5])) for c in ('gzip', 'bzip2', 'xz', 'zstd', 'brotli', 'ppmd', '7z'))
-            put('ds5.short_list_sentence', (' On DS-5, on which every run is long, only the following settings were run: %s.' % '; '.join(parts)) if count5 <= 10 else '')
+            put('ds5.short_list_sentence', (' On DS-5, on which every run is long, only the following settings were run: %s.' % (
+                '; '.join(parts[:-1]) + '; and ' + parts[-1] if len(parts) > 1 else '; '.join(parts))) if count5 <= 10 else '')
             claim('on DS-5 only a short list of general-purpose settings was run', count5 <= 10)
         else:
             put('ds5.short_list_sentence', '')

@@ -133,7 +133,7 @@ the figures are in [`paper/`](paper/).
   back-end, and with a context model composed for logs it is better than the default configuration on each of the four
   logs up to 205 MB. It needs many times the processor time of HCCLog (about {{t.ds2.zpaq_comp_cpu_over_hcc}} times on DS-2 and {{t.ds1.zpaq_comp_cpu_over_hcc}} times on DS-1). PPMd is better than the default configuration on DS-2.
 - Predicting one field from others is simple but not always the strongest way to use what they have in common: on
-  {{mg.strong_larger_n}} of the six logs (of DS-5, on the first 3.5 GB) the archives are {{mg.strong_larger_min}}% to {{mg.strong_larger_max}}% larger than with the dependent fields stored together in merged
+  {{mg.strong_larger_n}} of the six logs (for DS-5, on its first 3.5 GB) the archives are {{mg.strong_larger_min}}% to {{mg.strong_larger_max}}% larger than with the dependent fields stored together in merged
   columns, in the best form for each log.
 - Without `--chunk-mb` the memory needed grows with the input: it is about half the size of the {{ds.ds1.gb}} GB log and,
   for restoration, nearly the size of the two NASA logs of about 200 MB. With it, memory is bounded and the archive
@@ -209,8 +209,9 @@ CITATION.cff              citation metadata
 
 If you use HCCLog, please cite the accompanying article and the version of the tool that you used
 ([CITATION.cff](CITATION.cff)). The code in this repository is version 3.1.0. The releases are archived on Zenodo:
-<https://doi.org/10.5281/zenodo.22637461> stands for all versions and leads to the newest one; 3.0.0 is at
-<https://doi.org/10.5281/zenodo.24593433> and 2.0.1 at <https://doi.org/10.5281/zenodo.22637462>.
+3.1.0 at <https://doi.org/10.5281/zenodo.25751186>, 3.0.0 at <https://doi.org/10.5281/zenodo.24593433>, and 2.0.1 at
+<https://doi.org/10.5281/zenodo.22637462>. The DOI <https://doi.org/10.5281/zenodo.22637461>, which stood for all
+versions up to 3.0.0, does not lead to 3.1.0.
 
 ## License
 
