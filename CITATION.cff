@@ -17,4 +17,4 @@ version: 3.1.0
 date-released: 2026-12-29
 license: MIT
 repository-code: "https://github.com/mailamanh1003-spec/hcclog"
-# doi: 10.5281/zenodo.XXXXXXXX   # <- uncomment and fill in after the Zenodo-archived GitHub release v3.1.0
+doi: 10.5281/zenodo.25751186
