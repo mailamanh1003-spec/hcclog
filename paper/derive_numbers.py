@@ -135,10 +135,10 @@ def zpaq_in_words(level, gap):
     put('zq.plane', reached if gap < 0 else ': on neither log does another tool reach the ratio of the default setting')
 
 
-def listing(items):
-    """a and b; a, b, and c"""
+def listing(items, last='and'):
+    """a and b; a, b, and c (or, with last='or': a or b; a, b, or c)"""
     items = list(items)
-    return ' and '.join(items) if len(items) < 3 else ', '.join(items[:-1]) + ', and ' + items[-1]
+    return (' %s ' % last).join(items) if len(items) < 3 else ', '.join(items[:-1]) + ', %s ' % last + items[-1]
 
 
 def claim(text, holds):
@@ -316,8 +316,9 @@ def main():
         rows = []; bpl = []
         fs = {}
         def share(part, whole):
-            t = ('%.3f' % (100.0 * part / whole)).rstrip('0').rstrip('.')
-            return '>99.999' if t == '100' and part < whole else t
+            """Per cent with three decimals in every row (99.990, not 99.99); 100 only if no line is left over."""
+            t = '%.3f' % (100.0 * part / whole)
+            return ('100' if part == whole else '>99.999') if t == '100.000' else t
         for _, j in js(res, 'field_stats*.json'):
             for name, e in (j.get('logs') or {}).items():
                 fs[name] = e
@@ -1608,7 +1609,7 @@ def main():
         put('lr.encoder_gb', ' to '.join(sorted(set(span))), True)
         modes = {r.get('lr_mode') for v in seeds.values() for r in v}
         put('lr.mode_note', ' Because four of them do not fit into the memory of the measurement machine, the encoders ran one after '
-                            'the other, on the same blocks as with four threads; the archive is the same and only the time is longer.'
+                            'the other, on the same blocks as with four threads; the archive holds the same data and only the time is longer.'
             if modes == {'one-worker'} else '', True)
         # other settings than the default: L = header length (default 4), R = sampling rate (0.001), F = blocks per worker
         # process (a quarter of them), T1 alone = all blocks in one process
@@ -2092,7 +2093,7 @@ def main():
             t += '; level %s with a window of %s' % (lv, '%d GiB' % (1 << (w - 30)) if w >= 30 else '%d MiB' % (1 << (w - 20)))
         th = sorted(params('zstd', lambda q: re.match(r'\d+T\d+$', q)), key=lambda q: int(q.split('T')[0]))
         if th:
-            t += '; level%s %s with %s threads' % ('s' if len(th) > 1 else '', listing(q.split('T')[0] for q in th), th[0].split('T')[1])
+            t += '; level%s %s with %s threads' % ('s' if len(th) > 1 else '', listing(q.split('T')[0] for q in th), WORDS[int(th[0].split('T')[1])])
         rows.append(['Zstandard', 'libzstd %s through python-zstandard %s' % (lib.get('libzstd', '?'), lib.get('zstandard', '?')), t])
         rows.append(['Brotli', 'Brotli %s' % lib.get('brotli', '?'), levels('brotli', 'qualities') + '; window of 16 MiB'])
         pp = sorted(params('7z', lambda q: q.startswith('ppmd')), key=lambda q: [int(x) for x in q.split(':')[1:]])
@@ -2107,7 +2108,7 @@ def main():
         lz = params('7z', lambda q: q.startswith('lzma2'))
         if lz:
             rows.append(['LZMA2 (7-Zip)', seven, 'level 9 (ultra)' + ''.join(
-                '; with %s%s' % ('%s threads' % q.split('mt')[1] if 'mt' in q else 'one thread', where('7z', q)) for q in sorted(lz, reverse=True))])
+                '; with %s%s' % ('%s threads' % WORDS[int(q.split('mt')[1])] if 'mt' in q else 'one thread', where('7z', q)) for q in sorted(lz, reverse=True))])
         zq = params('zpaq')
         if zq:
             plain = sorted(q for q in zq if re.match(r'\d$', q))
@@ -2167,7 +2168,7 @@ def main():
         procs = sorted({int(m.group(1)) for q in hp for m in [re.search(r'/j(\d+)$', q)] if m})
         t = 'default (Zstandard level 10); ' + '; '.join(back)
         if pieces:
-            t += '; pieces of %s MiB with %s' % (listing(fmt(x, 0) for x in pieces), '%d to %d processes' % (procs[0], procs[-1]) if len(procs) > 1 else '%d process' % procs[0])
+            t += '; pieces of %s MiB with %s' % (listing(fmt(x, 0) for x in pieces), '%s processes' % listing((str(x) for x in procs), 'or') if len(procs) > 1 else '%d process' % procs[0])
         T['tools_hcclog'] = [['HCCLog', 'version %s, Python %s' % (env.get('tools', {}).get('hcclog3', {}).get('version', '?'), env.get('python', '?')), t]]
         vers = {}
         for ms in metas.values():

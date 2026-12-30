@@ -686,7 +686,7 @@
   "lr.hcc_smaller_pct_min": "33",
   "lr.kinds": "a hyphen in place of a number comes back as the digit 0; a field that is not a number is replaced by the number it starts with, or by 0; large numbers are reduced modulo 2^32^; bytes above 0x7F are written back in another encoding; and white space is changed",
   "lr.logs": "DS-1, DS-2, DS-3, DS-4, and FP",
-  "lr.mode_note": "~ Because four of them do not fit into the memory of the measurement machine, the encoders ran one after the other, on the same blocks as with four threads; the archive is the same and only the time is longer.",
+  "lr.mode_note": "~ Because four of them do not fit into the memory of the measurement machine, the encoders ran one after the other, on the same blocks as with four threads; the archive holds the same data and only the time is longer.",
   "lr.n_kinds": "nine",
   "lr.n_logs": "five",
   "lr.n_seeds": "three",
@@ -1827,7 +1827,7 @@
     "2,370,789",
     "10,000",
     "237.1",
-    "99.99",
+    "99.990",
     "49.16"
    ],
    [
@@ -1894,7 +1894,7 @@
    [
     "Zstandard",
     "libzstd 1.5.7 through python-zstandard 0.25.0",
-    "levels 1 to 22 on DS-3; 1, 3, 6, 10, 15, 19 on the other logs; level 19 with a window of 128 MiB; level 22 with a window of 2 GiB; levels 10 and 19 with 4 threads"
+    "levels 1 to 22 on DS-3; 1, 3, 6, 10, 15, 19 on the other logs; level 19 with a window of 128 MiB; level 22 with a window of 2 GiB; levels 10 and 19 with four threads"
    ],
    [
     "Brotli",
@@ -1909,7 +1909,7 @@
    [
     "LZMA2 (7-Zip)",
     "7-Zip 26.01",
-    "level 9 (ultra); with 4 threads; with one thread on DS-2, DS-3, DS-4, and FP"
+    "level 9 (ultra); with four threads; with one thread on DS-2, DS-3, DS-4, and FP"
    ],
    [
     "zpaq",
@@ -1921,7 +1921,7 @@
    [
     "HCCLog",
     "version 3.1.0, Python 3.13.12",
-    "default (Zstandard level 10); Zstandard levels 3 and 19; xz preset 6; pieces of 64, 256, and 1,024 MiB with 1 to 4 processes"
+    "default (Zstandard level 10); Zstandard levels 3 and 19; xz preset 6; pieces of 64, 256, and 1,024 MiB with 1, 2, or 4 processes"
    ]
   ],
   "tools": [
@@ -1943,7 +1943,7 @@
    [
     "Zstandard",
     "libzstd 1.5.7 through python-zstandard 0.25.0",
-    "levels 1 to 22 on DS-3; 1, 3, 6, 10, 15, 19 on the other logs; level 19 with a window of 128 MiB; level 22 with a window of 2 GiB; levels 10 and 19 with 4 threads"
+    "levels 1 to 22 on DS-3; 1, 3, 6, 10, 15, 19 on the other logs; level 19 with a window of 128 MiB; level 22 with a window of 2 GiB; levels 10 and 19 with four threads"
    ],
    [
     "Brotli",
@@ -1958,7 +1958,7 @@
    [
     "LZMA2 (7-Zip)",
     "7-Zip 26.01",
-    "level 9 (ultra); with 4 threads; with one thread on DS-2, DS-3, DS-4, and FP"
+    "level 9 (ultra); with four threads; with one thread on DS-2, DS-3, DS-4, and FP"
    ],
    [
     "zpaq",
@@ -1993,7 +1993,7 @@
    [
     "HCCLog",
     "version 3.1.0, Python 3.13.12",
-    "default (Zstandard level 10); Zstandard levels 3 and 19; xz preset 6; pieces of 64, 256, and 1,024 MiB with 1 to 4 processes"
+    "default (Zstandard level 10); Zstandard levels 3 and 19; xz preset 6; pieces of 64, 256, and 1,024 MiB with 1, 2, or 4 processes"
    ]
   ],
   "fieldstats": [
